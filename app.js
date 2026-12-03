@@ -77,7 +77,9 @@ onAuthStateChanged(auth, (user) => {
         attachLibraryListener();
     }
 });
-window.addEventListener('online', () => { ensureAuth().then(attachLibraryListener); });
+window.addEventListener('offline', () => renderRecentSongs());
+window.addEventListener('online', () => {
+    renderRecentSongs(); ensureAuth().then(attachLibraryListener).then(uploadPendingSongs); });
 
 /* =====================================================================
    STATE
@@ -111,6 +113,11 @@ let lastRoomData = null;
 let lastSetlistSig = '';
 let resolvedIdsSig = '';
 let pendingSongFetchId = '';
+let liveCloudSongs = null;           // songs straight from the cloud (null = no live cloud data, e.g. offline)
+let pendingSongs = [];               // songs created on this device that the cloud doesn't have yet
+let uploadingPending = false;
+try { pendingSongs = JSON.parse(localStorage.getItem('worsync_pending_songs')) || []; } catch (e) { pendingSongs = []; }
+if (!Array.isArray(pendingSongs)) pendingSongs = [];
 let embedSongsInRoom = true;         // falls back to ids-only if Firestore rules reject the extra field
 
 /* MUSIC-START ---------------------------------------------------------
@@ -239,7 +246,7 @@ function init() {
     loadPersonalSetlist();
     initGlobalCloudLibrary();
     registerServiceWorker();
-    ensureAuth().then(attachLibraryListener);
+    ensureAuth().then(attachLibraryListener).then(uploadPendingSongs);
 
     [['hostCodeInput', 'createRoomAsHost'], ['participantCodeInput', 'joinRoomAsParticipant']].forEach(([id, fn]) => {
         const el = $(id);
@@ -311,13 +318,16 @@ function initGlobalCloudLibrary() {
             cloudSongsLibrary = [];
         }
     }
+    cloudSongsLibrary = mergeWithPending(cloudSongsLibrary);
     renderRecentSongs();
 }
 
 function attachLibraryListener() {
     if (libraryUnsub) return;
     libraryUnsub = onSnapshot(collection(db, "songsLibrary"), (snapshot) => {
-        cloudSongsLibrary = snapshot.docs.map((songDoc) => ({ id: songDoc.id, ...songDoc.data() }));
+        const cloudDocs = snapshot.docs.map((songDoc) => ({ id: songDoc.id, ...songDoc.data() }));
+        liveCloudSongs = snapshot.metadata.fromCache ? null : cloudDocs;
+        cloudSongsLibrary = mergeWithPending(cloudDocs);
         try {
             localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
         } catch (cacheError) {
@@ -330,9 +340,47 @@ function attachLibraryListener() {
     }, (err) => {
         // Offline or not signed in yet: keep showing cached and local songs, retry later
         console.warn('Live cloud library unavailable; showing local songs.', err);
+        liveCloudSongs = null;
         if (libraryUnsub) { libraryUnsub(); libraryUnsub = null; }
         renderRecentSongs();
     });
+}
+
+function savePendingSongs() {
+    try { localStorage.setItem('worsync_pending_songs', JSON.stringify(pendingSongs)); } catch (e) { /* storage full */ }
+}
+
+// Cloud songs + songs made on this device that haven't reached the cloud yet.
+// Songs the cloud already has are dropped from the pending list.
+function mergeWithPending(cloudList) {
+    const cloudIds = new Set(cloudList.map((s) => s.id));
+    const before = pendingSongs.length;
+    pendingSongs = pendingSongs.filter((p) => !cloudIds.has(p.id));
+    if (pendingSongs.length !== before) savePendingSongs();
+    return [...cloudList, ...pendingSongs];
+}
+
+// Uploads waiting songs in the background. Safe to call any time; retries when back online.
+async function uploadPendingSongs() {
+    if (uploadingPending || pendingSongs.length === 0) return;
+    uploadingPending = true;
+    try {
+        const user = await ensureAuth();
+        if (!user) return;
+        for (const song of [...pendingSongs]) {
+            try {
+                await setDoc(doc(db, "songsLibrary", song.id), song);
+                pendingSongs = pendingSongs.filter((p) => p.id !== song.id);
+                savePendingSongs();
+                renderRecentSongs();
+                toast(`"${song.title}" saved to the cloud.`, 'success');
+            } catch (e) {
+                console.warn('Upload failed, will retry later:', song.id, e);
+            }
+        }
+    } finally {
+        uploadingPending = false;
+    }
 }
 
 function songAddedTime(song) {
@@ -344,6 +392,13 @@ function songAddedTime(song) {
 }
 
 function getRecentCloudSongs(limit = 6) {
+    // Online: show what is really in the cloud.
+    if (navigator.onLine && liveCloudSongs) {
+        return [...liveCloudSongs]
+            .sort((a, b) => songAddedTime(b) - songAddedTime(a))
+            .slice(0, limit);
+    }
+    // Offline (or cloud not reachable): fall back to the songs saved on this device.
     // Include this device's saved setlist as an offline fallback, then let cloud
     // records take precedence when the same song ID exists in both places.
     const merged = new Map();
@@ -361,7 +416,9 @@ function renderRecentSongs() {
     const recent = getRecentCloudSongs(6);
     container.innerHTML = '';
     if (!recent.length) {
-        container.innerHTML = '<p class="text-xs text-slate-500 py-3">No saved songs yet. Connect to the internet to load the shared cloud library.</p>';
+        container.innerHTML = navigator.onLine
+            ? '<p class="text-xs text-slate-500 py-3">Loading songs from the cloud…</p>'
+            : '<p class="text-xs text-slate-500 py-3">You\'re offline and no songs are saved on this device yet.</p>';
         return;
     }
     recent.forEach((song) => {
@@ -374,16 +431,10 @@ function renderRecentSongs() {
         title.textContent = song.title || 'Untitled song';
         const meta = document.createElement('p');
         meta.className = 'text-[11px] text-slate-400 truncate';
-        meta.textContent = `${song.artist || 'Unknown artist'} · ${song.key || 'C'} · ${song.bpm || 120} BPM`;
+        const waiting = pendingSongs.some((p) => p.id === song.id);
+        meta.textContent = `${song.artist || 'Unknown artist'} · ${song.key || 'C'} · ${song.bpm || 120} BPM${waiting ? ' · uploading…' : ''}`;
         info.append(title, meta);
-        const btn = document.createElement('button');
-        btn.className = 'shrink-0 bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 px-3 py-1.5 rounded text-[11px] font-semibold';
-        const already = personalSetlist.some((item) => item.id === song.id);
-        btn.textContent = already ? 'In setlist' : '+ Add';
-        btn.disabled = already;
-        if (already) btn.classList.add('opacity-50', 'cursor-not-allowed');
-        btn.onclick = () => addSongToPersonalSetlist(song);
-        card.append(info, btn);
+        card.append(info);
         container.appendChild(card);
     });
 }
@@ -393,7 +444,9 @@ window.manualSyncCloud = async () => {
         await ensureAuth();
         const querySnapshot = await getDocs(collection(db, "songsLibrary"));
         const previousIds = new Set(cloudSongsLibrary.map((song) => song.id));
-        cloudSongsLibrary = querySnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const cloudDocs = querySnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        liveCloudSongs = cloudDocs;
+        cloudSongsLibrary = mergeWithPending(cloudDocs);
         const count = cloudSongsLibrary.filter((song) => !previousIds.has(song.id)).length;
         localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
         renderCloudBrowserList(cloudSongsLibrary);
@@ -1244,9 +1297,13 @@ window.saveNewSongToCloud = async () => {
     const songId = (title.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'song') + "_" + Date.now().toString(36) + Math.floor(Math.random() * 100);
     const newSongData = { id: songId, title, artist, key, bpm, text, createdAt: Date.now() };
 
+    // Visible right away in Recently added and Browse Cloud; uploaded in the background
+    pendingSongs.push(newSongData);
+    savePendingSongs();
     cloudSongsLibrary.push(newSongData);
     localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
     renderRecentSongs();
+    if (!$('cloudBrowserModal').classList.contains('hidden')) filterCloudSongs();
     personalSetlist.push(newSongData);
     savePersonalSetlist();
 
@@ -1259,9 +1316,7 @@ window.saveNewSongToCloud = async () => {
     await pushSetlistToRoom();
 
     toast("Added to your setlist. Uploading to the cloud…", 'info');
-    ensureAuth().then(() => setDoc(doc(db, "songsLibrary", songId), newSongData))
-        .then(() => toast("Successfully saved to Cloud and added to your Setlist!", 'success'))
-        .catch(() => toast("Saved to setlist (offline mode).", 'info'));
+    uploadPendingSongs();
 };
 
 /* =====================================================================
