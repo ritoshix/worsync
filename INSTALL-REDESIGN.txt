@@ -1,0 +1,34 @@
+WORSYNC MOBILE UI + DRUMMER MODE REDESIGN
+
+Replace these four files in the root of the existing WorSync GitHub repository:
+- index.html
+- app.js
+- style.css
+- sw.js
+
+No Firebase collections, song document fields, or Firestore security rules are changed.
+
+WHAT CHANGED
+1. Host section navigation is a compact fixed controller with Previous, a direct section selector, and Next. Lyrics remain on the main screen; extra bottom spacing keeps the controller from covering the final lyric lines.
+2. Drummer Mode is a dedicated full-screen view. It displays only the song title, current song part, a very large BPM number, a highly visible pulse on every metronome beat, and an Exit control.
+3. The drummer display updates when the active section or BPM changes through the existing room synchronization.
+4. Mobile layout makes the setlist a compact horizontal strip and gives more screen height to lyrics.
+5. Service worker cache version is bumped so devices fetch the new files.
+
+COMPATIBILITY / SCOPE
+- Existing songsLibrary schema is unchanged.
+- Existing jamRooms fields are reused; no new Firestore fields are added.
+- Existing cloud library, setlists, transpose, Live Stage foundation, and Smart Stage code are retained.
+- The pending Live Stage Option A behavior (forcing participants to follow the host even when Follow Mode is OFF) is intentionally not included in this package, consistent with the earlier request not to commit that improvement.
+- This package does not change Firebase security rules.
+
+DEPLOY
+Replace the four files above, then commit and push to the connected GitHub branch. Vercel should deploy automatically. After deployment, refresh the browser or close and reopen the installed PWA.
+
+TEST CHECKLIST
+- Host can jump directly to Intro, Verse, Chorus, Bridge, Outro, etc.
+- Previous and Next update the active section for connected participants.
+- Lyrics remain visible while the host section controller stays fixed.
+- Drummer Mode displays only song title, current part, BPM, beat pulse, and Exit.
+- BPM changes update the displayed number and pulse rate on connected devices.
+- Existing song library, setlists, transpose, room create/join, and Smart Stage still work.

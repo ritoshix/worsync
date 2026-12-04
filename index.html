@@ -258,15 +258,37 @@
             </div>
         </section>
 
-        <!-- FLOATING BOTTOM HORIZONTAL HOST CONTROLLER -->
-        <div id="floatingHostController" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-800/95 backdrop-blur border border-amber-500/40 px-3 py-2 rounded-xl shadow-2xl z-30 max-w-2xl w-[92%] flex items-center gap-3">
-            <div class="flex items-center gap-1.5 border-r border-slate-700 pr-3 shrink-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Host Control</span>
+        <!-- COMPACT HOST SECTION NAVIGATOR: lyrics remain visible above it -->
+        <div id="floatingHostController" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.25rem)] max-w-xl">
+            <div class="host-nav-shell flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl">
+                <button id="hostPrevSectionBtn" onclick="navigateHostSection(-1)" class="host-nav-arrow" aria-label="Previous section">‹</button>
+                <div class="min-w-0 flex-1">
+                    <label for="hostSectionSelect" class="block text-[9px] uppercase tracking-[.18em] font-bold text-amber-300/80">Current part · Host</label>
+                    <select id="hostSectionSelect" onchange="updateHostState(this.value)" class="host-section-select w-full bg-transparent text-white font-bold text-sm focus:outline-none">
+                        <option value="">Select section</option>
+                    </select>
+                </div>
+                <button id="hostNextSectionBtn" onclick="navigateHostSection(1)" class="host-nav-arrow" aria-label="Next section">›</button>
             </div>
-            <div id="hostSectionButtons" class="flex flex-row gap-2 overflow-x-auto py-1 pr-1 w-full scrollbar-thin"></div>
         </div>
     </main>
+
+    <!-- DRUMMER DASHBOARD: current song part + highly visible beat/BPM only -->
+    <section id="drummerDashboard" class="drummer-dashboard hidden" aria-live="polite" aria-label="Drummer mode">
+        <div class="drummer-topline">
+            <span class="drummer-brand">WorSync <span>· DRUMMER</span></span>
+            <button onclick="toggleDrummerMode()" class="drummer-exit">Exit</button>
+        </div>
+        <div class="drummer-song-title" id="drummerSongTitle">Waiting for song</div>
+        <div class="drummer-section-label">CURRENT PART</div>
+        <div class="drummer-current-section" id="drummerCurrentSection">INTRO</div>
+        <div class="drummer-beat-zone">
+            <div id="drummerBeatPulse" class="drummer-beat-pulse" aria-hidden="true"></div>
+            <div class="drummer-bpm-number" id="drummerBpmNumber">120</div>
+            <div class="drummer-bpm-label">BPM</div>
+        </div>
+        <div class="drummer-footer" id="drummerBeatStatus">FOLLOW THE BEAT</div>
+    </section>
 
     <!-- PARTICIPANT SMART STAGE / HOST PREVIEW -->
     <div id="smartStageOverlay" class="hidden fixed inset-0 z-[100] bg-slate-950 text-white flex flex-col">
@@ -294,9 +316,7 @@
             </div>
         </div>
         <div id="stageLyricsContainer" class="flex-1 overflow-y-auto px-3 sm:px-8 py-5 space-y-4 text-base sm:text-xl leading-relaxed"></div>
-        <footer class="w-full text-center text-xs text-slate-500 py-2">
-            <p>© 2026 WorSync. All rights reserved. | Created by: <span class="text-amber-400/80 font-semibold">Christian Javier</span></p>
-        </footer>
+        <div class="px-4 py-2 border-t border-slate-800 text-center text-[10px] text-slate-500">WorSync Smart Stage · Follow the host's song and key</div>
     </div>
 
     <!-- FOOTER -->
@@ -305,6 +325,6 @@
     </footer>
 
     <!-- App Logic Script -->
-    <script type="module" src="app.js?v=20261204-transpose-sync-2"></script>
+    <script type="module" src="app.js?v=20261204-mobile-ui-drums-1"></script>
 </body>
 </html>
