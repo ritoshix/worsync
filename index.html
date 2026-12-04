@@ -258,37 +258,41 @@
             </div>
         </section>
 
-        <!-- COMPACT HOST SECTION NAVIGATOR: lyrics remain visible above it -->
-        <div id="floatingHostController" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.25rem)] max-w-xl">
-            <div class="host-nav-shell flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl">
-                <button id="hostPrevSectionBtn" onclick="navigateHostSection(-1)" class="host-nav-arrow" aria-label="Previous section">‹</button>
-                <div class="min-w-0 flex-1">
-                    <label for="hostSectionSelect" class="block text-[9px] uppercase tracking-[.18em] font-bold text-amber-300/80">Current part · Host</label>
-                    <select id="hostSectionSelect" onchange="updateHostState(this.value)" class="host-section-select w-full bg-transparent text-white font-bold text-sm focus:outline-none">
-                        <option value="">Select section</option>
-                    </select>
+        <!-- DRUMMER MODE DASHBOARD -->
+    <section id="drummerDashboard" class="hidden fixed inset-0 z-[150] bg-slate-950 text-white flex-col items-center justify-center p-5 text-center">
+        <div class="w-full max-w-3xl flex items-center justify-between absolute top-0 left-0 p-5">
+            <span class="text-xs sm:text-sm font-bold tracking-[0.25em] text-emerald-400 uppercase">WorSync · Drummer Mode</span>
+            <button onclick="toggleDrummerMode()" class="bg-slate-800 border border-slate-600 hover:bg-slate-700 rounded-lg px-4 py-2 text-sm font-semibold">✕ Exit</button>
+        </div>
+        <div class="w-full max-w-3xl space-y-5 sm:space-y-8">
+            <div>
+                <p class="text-xs sm:text-sm uppercase tracking-widest text-slate-400 mb-2">Now Playing</p>
+                <h1 id="drummerSongTitle" class="text-2xl sm:text-4xl font-black leading-tight">No song selected</h1>
+            </div>
+            <div class="rounded-2xl border border-slate-700 bg-slate-900/80 p-5 sm:p-8">
+                <p class="text-xs sm:text-sm uppercase tracking-widest text-emerald-300 mb-2">Current Section</p>
+                <div id="drummerCurrentSection" class="text-2xl sm:text-4xl font-bold">Waiting for section</div>
+            </div>
+            <div class="flex flex-col items-center gap-3">
+                <div id="drummerBeatIndicator" class="drummer-beat-indicator"></div>
+                <p class="text-xs uppercase tracking-[0.3em] text-amber-300">Tempo · BPM</p>
+                <div class="flex items-baseline justify-center gap-2">
+                    <span id="drummerBpm" class="text-7xl sm:text-9xl font-black tabular-nums text-white leading-none">120</span>
+                    <span class="text-xl sm:text-2xl font-bold text-slate-400">BPM</span>
                 </div>
-                <button id="hostNextSectionBtn" onclick="navigateHostSection(1)" class="host-nav-arrow" aria-label="Next section">›</button>
             </div>
         </div>
-    </main>
-
-    <!-- DRUMMER DASHBOARD: current song part + highly visible beat/BPM only -->
-    <section id="drummerDashboard" class="drummer-dashboard hidden" aria-live="polite" aria-label="Drummer mode">
-        <div class="drummer-topline">
-            <span class="drummer-brand">WorSync <span>· DRUMMER</span></span>
-            <button onclick="toggleDrummerMode()" class="drummer-exit">Exit</button>
-        </div>
-        <div class="drummer-song-title" id="drummerSongTitle">Waiting for song</div>
-        <div class="drummer-section-label">CURRENT PART</div>
-        <div class="drummer-current-section" id="drummerCurrentSection">INTRO</div>
-        <div class="drummer-beat-zone">
-            <div id="drummerBeatPulse" class="drummer-beat-pulse" aria-hidden="true"></div>
-            <div class="drummer-bpm-number" id="drummerBpmNumber">120</div>
-            <div class="drummer-bpm-label">BPM</div>
-        </div>
-        <div class="drummer-footer" id="drummerBeatStatus">FOLLOW THE BEAT</div>
     </section>
+
+    <!-- FLOATING BOTTOM HORIZONTAL HOST CONTROLLER -->
+        <div id="floatingHostController" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-800/95 backdrop-blur border border-amber-500/40 px-3 py-2 rounded-xl shadow-2xl z-30 max-w-2xl w-[92%] flex items-center gap-3">
+            <div class="flex items-center gap-1.5 border-r border-slate-700 pr-3 shrink-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Host Control</span>
+            </div>
+            <div id="hostSectionButtons" class="flex flex-row gap-2 overflow-x-auto py-1 pr-1 w-full scrollbar-thin"></div>
+        </div>
+    </main>
 
     <!-- PARTICIPANT SMART STAGE / HOST PREVIEW -->
     <div id="smartStageOverlay" class="hidden fixed inset-0 z-[100] bg-slate-950 text-white flex flex-col">
@@ -316,7 +320,9 @@
             </div>
         </div>
         <div id="stageLyricsContainer" class="flex-1 overflow-y-auto px-3 sm:px-8 py-5 space-y-4 text-base sm:text-xl leading-relaxed"></div>
-        <div class="px-4 py-2 border-t border-slate-800 text-center text-[10px] text-slate-500">WorSync Smart Stage · Follow the host's song and key</div>
+        <footer class="w-full text-center text-xs text-slate-500 py-2">
+            <p>© 2026 WorSync. All rights reserved. | Created by: <span class="text-amber-400/80 font-semibold">Christian Javier</span></p>
+        </footer>
     </div>
 
     <!-- FOOTER -->
@@ -325,6 +331,6 @@
     </footer>
 
     <!-- App Logic Script -->
-    <script type="module" src="app.js?v=20261204-mobile-ui-drums-1"></script>
+    <script type="module" src="app.js?v=20261204-drummer-only-1"></script>
 </body>
 </html>

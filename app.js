@@ -721,13 +721,21 @@ window.toggleStageMode = () => {
     btn.innerText = on ? "⚡ Stage Active" : "💡 Stage Mode";
 };
 
+function updateDrummerDashboard() {
+    const title = $('drummerSongTitle');
+    const section = $('drummerCurrentSection');
+    const bpm = $('drummerBpm');
+    if (title) title.textContent = currentSong ? (currentSong.title || 'Untitled Song') : 'No song selected';
+    if (section) section.textContent = currentSectionKey || 'Waiting for section';
+    if (bpm) bpm.textContent = clampBpm(currentSongBpm);
+}
+
 window.toggleDrummerMode = () => {
     isDrummerMode = !isDrummerMode;
-    const body = $('appBody');
-    const btn = $('drummerModeBtn');
     const dashboard = $('drummerDashboard');
-    body.classList.toggle('drummer-mode', isDrummerMode);
+    const btn = $('drummerModeBtn');
     if (dashboard) dashboard.classList.toggle('hidden', !isDrummerMode);
+    document.body.classList.toggle('drummer-mode', isDrummerMode);
     if (btn) {
         btn.className = isDrummerMode
             ? "bg-emerald-600 text-white font-bold text-xs px-2.5 py-1.5 rounded transition"
@@ -736,15 +744,6 @@ window.toggleDrummerMode = () => {
     }
     updateDrummerDashboard();
 };
-
-function updateDrummerDashboard() {
-    const title = $('drummerSongTitle');
-    const section = $('drummerCurrentSection');
-    const bpm = $('drummerBpmNumber');
-    if (title) title.textContent = currentSong ? (currentSong.title || 'Untitled song') : 'Waiting for song';
-    if (section) section.textContent = currentSectionKey || 'WAITING';
-    if (bpm) bpm.textContent = String(currentSongBpm || 120);
-}
 
 function stopAutoScroll() {
     isAutoScrolling = false;
@@ -779,25 +778,28 @@ window.updateRoomBpm = async (newBpm) => {
     currentSongBpm = clampBpm(newBpm);
     $('currentBpmInput').value = currentSongBpm;
     startVisualMetronome(currentSongBpm);
+    updateDrummerDashboard();
     await updateRoom({ songBpm: currentSongBpm });
 };
 
 function startVisualMetronome(bpm) {
     if (metronomeTimer) clearInterval(metronomeTimer);
-    const safeBpm = clampBpm(bpm);
-    const intervalMs = (60 / safeBpm) * 1000;
+    const intervalMs = (60 / clampBpm(bpm)) * 1000;
     const flasher = $('visualMetronomeFlasher');
     const dot = $('metronomePulseDot');
+    const dashboardPulse = $('drummerBeatIndicator');
+
     if (flasher) flasher.classList.remove('hidden');
     updateDrummerDashboard();
 
     const pulse = () => {
-        [dot, $('drummerBeatPulse')].forEach((el) => {
+        [dot, dashboardPulse].forEach((el) => {
             if (!el) return;
             el.classList.remove('beat-pulse');
             void el.offsetWidth;
             el.classList.add('beat-pulse');
         });
+        updateDrummerDashboard();
     };
     pulse();
     metronomeTimer = setInterval(pulse, intervalMs);
@@ -1047,10 +1049,6 @@ function handleRoomData(data) {
     }
 
     const roomSongId = data.currentSongId || '';
-    // Live Stage temporarily forces participants to follow the host's song,
-    // key and active section, even when normal Follow Mode is OFF.
-    // This does not change hostForceFollow, so its previous setting is restored
-    // automatically when Live Stage ends.
     const followHost = isHost || hostForceFollow;
     let songSwitched = false;
 
@@ -1086,8 +1084,6 @@ function handleRoomData(data) {
     if (viewingHostSong && data.activeSection && data.activeSection !== currentSectionKey) {
         currentSectionKey = data.activeSection;
         sectionChanged = true;
-        updateHostSectionSelect();
-        updateDrummerDashboard();
     }
 
     if (setlistChanged || songSwitched) renderSetlistUI();
@@ -1105,17 +1101,13 @@ function applySong(song, offset = 0, bpm) {
     const bpmInput = $('currentBpmInput');
     if (bpmInput) bpmInput.value = currentSongBpm;
     startVisualMetronome(currentSongBpm);
+    updateDrummerDashboard();
     stopAutoScroll();
 }
 
 window.selectSong = async (songId) => {
     if (currentRoomId && !isHost && hostForceFollow) {
-        return toast(
-            liveStageEnabled
-                ? "Live Stage is active. Follow the host's selected song."
-                : "The Host is leading. Follow Mode is on.",
-            'info'
-        );
+        return toast("The Host is leading. Follow Mode is on.", 'info');
     }
     const found = getSetlist().find((s) => s.id === songId);
     if (!found) return;
@@ -1137,8 +1129,6 @@ window.updateHostState = async (sectionKey) => {
     if (!isHost) return;
     currentSectionKey = sectionKey;
     highlightSection(sectionKey, true);
-    updateHostSectionSelect();
-    updateDrummerDashboard();
     await updateRoom({ activeSection: sectionKey });
 };
 
@@ -1147,7 +1137,6 @@ window.handleSectionClick = (sectionKey) => {
     else if (!hostForceFollow) {
         currentSectionKey = sectionKey;
         highlightSection(sectionKey, false);
-        updateDrummerDashboard();
     }
 };
 
@@ -1161,12 +1150,8 @@ window.toggleHostLock = async () => {
 function updateSharedSyncUI() {
     $('lyricsCardSection').classList.toggle('host-sync-glow', hostForceFollow);
     if (!isHost) {
-        $('statusText').innerText = liveStageEnabled
-            ? "LIVE STAGE: Following host"
-            : (hostForceFollow ? "Follow Mode: ON (Locked)" : "Follow Mode: OFF (Free Scroll)");
-        $('statusDot').className = (hostForceFollow || liveStageEnabled)
-            ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
-            : "w-2 h-2 rounded-full bg-slate-400";
+        $('statusText').innerText = hostForceFollow ? "Follow Mode: ON (Locked)" : "Follow Mode: OFF (Free Scroll)";
+        $('statusDot').className = hostForceFollow ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse" : "w-2 h-2 rounded-full bg-slate-400";
     } else {
         $('headerSyncText').innerText = hostForceFollow ? "Follow Mode: ON" : "Follow Mode: OFF";
     }
@@ -1175,24 +1160,6 @@ function updateSharedSyncUI() {
 /* =====================================================================
    RENDERING
    ===================================================================== */
-function updateHostSectionSelect() {
-    const select = $('hostSectionSelect');
-    if (!select || !currentSong) return;
-    const sections = parseSections(currentSong.text || '');
-    const current = currentSectionKey;
-    select.innerHTML = sections.map((sec) => `<option value="${esc(sec.key)}">${esc(sec.key)}</option>`).join('');
-    if (sections.some((sec) => sec.key === current)) select.value = current;
-}
-
-window.navigateHostSection = (direction) => {
-    if (!isHost || !currentSong) return;
-    const sections = parseSections(currentSong.text || '');
-    if (!sections.length) return;
-    const index = sections.findIndex((sec) => sec.key === currentSectionKey);
-    const nextIndex = Math.max(0, Math.min(sections.length - 1, (index < 0 ? 0 : index) + direction));
-    updateHostState(sections[nextIndex].key);
-};
-
 function highlightSection(sectionKey, scroll = false) {
     const mark = (containerId, doScroll) => {
         let active = null;
@@ -1255,8 +1222,6 @@ function renderEmptyState() {
     const mine = $('myKeyDisplay');
     if (mine) mine.innerText = "-";
     $('hostSectionButtons').innerHTML = '';
-    updateHostSectionSelect();
-    updateDrummerDashboard();
     $('lyricsContainer').innerHTML = `<p class="text-xs text-slate-500 text-center py-8 font-sans">No song selected yet.</p>`;
     lastRenderSig = '';
     lastRenderedSongId = null;
@@ -1321,9 +1286,6 @@ function renderSongContent(force = false) {
         hBtn.onclick = () => updateHostState(sec.key);
         hostButtonsContainer.appendChild(hBtn);
     });
-
-    updateHostSectionSelect();
-    updateDrummerDashboard();
 
     // A key change must not throw the reader back to the top
     if (sameSong) container.scrollTop = prevScroll;
