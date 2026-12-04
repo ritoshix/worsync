@@ -1,86 +1,340 @@
-html { 
-    scroll-behavior: smooth; 
+/* WorSync — product UI system
+   Restrained charcoal, warm-white typography and muted sage accents.
+   No gradients, decorative glows or oversized dashboard gimmicks. */
+:root {
+  color-scheme: dark;
+  --ws-bg: #101411;
+  --ws-panel: #171d19;
+  --ws-panel-2: #1d251f;
+  --ws-panel-3: #232d25;
+  --ws-line: #303b32;
+  --ws-line-soft: #263129;
+  --ws-text: #edf1eb;
+  --ws-muted: #9aa69b;
+  --ws-dim: #718075;
+  --ws-accent: #a9c5a8;
+  --ws-accent-strong: #c3d8bd;
+  --ws-accent-ink: #172319;
+  --ws-warm: #d6b887;
+  --ws-danger: #d88b86;
+  --ws-radius: 14px;
+  --ws-shadow: 0 18px 50px rgba(0,0,0,.24);
 }
-
-.section-card { 
-    cursor: pointer; 
-    transition: all 0.2s ease-in-out; 
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--ws-bg); }
+body#appBody {
+  min-height: 100vh;
+  background: var(--ws-bg) !important;
+  color: var(--ws-text) !important;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -.012em;
 }
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ws-accent); outline-offset: 2px;
+}
+button:disabled { opacity: .42; cursor: not-allowed; }
 
+/* Main app header */
+body > header {
+  background: rgba(20,27,22,.96) !important;
+  border-color: var(--ws-line) !important;
+  padding: 13px clamp(14px,2.5vw,30px) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.025);
+  backdrop-filter: blur(16px);
+}
+body > header > div:first-child { gap: 10px !important; }
+body > header > div:first-child > span:first-child {
+  color: var(--ws-text) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  font-size: 19px !important;
+  font-weight: 750 !important;
+  letter-spacing: -.055em;
+}
+#roleBadge, #activeRoomDisplay, #roomParticipantCount {
+  border: 1px solid var(--ws-line) !important;
+  border-radius: 7px !important;
+  background: var(--ws-panel-2) !important;
+  color: var(--ws-muted) !important;
+  padding: 5px 9px !important;
+  font-size: 11px !important;
+}
+#activeRoomDisplay { color: var(--ws-accent-strong) !important; }
+#roomParticipantCount { color: var(--ws-accent) !important; }
+body > header > div:last-child { gap: 7px !important; }
+body > header button {
+  border-radius: 8px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.01em;
+}
+body > header > div:last-child > div {
+  background: var(--ws-panel-2) !important;
+  border: 1px solid var(--ws-line) !important;
+  border-radius: 9px !important;
+}
+body > header button.bg-slate-600,
+body > header button.bg-slate-700 { background: var(--ws-panel-3) !important; color: var(--ws-text) !important; }
+body > header button.bg-slate-600:hover,
+body > header button.bg-slate-700:hover { background: #303c32 !important; }
+#currentKey, #capoDisplay, #myKeyDisplay { color: var(--ws-accent-strong) !important; }
+#roomKeySelect, #currentBpmInput {
+  background: #111713 !important; border: 1px solid var(--ws-line) !important;
+  color: var(--ws-text) !important; border-radius: 7px !important;
+}
+#metronomeContainer { border-color: var(--ws-line) !important; background: var(--ws-panel-2) !important; border-radius: 9px !important; }
+#metronomeContainer span { color: var(--ws-accent) !important; }
+#drummerModeBtn, #stageModeBtn, #stagePreviewBtn, #liveStageToggleBtn, #followModeSyncBtn, #participantStatusBadge {
+  border-radius: 8px !important; min-height: 34px;
+}
+#followModeSyncBtn, #participantStatusBadge { background: #24342a !important; border: 1px solid #3d5843 !important; color: #c0d8bd !important; }
+#liveStageControls { background: var(--ws-panel-2) !important; border-color: var(--ws-line) !important; border-radius: 9px !important; }
+#liveStageToggleBtn { background: #526e54 !important; color: white !important; }
+#liveStageToggleBtn:hover { background: #648568 !important; }
+#stageModeBtn, #drummerModeBtn { background: var(--ws-panel-3) !important; border: 1px solid var(--ws-line) !important; color: var(--ws-text) !important; }
+#stageModeBtn:hover, #drummerModeBtn:hover { border-color: #607263 !important; }
+body > header button.bg-rose-600 { background: #633b39 !important; color: #f5d9d6 !important; }
+body > header button.bg-rose-600:hover { background: #784542 !important; }
+
+/* Main two-column workspace */
+main.max-w-5xl {
+  max-width: 1440px !important;
+  width: 100% !important;
+  padding: clamp(14px,2vw,26px) !important;
+  gap: 18px !important;
+  grid-template-columns: minmax(250px, 300px) minmax(0,1fr) !important;
+  align-items: start;
+}
+main > aside {
+  background: var(--ws-panel) !important;
+  border: 1px solid var(--ws-line) !important;
+  border-radius: var(--ws-radius) !important;
+  padding: 17px !important;
+  min-height: 380px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.10);
+}
+main > aside h2 {
+  color: var(--ws-muted) !important; font-size: 11px !important;
+  letter-spacing: .12em !important; font-weight: 750 !important;
+}
+main > aside button { border-radius: 8px !important; }
+main > aside button.bg-amber-600\/20 {
+  background: #28352a !important; border-color: #435b45 !important; color: #c2d8bd !important;
+}
+#songList { gap: 12px !important; max-height: min(58vh,680px) !important; }
+#songList > div > p { color: #a9c5a8 !important; padding: 5px 7px !important; font-size: 10px !important; letter-spacing: .11em !important; }
+#songList button {
+  border: 1px solid transparent !important; border-radius: 8px !important;
+  padding: 10px 9px !important; min-height: 40px;
+  color: #c6d0c7 !important; background: transparent !important;
+}
+#songList button:hover { background: #202a22 !important; border-color: var(--ws-line) !important; }
+#songList button.bg-amber-500\/20 {
+  background: #28372b !important; border: 1px solid #4c684d !important;
+  border-left: 3px solid var(--ws-accent) !important; color: #d4e4d0 !important;
+}
+#songList button span { min-width: 0; }
+#songList button div span { background: #202a22 !important; border-color: var(--ws-line) !important; color: var(--ws-muted) !important; }
+main > aside > button:last-child {
+  background: #29372b !important; color: #d2e1cd !important;
+  border: 1px solid #49634b !important; padding: 11px !important;
+}
+main > aside > button:last-child:hover { background: #344736 !important; }
+
+/* Song / chord workspace */
+#lyricsCardSection {
+  min-width: 0;
+  background: var(--ws-panel) !important;
+  border: 1px solid var(--ws-line) !important;
+  border-radius: var(--ws-radius) !important;
+  padding: clamp(18px,2.4vw,32px) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.10) !important;
+}
+#lyricsCardSection.host-sync-glow { animation: none !important; border-color: #526d54 !important; }
+#songTitle { color: var(--ws-text) !important; font-size: clamp(23px,3vw,34px) !important; font-weight: 760 !important; letter-spacing: -.045em !important; line-height: 1.12; }
+#songArtist { color: var(--ws-muted) !important; margin-top: 6px; }
+#lyricsCardSection .border-b { border-color: var(--ws-line) !important; }
+#lyricsCardSection .bg-slate-900\/80 { background: var(--ws-panel-2) !important; border-color: var(--ws-line) !important; border-radius: 8px !important; }
+#originalSongKeyDisplay { background: #2a372b !important; color: #d0dfca !important; border-color: #4c624b !important; border-radius: 6px !important; }
+#autoScrollBtn { background: #526e54 !important; color: #fff !important; border-radius: 6px !important; }
+#lyricsContainer {
+  max-height: min(66vh, 820px) !important;
+  padding: 8px 4px 28px !important;
+  color: #d3dbd3 !important;
+  font-size: 14px !important;
+  line-height: 1.8 !important;
+  scrollbar-width: thin; scrollbar-color: #455348 transparent;
+}
+#lyricsContainer .bg-slate-900\/60 {
+  background: #1d261f !important; border: 1px solid var(--ws-line) !important;
+  border-radius: 12px !important; padding: 22px !important;
+}
+#lyricsContainer .text-amber-400 { color: #c2d7bb !important; }
 .chord-lyrics-pre {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    white-space: pre-wrap;
-    word-break: break-word;
-    line-height: 1.6;
+  color: #d5ddd4 !important; font-size: 14px; line-height: 1.85 !important;
+  font-variant-ligatures: none;
 }
+.chord-line { color: #c6d7b8 !important; font-weight: 750 !important; }
+.section-card {
+  border-radius: 10px !important; border-color: transparent !important;
+  padding: 12px 14px !important; margin-bottom: 9px;
+  transition: background .15s ease, border-color .15s ease;
+}
+.section-card:hover { background: #1c261f !important; border-color: #39483b !important; }
+.section-card.border-amber-500\/40 { background: #202c22 !important; border-color: #526d54 !important; }
+#hostSectionButtons button {
+  border: 1px solid var(--ws-line) !important; background: var(--ws-panel-2) !important;
+  color: var(--ws-text) !important; border-radius: 8px !important; padding: 8px 12px !important;
+}
+#hostSectionButtons button:hover { background: #2c392e !important; }
 
-.chord-line {
-    color: #f59e0b;
-    font-weight: bold;
+/* Bottom host controller */
+#floatingHostController {
+  background: rgba(24,32,26,.96) !important; border: 1px solid #465b48 !important;
+  border-radius: 13px !important; box-shadow: var(--ws-shadow) !important;
+  backdrop-filter: blur(18px); padding: 10px 13px !important;
 }
+#floatingHostController > div:first-child { border-color: var(--ws-line) !important; }
+#floatingHostController > div:first-child span:last-child { color: #c5d8bf !important; }
 
-body.stage-mode {
-    background-color: #000000 !important;
-    color: #ffffff !important;
+/* Room entry / welcome */
+#roomSetupScreen { background: var(--ws-bg) !important; padding: 24px !important; }
+#roomSetupScreen > div:nth-child(2) {
+  max-width: 760px !important; padding: clamp(22px,4vw,38px) !important;
+  background: var(--ws-panel) !important; border: 1px solid var(--ws-line) !important;
+  border-radius: 18px !important; box-shadow: var(--ws-shadow) !important;
 }
-body.stage-mode section, 
-body.stage-mode aside, 
-body.stage-mode header,
-body.stage-mode footer {
-    background-color: #0f172a !important;
-    border-color: #f59e0b !important;
+#roomSetupScreen h2 {
+  background: none !important; -webkit-text-fill-color: var(--ws-text) !important;
+  color: var(--ws-text) !important; font-size: 30px !important; letter-spacing: -.05em;
 }
-body.stage-mode .chord-line {
-    color: #facc15 !important;
-    font-size: 1.15rem;
+#roomSetupScreen h2 + p { color: var(--ws-muted) !important; font-size: 13px !important; }
+#roomSetupScreen .bg-slate-900\/60 {
+  background: #1b241d !important; border: 1px solid var(--ws-line) !important;
+  border-radius: 12px !important; padding: 17px !important;
 }
+#roomSetupScreen .text-amber-400, #roomSetupScreen .text-indigo-400 { color: var(--ws-accent) !important; }
+#roomSetupScreen input, #cloudBrowserModal input, #addSongModal input, #addSongModal textarea {
+  width: 100%; background: #111713 !important; border: 1px solid #3a463c !important;
+  border-radius: 8px !important; color: var(--ws-text) !important; padding: 12px !important;
+}
+#roomSetupScreen input:focus, #cloudBrowserModal input:focus, #addSongModal input:focus, #addSongModal textarea:focus {
+  border-color: #829c7d !important; box-shadow: 0 0 0 3px rgba(169,197,168,.10);
+}
+#roomSetupScreen button.bg-amber-600, #roomSetupScreen button.bg-indigo-600 {
+  background: #a9c5a8 !important; color: #172319 !important; border: 1px solid #a9c5a8 !important;
+  border-radius: 8px !important; padding: 12px !important; font-size: 12px !important;
+}
+#roomSetupScreen button.bg-amber-600:hover, #roomSetupScreen button.bg-indigo-600:hover { background: #c1d5ba !important; }
+#roomSetupScreen button.bg-slate-700 { background: #28352a !important; color: #cbdcc7 !important; border: 1px solid #435a45 !important; }
+#recentSongsList > div { background: #1b241d !important; border-color: var(--ws-line) !important; border-radius: 9px !important; padding: 11px !important; }
+#recentSongsList p:first-child { color: var(--ws-text) !important; }
+#recentSongsList p:last-child { color: var(--ws-muted) !important; }
 
-/* Drummer Mode Styles */
-body.drummer-mode .chord-line {
-    display: none !important; /* Itinatago ang mga chords, lyrics at section names lang ang makikita */
+/* Modals */
+#cloudBrowserModal, #addSongModal, #qrModal { background: rgba(5,9,6,.78) !important; backdrop-filter: blur(8px); }
+#cloudBrowserModal > div, #addSongModal > div, #qrModal > div {
+  background: var(--ws-panel) !important; border: 1px solid var(--ws-line) !important;
+  border-radius: 15px !important; box-shadow: var(--ws-shadow) !important;
+  padding: 22px !important;
 }
-
-body.drummer-mode .section-card pre {
-    font-size: 1.1rem !important;
-    font-weight: bold;
+#cloudBrowserModal h3, #addSongModal h3, #qrModal h3 { color: var(--ws-text) !important; font-size: 17px !important; }
+#cloudBrowserModal .border-b { border-color: var(--ws-line) !important; }
+#cloudBrowserModal button, #addSongModal button, #qrModal button { border-radius: 8px !important; }
+#cloudBrowserModal button.bg-slate-700, #addSongModal button.bg-slate-700, #qrModal button.bg-slate-700 {
+  background: var(--ws-panel-3) !important; color: var(--ws-text) !important;
 }
+#addSongModal label { color: var(--ws-muted) !important; font-size: 11px !important; }
+#addSongModal textarea { line-height: 1.65; }
+#qrcodeContainer { border-radius: 10px !important; }
 
-@keyframes beatFlash {
-    0% { background-color: #f59e0b; transform: scale(1.3); box-shadow: 0 0 12px #f59e0b; }
-    100% { background-color: #334155; transform: scale(1); }
+/* Smart stage */
+#smartStageOverlay { background: #080c09 !important; }
+#smartStageOverlay > div:first-child, #smartStageOverlay > div:nth-child(2) {
+  background: #111813 !important; border-color: #29352c !important;
 }
+#stageViewLabel { color: #a9c5a8 !important; }
+#stageSongTitle { color: #edf1eb !important; }
+#stageSongKey { color: #c6d7b8 !important; }
+#stageLyricsContainer { color: #e1e8df !important; }
+#stageLyricsContainer .chord-line { color: #d1e0b9 !important; }
+#stageLyricsContainer .section-card { border-color: #28352c !important; }
+#stageLyricsContainer .section-card.border-amber-500\/40 { background: #1b281e !important; border-color: #647f61 !important; }
 
-.beat-pulse {
-    animation: beatFlash 0.15s ease-out;
+/* Drummer view — clear, functional and high contrast */
+#drummerDashboard { background: #0b100c !important; }
+#drummerDashboard > div:first-child { padding: 22px !important; }
+#drummerDashboard > div:first-child span { color: #a9c5a8 !important; letter-spacing: .16em !important; }
+#drummerDashboard > div:first-child button {
+  background: #1b251e !important; border: 1px solid #3b493d !important; border-radius: 8px !important;
 }
-
-@keyframes glowing {
-    0% { box-shadow: 0 0 5px rgba(16, 185, 129, 0.2), inset 0 0 5px rgba(16, 185, 129, 0.1); }
-    50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.6), inset 0 0 12px rgba(16, 185, 129, 0.3); }
-    100% { box-shadow: 0 0 5px rgba(16, 185, 129, 0.2), inset 0 0 5px rgba(16, 185, 129, 0.1); }
-}
-
-.host-sync-glow {
-    animation: glowing 2.5s infinite;
-    border-color: rgba(16, 185, 129, 0.8) !important;
-}
-
-/* High-visibility Drummer Mode dashboard */
-#drummerDashboard:not(.hidden) { display: flex !important; }
+#drummerDashboard > div:last-child { max-width: 900px !important; }
+#drummerSongTitle { color: #f0f4ed !important; letter-spacing: -.04em; }
+#drummerCurrentSection { color: #d6e5d0 !important; letter-spacing: -.035em; }
+#drummerDashboard .rounded-2xl { background: #151e17 !important; border-color: #354337 !important; border-radius: 16px !important; }
+#drummerDashboard .text-emerald-300, #drummerDashboard .text-emerald-400 { color: #a9c5a8 !important; }
+#drummerDashboard .text-amber-300 { color: #d6b887 !important; }
+#drummerBpm { color: #f0f4ed !important; font-variant-numeric: tabular-nums; }
 .drummer-beat-indicator {
-    width: clamp(5rem, 16vw, 9rem);
-    height: clamp(5rem, 16vw, 9rem);
-    border-radius: 9999px;
-    background: #1e293b;
-    border: 5px solid #f59e0b;
-    box-shadow: 0 0 18px rgba(245, 158, 11, .35);
-    transition: background-color .08s, box-shadow .08s, transform .08s;
+  background: #1c281e !important; border: 4px solid #a9c5a8 !important;
+  box-shadow: 0 0 0 8px rgba(169,197,168,.07) !important;
 }
 .drummer-beat-indicator.beat-pulse {
-    background: #facc15;
-    box-shadow: 0 0 55px rgba(250, 204, 21, .95);
-    transform: scale(1.12);
+  background: #d4e5c9 !important; box-shadow: 0 0 0 16px rgba(169,197,168,.12), 0 0 38px rgba(169,197,168,.5) !important;
+}
+
+/* Footer and feedback */
+body > footer { background: #141b16 !important; border-color: var(--ws-line) !important; color: var(--ws-dim) !important; }
+body > footer span, #roomSetupScreen footer span, #smartStageOverlay footer span { color: #a9c5a8 !important; }
+#toastBox > div { border-radius: 9px !important; box-shadow: var(--ws-shadow) !important; }
+
+/* Keep stage mode intentional without the old amber border treatment. */
+body.stage-mode { background: #050706 !important; color: #f3f6f0 !important; }
+body.stage-mode section, body.stage-mode aside, body.stage-mode header, body.stage-mode footer {
+  background-color: #101713 !important; border-color: #344238 !important;
+}
+body.stage-mode .chord-line { color: #d3e4bd !important; font-size: 1.15rem; }
+body.drummer-mode .chord-line { display: none !important; }
+body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight: 700; }
+.beat-pulse { animation: beatFlash .15s ease-out; }
+@keyframes beatFlash {
+  0% { background: #d4e5c9; transform: scale(1.12); box-shadow: 0 0 24px rgba(169,197,168,.5); }
+  100% { background: #1c281e; transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .drummer-beat-indicator { transition: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Tablet and phone layout */
+@media (max-width: 767px) {
+  body > header { position: sticky; padding: 11px 12px !important; gap: 10px !important; }
+  body > header > div:first-child { width: 100%; gap: 7px !important; }
+  body > header > div:first-child > span:first-child { font-size: 18px !important; }
+  body > header > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px !important; }
+  body > header > div:last-child > div { padding: 5px 7px !important; }
+  body > header button { min-height: 34px; }
+  #liveStageControls { flex: 1 1 100%; justify-content: space-between; }
+  #liveStageStatus { display: none !important; }
+  main.max-w-5xl { display: flex !important; flex-direction: column !important; padding: 12px !important; gap: 12px !important; }
+  main > aside { width: 100%; min-height: 0; padding: 13px !important; }
+  #songList { max-height: 230px !important; }
+  #lyricsCardSection { width: 100%; padding: 17px !important; }
+  #lyricsCardSection > div:first-child > .border-b { flex-direction: column; gap: 13px; }
+  #lyricsCardSection > div:first-child > .border-b > div:last-child { width: 100%; justify-content: space-between; }
+  #songTitle { font-size: 24px !important; }
+  #lyricsContainer { max-height: 62vh !important; font-size: 13px !important; }
+  .chord-lyrics-pre { font-size: 13px; }
+  #floatingHostController { bottom: 10px !important; width: calc(100% - 20px) !important; max-width: none !important; }
+  #roomSetupScreen { padding: 12px !important; }
+  #roomSetupScreen > div:nth-child(2) { padding: 20px !important; }
+  #roomSetupScreen h2 { font-size: 26px !important; }
+  #roomSetupScreen footer { font-size: 10px; }
+  #drummerDashboard > div:first-child { padding: 14px !important; }
+  #drummerDashboard > div:last-child { padding-top: 46px; }
+  #drummerBpm { font-size: clamp(76px,22vw,120px) !important; }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  main.max-w-5xl { grid-template-columns: 245px minmax(0,1fr) !important; }
+  body > header { padding-left: 16px !important; padding-right: 16px !important; }
 }
