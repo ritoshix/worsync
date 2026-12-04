@@ -366,3 +366,166 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
   main.max-w-5xl { grid-template-columns: 245px minmax(0,1fr) !important; }
   body > header { padding-left: 16px !important; padding-right: 16px !important; }
 }
+
+
+/* =========================================================
+   WORSync UI REFINEMENT — unified navy / blue system
+   ========================================================= */
+:root {
+  --ws-bg: #080f1d;
+  --ws-panel: #101c2e;
+  --ws-panel-2: #15243a;
+  --ws-panel-3: #1b304d;
+  --ws-line: #2a405f;
+  --ws-line-soft: #20334e;
+  --ws-text: #edf4ff;
+  --ws-muted: #a3b4cc;
+  --ws-dim: #7488a5;
+  --ws-accent: #60a5fa;
+  --ws-accent-strong: #bfdbfe;
+  --ws-accent-ink: #071426;
+}
+
+/* Eliminate leftover olive/green surfaces and unify utility colors. */
+body > header { background: rgba(11,18,32,.97) !important; }
+#floatingHostController { background: rgba(13,25,43,.97) !important; }
+#cloudBrowserModal, #addSongModal, #qrModal { background: rgba(3,8,17,.84) !important; }
+.text-emerald-300, .text-emerald-400, .text-emerald-500,
+.text-green-300, .text-green-400, .text-green-500,
+.text-amber-300, .text-amber-400, .text-amber-500,
+.text-orange-400, .text-indigo-300, .text-indigo-400 {
+  color: #93c5fd !important;
+}
+.bg-emerald-600, .bg-emerald-500, .bg-green-600, .bg-green-500,
+.bg-amber-600, .bg-amber-500, .bg-indigo-600, .bg-indigo-500 {
+  background-color: #2563eb !important;
+  color: #fff !important;
+}
+.bg-emerald-600\/20, .bg-emerald-500\/20, .bg-green-600\/20,
+.bg-amber-600\/20, .bg-indigo-600\/20 {
+  background-color: #172f50 !important;
+}
+.border-emerald-500\/40, .border-green-500\/40, .border-amber-500\/40,
+.border-indigo-500\/40 { border-color: #355b8b !important; }
+.bg-emerald-400, .bg-green-400 { background-color: #60a5fa !important; }
+#roomParticipantCount, #statusDot, #headerSyncDot { color: #93c5fd !important; }
+#roomParticipantCount { background: #172f50 !important; }
+#statusDot, #headerSyncDot { background-color: #60a5fa !important; }
+#followModeSyncBtn, #participantStatusBadge {
+  background: #172f50 !important; border-color: #355b8b !important; color: #bfdbfe !important;
+}
+#liveStageToggleBtn { background: #2563eb !important; }
+#liveStageToggleBtn:hover { background: #3b82f6 !important; }
+
+/* Welcome page — clear action hierarchy and responsive layout. */
+#roomSetupScreen {
+  display: block !important;
+  background: radial-gradient(ellipse at 50% -20%, rgba(37,99,235,.16), transparent 55%), #080f1d !important;
+  padding: 0 !important;
+}
+.welcome-shell { width: min(100% - 40px, 1080px); margin: 0 auto; padding: 24px 0 18px; }
+.welcome-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 5px 0 26px; border-bottom:1px solid #20334e; background:transparent !important; box-shadow:none !important; backdrop-filter:none !important; }
+.welcome-brand { display:flex; align-items:center; gap:10px; color:#edf4ff; font-size:19px; font-weight:800; letter-spacing:-.045em; }
+.welcome-brand-mark { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:#2563eb; color:white; font-size:17px; font-weight:900; }
+.welcome-brand-tag,.welcome-version { color:#7188a8; font-size:9px; font-weight:750; letter-spacing:.14em; }
+.welcome-version { text-align:right; }
+.welcome-hero { max-width:700px; padding:48px 0 30px; }
+.welcome-eyebrow,.section-eyebrow { color:#60a5fa; font-size:10px; font-weight:800; letter-spacing:.18em; margin:0 0 12px; }
+.welcome-hero h1 { color:#f1f6ff; font-size:clamp(34px,5vw,54px); line-height:1.04; letter-spacing:-.065em; font-weight:850; margin:0; }
+.welcome-hero h1 span { color:#75b5ff; }
+.welcome-intro { max-width:570px; margin:15px 0 0; color:#9aacc6; font-size:14px; line-height:1.7; }
+.room-entry-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.room-entry-card { min-width:0; padding:23px; border:1px solid #2a405f; border-radius:15px; background:linear-gradient(145deg,#14243a,#101b2d 70%); box-shadow:0 12px 32px rgba(0,0,0,.16); }
+.room-entry-card.host-entry { border-color:#355b8b; }
+.entry-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:11px; background:#1b3c67; color:#bfdbfe; font-size:23px; font-weight:700; margin-bottom:17px; }
+.entry-kicker { color:#7f9bbc; font-size:9px; font-weight:800; letter-spacing:.15em; margin:0 0 7px; }
+.room-entry-card h2 { color:#edf4ff !important; background:none !important; -webkit-text-fill-color:currentColor !important; font-size:21px !important; font-weight:780; letter-spacing:-.04em; margin:0; }
+.entry-description { min-height:44px; color:#9aacc6; font-size:12px; line-height:1.6; margin:8px 0 19px; }
+.room-entry-card label { display:block; color:#b5c5db; font-size:11px; font-weight:650; margin:0 0 7px; }
+.room-entry-card .room-code-input { width:100%; min-height:45px; padding:0 13px !important; border:1px solid #304968 !important; border-radius:9px !important; background:#0a1424 !important; color:#e8efff !important; font-size:13px !important; font-family:ui-monospace,SFMono-Regular,monospace; letter-spacing:.08em; text-transform:uppercase; }
+.room-entry-card .room-code-input::placeholder { color:#637995; text-transform:none; letter-spacing:0; }
+.room-entry-card .room-code-input:focus { border-color:#60a5fa !important; box-shadow:0 0 0 3px rgba(96,165,250,.13); outline:none; }
+.room-primary-action,.room-secondary-action { width:100%; min-height:45px; display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:11px; padding:0 14px; border-radius:9px; font-size:12px; font-weight:750; cursor:pointer; }
+.room-primary-action { background:#2563eb; border:1px solid #3b82f6; color:white; }
+.room-primary-action:hover { background:#3b82f6; }
+.room-secondary-action { background:#1a2d47; border:1px solid #355274; color:#dbeafe; }
+.room-secondary-action:hover { background:#223d60; }
+.room-primary-action span,.room-secondary-action span { font-size:18px; }
+.recent-section { margin-top:37px; padding-top:24px; border-top:1px solid #20334e; }
+.recent-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:15px; }
+.recent-section-heading h2 { color:#edf4ff !important; font-size:20px !important; font-weight:780; letter-spacing:-.04em; margin:0; }
+.recent-subtitle { color:#8297b3; font-size:11px; margin:5px 0 0; }
+.section-eyebrow { margin-bottom:5px; font-size:9px; }
+.browse-library-action { display:flex; align-items:center; gap:8px; min-height:39px; padding:0 13px; border:1px solid #355b8b; border-radius:9px; background:#172f50; color:#bfdbfe; font-size:11px; font-weight:700; white-space:nowrap; }
+.browse-library-action:hover { background:#203e65; }
+.browse-library-action span:first-child { font-size:17px; }
+.recent-songs-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+#recentSongsList > div { min-width:0; min-height:65px; display:flex; align-items:center; justify-content:flex-start !important; gap:11px !important; padding:12px !important; border:1px solid #263d5b !important; border-radius:10px !important; background:#111e31 !important; }
+#recentSongsList > div::before { content:"♪"; flex:0 0 32px; display:grid; place-items:center; width:32px; height:32px; border-radius:8px; background:#1b3454; color:#93c5fd; font-size:18px; }
+#recentSongsList > div > div { min-width:0; }
+#recentSongsList > div p:first-child { color:#e8efff !important; font-size:12px !important; font-weight:700; }
+#recentSongsList > div p:last-child { color:#8297b3 !important; font-size:10px !important; }
+#recentSongsList .recent-loading { grid-column:1/-1; color:#8297b3; padding:14px 0; font-size:12px; }
+.welcome-footer { display:flex; justify-content:space-between; gap:12px; margin-top:35px; padding-top:15px; border-top:1px solid #1d3049; color:#7185a3; font-size:10px; }
+.welcome-footer strong { color:#93c5fd; font-weight:650; }
+
+/* Main workspace: calmer header, grouped controls, readable two-column layout. */
+body > header { display:flex; align-items:center; gap:12px; padding:11px clamp(14px,2.2vw,28px) !important; }
+body > header > div:first-child { flex:0 0 auto; min-width:180px; }
+body > header > div:first-child > span:first-child { color:#edf4ff !important; font-size:18px !important; background:none !important; -webkit-text-fill-color:currentColor !important; }
+body > header > div:last-child { flex:1 1 650px; justify-content:flex-end; gap:7px !important; }
+body > header > div:last-child > div { border-radius:9px !important; }
+body > header button { min-height:36px; }
+body > header button.bg-slate-600, body > header button.bg-slate-700 { background:#203650 !important; color:#dbeafe !important; }
+body > header button.bg-slate-600:hover, body > header button.bg-slate-700:hover { background:#2a4b72 !important; }
+main.max-w-5xl { max-width:1500px !important; grid-template-columns:minmax(250px,310px) minmax(0,1fr) !important; gap:16px !important; padding:20px clamp(14px,2.2vw,28px) !important; }
+main > aside { position:sticky; top:104px; max-height:calc(100vh - 124px); overflow:hidden; }
+#songList { max-height:calc(100vh - 310px) !important; }
+#lyricsCardSection { min-height:calc(100vh - 150px); }
+#lyricsCardSection > div:first-child > .border-b { align-items:center; gap:14px; }
+#lyricsCardSection > div:first-child > .border-b > div:last-child { flex-wrap:wrap; justify-content:flex-end; }
+#originalSongKeyDisplay { white-space:nowrap; }
+#floatingHostController { border-color:#355b8b !important; }
+#floatingHostController > div:first-child span:last-child { color:#bfdbfe !important; }
+
+/* Compact, touch-friendly mobile control alignment. */
+@media (max-width: 767px) {
+  .welcome-shell { width:calc(100% - 28px); padding:15px 0 12px; }
+  .welcome-header { padding-bottom:16px; }
+  .welcome-brand { font-size:17px; }
+  .welcome-brand-tag,.welcome-version { display:none; }
+  .welcome-hero { padding:30px 0 22px; }
+  .welcome-hero h1 { font-size:clamp(34px,10vw,44px); }
+  .welcome-intro { font-size:12px; margin-top:11px; }
+  .room-entry-grid { grid-template-columns:1fr; gap:10px; }
+  .room-entry-card { padding:17px; }
+  .entry-icon { width:33px; height:33px; margin-bottom:11px; }
+  .entry-description { min-height:0; margin:6px 0 13px; }
+  .room-entry-card .room-code-input,.room-primary-action,.room-secondary-action { min-height:43px; }
+  .recent-section { margin-top:27px; padding-top:20px; }
+  .recent-section-heading { align-items:flex-start; flex-direction:column; gap:12px; }
+  .browse-library-action { width:100%; justify-content:center; }
+  .recent-songs-grid { grid-template-columns:1fr; gap:8px; }
+  #recentSongsList > div { min-height:59px; }
+  .welcome-footer { flex-direction:column; gap:5px; margin-top:25px; }
+  body > header { position:sticky; padding:10px 11px !important; gap:8px !important; }
+  body > header > div:first-child { min-width:0; width:100%; flex-wrap:wrap; }
+  body > header > div:last-child { width:100%; flex:1 1 100%; justify-content:flex-start; gap:6px !important; }
+  body > header > div:last-child > div { max-width:100%; }
+  body > header button { min-height:38px; }
+  main.max-w-5xl { display:flex !important; flex-direction:column !important; padding:10px !important; gap:10px !important; }
+  main > aside { position:static; width:100%; max-height:none; min-height:0; padding:12px !important; }
+  #songList { max-height:220px !important; }
+  #lyricsCardSection { min-height:0; width:100%; padding:15px !important; }
+  #lyricsCardSection > div:first-child > .border-b { flex-direction:column; align-items:stretch; gap:12px; }
+  #lyricsCardSection > div:first-child > .border-b > div:last-child { width:100%; justify-content:space-between; }
+  #songTitle { font-size:23px !important; }
+  #lyricsContainer { max-height:58vh !important; }
+  #floatingHostController { bottom:8px !important; width:calc(100% - 16px) !important; max-width:none !important; }
+}
+@media (min-width:768px) and (max-width:1100px) {
+  body > header { align-items:flex-start; }
+  body > header > div:last-child { justify-content:flex-start; }
+  main.max-w-5xl { grid-template-columns:245px minmax(0,1fr) !important; }
+  .recent-songs-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

@@ -12,58 +12,61 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col transition-colors duration-300" id="appBody">
 
-    <!-- ROOM SETUP SCREEN -->
-    <div id="roomSetupScreen" class="fixed inset-0 bg-slate-900 z-50 flex flex-col justify-between items-center p-4 overflow-y-auto">
-        <div></div> 
-        <div class="bg-slate-800 border border-slate-700 p-6 rounded-xl max-w-2xl w-full shadow-2xl space-y-5 my-auto">
-            <div>
-                <h2 class="text-2xl font-bold bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">WorSync Session 🎸</h2>
-                <p class="text-xs text-slate-400 mt-1">Host a jamming session or join an existing room.</p>
-            </div>
-            
-            <div class="space-y-4 pt-2">
-                <div class="bg-slate-900/60 p-4 rounded-lg border border-slate-700/60 space-y-3">
-                    <p class="text-xs font-semibold text-amber-400 uppercase tracking-wider">For Host (Controller)</p>
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-1">Create your Room Code</label>
-                        <input type="text" id="hostCodeInput" placeholder="e.g. WORSHIP1" class="w-full bg-slate-900 border border-slate-700 rounded p-2.5 text-sm uppercase font-mono tracking-wider text-amber-400 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <button onclick="createRoomAsHost()" class="w-full bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-2.5 px-4 rounded text-xs transition">
-                        Create Room as Host
-                    </button>
-                </div>
+    <!-- ROOM SETUP / WELCOME SCREEN -->
+    <div id="roomSetupScreen" class="fixed inset-0 z-50 overflow-y-auto">
+        <div class="welcome-shell">
+            <header class="welcome-header">
+                <div class="welcome-brand"><span class="welcome-brand-mark">W</span><span>WorSync</span><span class="welcome-brand-tag">WORSHIP TEAM COMPANION</span></div>
+                <span class="welcome-version">SONGBOOK · LIVE COORDINATION</span>
+            </header>
 
-                <div class="flex items-center justify-center">
-                    <span class="text-xs text-slate-500 uppercase font-bold tracking-widest">Or</span>
-                </div>
+            <section class="welcome-hero">
+                <p class="welcome-eyebrow">YOUR WORSHIP TEAM, IN SYNC</p>
+                <h1>Prepare together.<br><span>Worship in sync.</span></h1>
+                <p class="welcome-intro">Create a room for your team or join an existing session. Your songs, keys and live cues stay connected.</p>
+            </section>
 
-                <div class="bg-slate-900/60 p-4 rounded-lg border border-slate-700/60 space-y-3">
-                    <p class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">For Participant (Follower)</p>
+            <section class="room-entry-grid" aria-label="Start or join a worship room">
+                <article class="room-entry-card host-entry">
+                    <div class="entry-icon"><span>↗</span></div>
+                    <p class="entry-kicker">FOR WORSHIP LEADERS</p>
+                    <h2>Create a room</h2>
+                    <p class="entry-description">Set the room code and lead your team's song flow, key and tempo.</p>
+                    <label for="hostCodeInput">Choose a room code</label>
+                    <input type="text" id="hostCodeInput" placeholder="e.g. WORSHIP1" autocomplete="off" class="room-code-input">
+                    <button onclick="createRoomAsHost()" class="room-primary-action">Create room <span>→</span></button>
+                </article>
+
+                <article class="room-entry-card participant-entry">
+                    <div class="entry-icon"><span>⌁</span></div>
+                    <p class="entry-kicker">FOR BAND MEMBERS</p>
+                    <h2>Join a room</h2>
+                    <p class="entry-description">Enter the code shared by your Host to follow the session on your device.</p>
+                    <label for="participantCodeInput">Host's room code</label>
+                    <input type="text" id="participantCodeInput" placeholder="Enter room code" autocomplete="off" class="room-code-input">
+                    <button onclick="joinRoomAsParticipant()" class="room-secondary-action">Join session <span>→</span></button>
+                </article>
+            </section>
+
+            <section class="recent-section">
+                <div class="recent-section-heading">
                     <div>
-                        <label class="text-xs text-slate-400 block mb-1">Enter Host's Room Code</label>
-                        <input type="text" id="participantCodeInput" placeholder="e.g. WORSHIP1" class="w-full bg-slate-900 border border-slate-700 rounded p-2.5 text-sm uppercase font-mono tracking-wider text-indigo-400 focus:outline-none focus:border-indigo-500">
+                        <p class="section-eyebrow">YOUR SONGBOOK</p>
+                        <h2>Recently added songs</h2>
+                        <p class="recent-subtitle">Pick up where your worship team left off.</p>
                     </div>
-                    <button onclick="joinRoomAsParticipant()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 px-4 rounded text-xs transition">
-                        Join Room
-                    </button>
+                    <button onclick="openCloudBrowser()" class="browse-library-action"><span>⌕</span> Browse songbook <span>→</span></button>
                 </div>
-            </div>
-            <div class="border-t border-slate-700 pt-4 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-sm font-bold text-white">Recently added songs</h3>
-                        <p class="text-[11px] text-slate-400">Discover new songs from the shared cloud library.</p>
-                    </div>
-                    <button onclick="openCloudBrowser()" class="shrink-0 bg-slate-700 hover:bg-slate-600 text-amber-300 border border-slate-600 px-3 py-2 rounded text-xs font-semibold">Browse all</button>
+                <div id="recentSongsList" class="recent-songs-grid">
+                    <p class="recent-loading">Loading songs…</p>
                 </div>
-                <div id="recentSongsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <p class="text-xs text-slate-500 py-3">Loading songs…</p>
-                </div>
-            </div>
+            </section>
+
+            <footer class="welcome-footer">
+                <span>© 2026 WorSync. All rights reserved.</span>
+                <span>Created by <strong>Christian Javier</strong></span>
+            </footer>
         </div>
-        <footer class="w-full text-center text-xs text-slate-500 py-2">
-            <p>© 2026 WorSync. All rights reserved. | Created by: <span class="text-amber-400/80 font-semibold">Christian Javier</span></p>
-        </footer>
     </div>
 
     <!-- BROWSE CLOUD LIBRARY MODAL -->
