@@ -247,8 +247,9 @@ function init() {
     registerServiceWorker();
     ensureAuth().then(async (user) => {
         attachLibraryListener();
-        await uploadPendingSongs();
+        // Restore the room first; queued uploads must never block room recovery.
         if (user) await restoreRoomSession(user);
+        uploadPendingSongs().catch((err) => console.warn("Pending song upload will retry later:", err));
     });
 
     [['hostCodeInput', 'createRoomAsHost'], ['participantCodeInput', 'joinRoomAsParticipant']].forEach(([id, fn]) => {
@@ -825,6 +826,17 @@ window.createRoomAsHost = async () => {
         const roomRef = doc(db, "jamRooms", code);
         const existingRoom = await getDoc(roomRef);
         if (existingRoom.exists() && existingRoom.data().status !== "ended") {
+            // Same authenticated Host can reconnect after refresh or browser recovery.
+            if (existingRoom.data().hostUid === user.uid) {
+                currentRoomId = code;
+                isHost = true;
+                saveActiveRoomSession();
+                setupUI();
+                startListening();
+                initParticipantPresence();
+                toast("Your existing Host room has been reconnected.", "success");
+                return;
+            }
             return toast("That room code is already in use. Please choose another code.", 'error');
         }
 
@@ -891,7 +903,7 @@ window.joinRoomAsParticipant = async () => {
 function saveActiveRoomSession() {
     if (!currentRoomId) return;
     try {
-        sessionStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({
+        localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({
             roomId: currentRoomId,
             uid: auth.currentUser ? auth.currentUser.uid : ""
         }));
@@ -901,12 +913,12 @@ function saveActiveRoomSession() {
 }
 
 function clearActiveRoomSession() {
-    try { sessionStorage.removeItem(ROOM_SESSION_KEY); } catch (err) {}
+    try { localStorage.removeItem(ROOM_SESSION_KEY); } catch (err) {}
 }
 
 async function restoreRoomSession(user) {
     let saved;
-    try { saved = JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY) || "null"); }
+    try { saved = JSON.parse(localStorage.getItem(ROOM_SESSION_KEY) || "null"); }
     catch (err) { clearActiveRoomSession(); return; }
     if (!saved || !ROOM_CODE_RE.test(String(saved.roomId || ""))) return;
 
@@ -955,30 +967,23 @@ function initParticipantPresence() {
     };
 
     sendPing();
-    heartbeatTimer = setInterval(sendPing, 4000);
+    // A 20-second heartbeat is enough; stale presence is judged with a 60-second window.
+    heartbeatTimer = setInterval(sendPing, 20000);
 
+    // Only the Host needs the participant collection for the count and stale cleanup.
     if (isHost) {
-        const roomRef = doc(db, "jamRooms", currentRoomId);
-        const sendHostHeartbeat = () => {
-            updateDoc(roomRef, { hostLastSeen: Date.now() }).catch(() => {});
-        };
-        sendHostHeartbeat();
-        hostHeartbeatTimer = setInterval(sendHostHeartbeat, 5000);
+        presenceUnsub = onSnapshot(collection(db, "jamRooms", currentRoomId, "participants"), (snapshot) => {
+            const now = Date.now();
+            let activeCount = 0;
+            snapshot.forEach((d) => {
+                const data = d.data();
+                if (data.lastSeen && (now - data.lastSeen < 60000)) activeCount++;
+                else deleteDoc(d.ref).catch(() => {});
+            });
+            const badge = $('roomParticipantCount');
+            if (badge) badge.innerText = `👥 ${Math.max(1, activeCount)}`;
+        }, () => {});
     }
-
-    // Do not delete presence on pagehide/beforeunload: a refresh is not a leave.
-    // Heartbeats resume after reload; stale entries are pruned by the host.
-    presenceUnsub = onSnapshot(collection(db, "jamRooms", currentRoomId, "participants"), (snapshot) => {
-        const now = Date.now();
-        let activeCount = 0;
-        snapshot.forEach((d) => {
-            const data = d.data();
-            if (data.lastSeen && (now - data.lastSeen < 12000)) activeCount++;
-            else if (isHost) deleteDoc(d.ref).catch(() => {});
-        });
-        const badge = $('roomParticipantCount');
-        if (badge) badge.innerText = `👥 ${Math.max(1, activeCount)}`;
-    }, () => {});
 }
 
 function handleRoomEnded() {
@@ -1159,7 +1164,10 @@ function handleRoomData(data) {
     if (setlistChanged || songSwitched) renderSetlistUI();
     renderSongContent();           // skips work when nothing visible changed (heartbeats etc.)
     renderStageDisplay();
-    if (sectionChanged) highlightSection(currentSectionKey, true);
+    if (sectionChanged) {
+        highlightSection(currentSectionKey, true);
+        updateDrummerDashboard();
+    }
 }
 
 // Sets the song on screen. Does NOT render (callers render once afterwards).
@@ -1199,6 +1207,7 @@ window.updateHostState = async (sectionKey) => {
     if (!isHost) return;
     currentSectionKey = sectionKey;
     highlightSection(sectionKey, true);
+    updateDrummerDashboard();
     await updateRoom({ activeSection: sectionKey });
 };
 
@@ -1207,6 +1216,7 @@ window.handleSectionClick = (sectionKey) => {
     else if (!hostForceFollow) {
         currentSectionKey = sectionKey;
         highlightSection(sectionKey, false);
+        updateDrummerDashboard();
     }
 };
 
