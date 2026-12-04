@@ -1,1 +1,489 @@
-# worsync
+WorSync
+
+Church Worship Song & Chord Management System
+
+WorSync is a web-based worship music coordination platform designed to help church musicians, worship leaders, and participants organize songs, manage chords, and coordinate live worship sessions.
+
+The goal of WorSync is to make worship preparation easier by bringing song management, chord transposition, capo adjustments, setlists, and live-stage coordination into one accessible platform.
+
+Live Application: https://worsync.vercel.app
+GitHub Repository: https://github.com/ritoshix/worsync
+
+⸻
+
+Table of Contents
+
+* Overview
+* Key Features
+* Live Stage
+* Song Management
+* Song Conversion Engine
+* Technology Stack
+* Project Structure
+* Firebase Integration
+* Installation and Setup
+* Deployment
+* Security Considerations
+* Development Roadmap
+* Contributing
+* License
+
+⸻
+
+Overview
+
+WorSync is designed for church worship teams that need a simple and accessible way to manage worship songs and coordinate musicians during services.
+
+Instead of relying on separate documents, printed chord sheets, or manually communicating song changes, WorSync provides a shared environment where users can access songs and coordinate their musical arrangements.
+
+The application is designed to support:
+
+* Worship leaders
+* Guitarists and instrumentalists
+* Worship team members
+* Music directors
+* Church production teams
+
+WorSync is developed with a focus on usability, synchronization, and compatibility across mobile devices, tablets, and desktop browsers.
+
+⸻
+
+Key Features
+
+1. Song Library
+
+A centralized library for managing worship songs.
+
+Features include:
+
+* Browse available songs.
+* Search for songs in the library.
+* View song lyrics and chords.
+* Access song information and metadata.
+* Add new songs to the shared library.
+* Synchronize song data through Firebase.
+
+2. Chord Transposition
+
+Change the musical key of a song without manually rewriting its chords.
+
+Features include:
+
+* Transpose chords up or down.
+* Display the updated musical key.
+* Automatically adjust chord notation.
+* Preserve the original song data.
+* Support different keys for different musical requirements.
+
+Transposition should keep the displayed song chords consistent with the selected transposed key.
+
+3. Personal Capo Adjustment
+
+WorSync supports individual capo adjustments so musicians can use their preferred guitar chord shapes.
+
+The personal capo adjustment is designed to work independently from the shared host transpose.
+
+This allows participants to follow the same musical arrangement while maintaining their own instrument preferences.
+
+4. Setlist Management
+
+Organize songs for worship services and other church events.
+
+Setlists help worship leaders prepare the order of songs and make song selection more organized.
+
+5. Cloud Synchronization
+
+WorSync uses Firebase to store and synchronize shared song information.
+
+This allows authorized users to access the shared song library from supported devices.
+
+6. Participant Coordination
+
+WorSync includes functionality for coordinating participants during worship sessions.
+
+The application is designed to help musicians follow the worship leader’s selected song and arrangement.
+
+7. Live Stage
+
+Live Stage is designed to provide a coordinated environment for worship team members during a live session.
+
+Its intended functionality includes:
+
+* Host-controlled song selection.
+* Shared song and section coordination.
+* Shared host transpose.
+* Independent participant capo settings.
+* Automatic participant synchronization.
+* Reduced accidental changes during active sessions.
+
+The Live Stage system is intended to keep the team musically aligned while allowing individual musicians to maintain their own capo preferences.
+
+8. Progressive Web App Support
+
+WorSync includes a web app manifest and service worker to support Progressive Web App functionality.
+
+This provides a foundation for an installable application experience on supported browsers and devices.
+
+⸻
+
+Live Stage
+
+Live Stage is one of the central components of WorSync.
+
+It is designed to help worship leaders coordinate musicians without requiring everyone to manually select the same song and section.
+
+Host Responsibilities
+
+The host controls the shared worship arrangement, including:
+
+* Selecting the active song.
+* Managing the shared musical key.
+* Controlling the current song section.
+* Coordinating the session.
+
+Participant Responsibilities
+
+Participants follow the shared arrangement while retaining individual instrument adjustments.
+
+For example:
+
+Setting	Host	Participant
+Active song	Controls	Follows
+Song section	Controls	Follows
+Shared transpose	Controls	Receives
+Personal capo	Independent	Independent
+
+Transpose and Capo Behavior
+
+WorSync is designed to separate shared transposition from individual capo preferences.
+
+The host’s transpose changes the shared musical arrangement.
+
+Each participant’s capo adjustment remains personal.
+
+This allows musicians to play using different chord shapes while following the same musical key and song arrangement.
+
+⸻
+
+Song Management
+
+WorSync uses a shared song library to organize worship songs.
+
+Song records may include:
+
+Field	Description
+Title	Song title
+Artist	Artist or original performer
+Key	Original or assigned musical key
+BPM	Song tempo
+Text	Lyrics and chord content
+Created At	Song creation timestamp
+
+The application uses the existing Firebase song structure for compatibility with its current features.
+
+When modifying song records, maintain compatibility with the existing songsLibrary collection and the fields expected by the application.
+
+⸻
+
+Song Conversion Engine
+
+The WorSync Song Conversion Engine is intended to make adding songs easier.
+
+It prioritizes two import methods:
+
+1. Paste Import
+
+Users can paste song lyrics and chords into the importer.
+
+The conversion engine is intended to:
+
+* Identify chord notation.
+* Preserve lyric arrangement.
+* Normalize chord formatting.
+* Extract song information when available.
+* Prepare content for WorSync’s song format.
+* Display a preview before saving.
+* Validate converted song data.
+
+2. URL Import
+
+URL Import is intended to support importing songs from compatible and authorized sources.
+
+The intended workflow is:
+
+1. Enter a supported song URL.
+2. Identify the source.
+3. Retrieve content through an authorized integration, when available.
+4. Convert the retrieved content into WorSync format.
+5. Preview and verify the result.
+6. Save the approved song to Firebase.
+
+Important: URL validation does not automatically provide access to a website’s lyrics or chord data. Automatic retrieval requires an authorized API, permission, or another legitimate access method. Paste Import remains the fallback when automatic retrieval is unavailable.
+
+3. Conversion Preview
+
+Before saving, users should be able to review:
+
+* Song title
+* Artist
+* Original key
+* BPM
+* Lyrics
+* Chords
+* Converted formatting
+
+4. Firebase Compatibility
+
+Imported songs must remain compatible with the existing songsLibrary collection.
+
+The conversion engine should not break existing functionality such as:
+
+* Song browsing
+* Chord transposition
+* Personal capo adjustment
+* Setlists
+* Cloud synchronization
+* Live Stage
+
+The conversion engine is intended to remain modular so it can be improved without unnecessarily modifying the existing application.
+
+⸻
+
+Technology Stack
+
+Technology	Purpose
+HTML5	Application structure
+CSS3	User interface and styling
+JavaScript	Application logic and interactions
+Firebase Authentication	User authentication
+Cloud Firestore	Cloud database and synchronization
+Firebase Web SDK	Firebase integration
+Vercel	Web hosting and deployment
+GitHub	Source code management
+Service Worker	Progressive Web App support
+Web App Manifest	Application installation metadata
+
+⸻
+
+Project Structure
+
+The current repository uses a lightweight web application structure.
+
+worsync/
+│
+├── index.html       # Main application interface
+├── app.js           # Application logic
+├── style.css        # Application styles
+├── manifest.json    # PWA configuration
+├── sw.js            # Service worker
+└── README.md        # Project documentation
+
+Additional modules may be introduced as the application develops.
+
+For example, the Song Conversion Engine may be maintained separately in an importer.js module.
+
+⸻
+
+Firebase Integration
+
+WorSync uses Firebase for cloud-based application functionality.
+
+Authentication
+
+Firebase Authentication provides the authentication layer used by the application.
+
+The current project uses anonymous authentication.
+
+Cloud Firestore
+
+The existing song library is stored in:
+
+songsLibrary
+
+The application uses this collection for shared song data.
+
+Database Compatibility
+
+Any future updates must preserve the existing database structure unless a migration is deliberately planned and approved.
+
+Developers should avoid:
+
+* Renaming existing collections without a migration plan.
+* Removing fields used by existing application functions.
+* Changing song document structures without compatibility checks.
+* Replacing existing records unnecessarily.
+
+⸻
+
+Installation and Setup
+
+Requirements
+
+* A GitHub account.
+* A Firebase project.
+* A Vercel account for deployment.
+* A modern web browser.
+* Git for local development.
+
+1. Clone the Repository
+
+git clone https://github.com/ritoshix/worsync.git
+
+Navigate to the project directory:
+
+cd worsync
+
+2. Configure Firebase
+
+Create or use an existing Firebase project.
+
+Configure the Firebase services required by WorSync:
+
+1. Enable Firebase Authentication.
+2. Enable the authentication provider required by the application.
+3. Create a Cloud Firestore database.
+4. Configure the application’s Firebase connection.
+5. Apply appropriate Firestore security rules.
+
+Use the Firebase configuration expected by the current application. Do not replace existing configuration values without checking how app.js initializes Firebase.
+
+3. Run the Application
+
+Because WorSync is a client-side web application, it can be tested using a local development server.
+
+For example:
+
+python -m http.server 8000
+
+Then open:
+
+http://localhost:8000
+
+Some Firebase features require a valid web origin and appropriate Firebase configuration.
+
+⸻
+
+Deployment
+
+WorSync is hosted using Vercel and connected to its GitHub repository.
+
+Deployment Workflow
+
+Developer
+    |
+    v
+GitHub Repository
+    |
+    v
+Main Branch
+    |
+    v
+Vercel Deployment
+    |
+    v
+Live WorSync Application
+
+Deploying Updates
+
+1. Make the required changes.
+2. Test the application.
+3. Commit the changes to GitHub.
+4. Push the changes to the connected branch.
+5. Allow Vercel to build and deploy the update.
+6. Verify the live application.
+
+Example Git commands:
+
+git add index.html app.js style.css
+git commit -m "Update WorSync application"
+git push origin main
+
+Only stage files that are intended to be included in the update.
+
+⸻
+
+Security Considerations
+
+WorSync uses Firebase, so proper database security is important.
+
+Recommended practices:
+
+* Do not use unrestricted Firestore test-mode rules in production.
+* Require appropriate authentication for database operations.
+* Validate data before allowing users to publish songs.
+* Restrict unauthorized updates and deletions.
+* Protect administrative operations.
+* Avoid storing private credentials in public source code.
+* Review Firestore rules whenever new publishing or importing features are introduced.
+
+Firebase client configuration is not a substitute for database security rules.
+
+Song Content and Copyright
+
+Users should only import, upload, or distribute song content that they are authorized to use.
+
+Automatic song retrieval must use authorized APIs or other permitted access methods.
+
+Private church use does not automatically grant permission to copy or redistribute copyrighted lyrics and arrangements.
+
+⸻
+
+Development Roadmap
+
+The following items represent development priorities and potential improvements. They should not be interpreted as confirmation that every feature is already implemented.
+
+* [x]	Core web application structure
+* [x]	Firebase integration
+* [x]	Shared song library foundation
+* [x]	Chord transposition functionality
+* [x]	Setlist functionality
+* [x]	Live Stage foundation
+* [ ]	Complete Song Conversion Engine
+* [ ]	Improved Paste Import
+* [ ]	Authorized URL Import integrations
+* [ ]	Enhanced chord validation and normalization
+* [ ]	Improved duplicate song detection
+* [ ]	Expanded song metadata extraction
+* [ ]	Additional Live Stage improvements
+* [ ]	Further mobile usability improvements
+
+⸻
+
+Contributing
+
+WorSync is developed with the goal of improving worship team coordination and song management.
+
+Contributions, suggestions, and bug reports are welcome.
+
+Before submitting changes:
+
+1. Review the existing application structure.
+2. Preserve existing Firebase compatibility.
+3. Test affected features.
+4. Avoid introducing unnecessary changes to unrelated modules.
+5. Document significant changes.
+
+For major changes, discuss the proposed implementation before modifying core application behavior.
+
+⸻
+
+License
+
+No open-source license has been specified for this repository.
+
+Unless a license is added, the source code remains subject to the copyright owner’s rights. Cloning or viewing the repository does not automatically grant permission to redistribute or reuse it.
+
+⸻
+
+Project Information
+
+Project: WorSync
+Category: Church Worship Music Coordination
+Repository: https://github.com/ritoshix/worsync
+Live Application: https://worsync.vercel.app
+Backend: Firebase
+Hosting: Vercel
+
+Built to help worship teams prepare, coordinate, and serve together through technology.
+
+WorSync — One Team. One Song. One Direction.
