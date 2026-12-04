@@ -21,22 +21,35 @@ service cloud.firestore {
     }
 
     match /jamRooms/{roomId} {
+      function previousHostIsStale() {
+        let oldHostUid = resource.data.hostUid;
+        let presencePath = /databases/$(database)/documents/jamRooms/$(roomId)/participants/$(oldHostUid);
+        return exists(presencePath)
+          && get(presencePath).data.lastSeen is number
+          && get(presencePath).data.lastSeen < request.time.toMillis() - 60000;
+      }
+
       allow create: if signedIn()
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.status == "active";
 
       allow read: if signedIn();
 
-      // Existing Host may update shared room state without changing ownership.
-      // A different authenticated Host may reuse the code only after the old room ended.
+      // Existing Host may update room state without changing ownership.
+      // Another Host may reclaim an active room only after the prior Host's
+      // presence heartbeat has been stale for at least 60 seconds.
+      // Ended rooms may also be reused by a new authenticated Host.
       allow update: if (
         isRoomHost(roomId)
         && request.resource.data.hostUid == resource.data.hostUid
       ) || (
         signedIn()
-        && resource.data.status == "ended"
-        && request.resource.data.status == "active"
         && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.status == "active"
+        && (
+          resource.data.status == "ended"
+          || (resource.data.status == "active" && previousHostIsStale())
+        )
       );
 
       allow delete: if isRoomHost(roomId);

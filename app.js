@@ -837,7 +837,20 @@ window.createRoomAsHost = async () => {
                 toast("Your existing Host room has been reconnected.", "success");
                 return;
             }
-            return toast("That room code is already in use. Please choose another code.", 'error');
+
+            // Allow a new Host to reuse a room only after the previous Host has been
+            // absent for at least 60 seconds. Firestore Rules enforce the same check.
+            const oldHostUid = existingRoom.data().hostUid;
+            const oldHostPresence = oldHostUid
+                ? await getDoc(doc(db, "jamRooms", code, "participants", oldHostUid))
+                : null;
+            const lastSeen = oldHostPresence && oldHostPresence.exists()
+                ? Number(oldHostPresence.data().lastSeen)
+                : 0;
+            const oldHostIsStale = lastSeen > 0 && (Date.now() - lastSeen) > 60000;
+            if (!oldHostIsStale) {
+                return toast("That room is active. The current Host must leave or be offline for 60 seconds before the code can be reused.", 'error');
+            }
         }
 
         currentRoomId = code;
@@ -918,8 +931,12 @@ function clearActiveRoomSession() {
 
 async function restoreRoomSession(user) {
     let saved;
-    try { saved = JSON.parse(localStorage.getItem(ROOM_SESSION_KEY) || "null"); }
-    catch (err) { clearActiveRoomSession(); return; }
+    try {
+        // Migrate sessions saved by the previous sessionStorage-based version.
+        const stored = localStorage.getItem(ROOM_SESSION_KEY) || sessionStorage.getItem(ROOM_SESSION_KEY) || "null";
+        saved = JSON.parse(stored);
+        if (saved) localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify(saved));
+    } catch (err) { clearActiveRoomSession(); return; }
     if (!saved || !ROOM_CODE_RE.test(String(saved.roomId || ""))) return;
 
     try {
