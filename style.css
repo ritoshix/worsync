@@ -418,8 +418,11 @@ body > header { background: rgba(11,18,32,.97) !important; }
 #liveStageToggleBtn:hover { background: #3b82f6 !important; }
 
 /* Welcome page — clear action hierarchy and responsive layout. */
-#roomSetupScreen {
+#roomSetupScreen:not(.hidden) {
   display: block !important;
+}
+#roomSetupScreen.hidden { display: none !important; }
+#roomSetupScreen {
   background: radial-gradient(ellipse at 50% -20%, rgba(37,99,235,.16), transparent 55%), #080f1d !important;
   padding: 0 !important;
 }
