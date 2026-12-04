@@ -1,6 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";
 import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -16,8 +15,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const functions = getFunctions(app);
-const endJamRoomCallable = httpsCallable(functions, "endJamRoom");
 
 /* =====================================================================
    HELPERS
@@ -105,7 +102,9 @@ let isAutoScrolling = false;
 let autoScrollInterval = null;
 let heartbeatTimer = null;
 let hostHeartbeatTimer = null;
-let presenceBound = false;
+let presenceUnsub = null;
+let roomUnsub = null;
+const ROOM_SESSION_KEY = "worsync_active_room";
 let libraryUnsub = null;
 let lastRenderSig = '';
 let lastRenderedSongId = null;
@@ -246,7 +245,11 @@ function init() {
     loadPersonalSetlist();
     initGlobalCloudLibrary();
     registerServiceWorker();
-    ensureAuth().then(attachLibraryListener).then(uploadPendingSongs);
+    ensureAuth().then(async (user) => {
+        attachLibraryListener();
+        await uploadPendingSongs();
+        if (user) await restoreRoomSession(user);
+    });
 
     [['hostCodeInput', 'createRoomAsHost'], ['participantCodeInput', 'joinRoomAsParticipant']].forEach(([id, fn]) => {
         const el = $(id);
@@ -821,7 +824,7 @@ window.createRoomAsHost = async () => {
 
         const roomRef = doc(db, "jamRooms", code);
         const existingRoom = await getDoc(roomRef);
-        if (existingRoom.exists()) {
+        if (existingRoom.exists() && existingRoom.data().status !== "ended") {
             return toast("That room code is already in use. Please choose another code.", 'error');
         }
 
@@ -848,6 +851,7 @@ window.createRoomAsHost = async () => {
             await setDoc(roomRef, baseDoc);
         }
 
+        saveActiveRoomSession();
         setupUI();
         startListening();
         initParticipantPresence();
@@ -869,10 +873,11 @@ window.joinRoomAsParticipant = async () => {
         if (!user) return toast("Couldn't sign in. Check your connection and try again.", 'error');
 
         const snap = await getDoc(doc(db, "jamRooms", code));
-        if (!snap.exists()) return toast("Room Code not found or session has already ended.", 'error');
+        if (!snap.exists() || snap.data().status === "ended") return toast("Room Code not found or session has already ended.", 'error');
 
         currentRoomId = code;
         isHost = false;
+        saveActiveRoomSession();
         setupUI();
         startListening();
         initParticipantPresence();
@@ -883,19 +888,75 @@ window.joinRoomAsParticipant = async () => {
     }
 };
 
+function saveActiveRoomSession() {
+    if (!currentRoomId) return;
+    try {
+        sessionStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({
+            roomId: currentRoomId,
+            uid: auth.currentUser ? auth.currentUser.uid : ""
+        }));
+    } catch (err) {
+        console.warn("Could not save the active room session.", err);
+    }
+}
+
+function clearActiveRoomSession() {
+    try { sessionStorage.removeItem(ROOM_SESSION_KEY); } catch (err) {}
+}
+
+async function restoreRoomSession(user) {
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY) || "null"); }
+    catch (err) { clearActiveRoomSession(); return; }
+    if (!saved || !ROOM_CODE_RE.test(String(saved.roomId || ""))) return;
+
+    try {
+        const roomRef = doc(db, "jamRooms", saved.roomId);
+        const snap = await getDoc(roomRef);
+        if (!snap.exists() || snap.data().status === "ended") {
+            clearActiveRoomSession();
+            return;
+        }
+
+        const data = snap.data();
+        currentRoomId = saved.roomId;
+        // The Firestore hostUid is authoritative; never trust a stored role flag.
+        isHost = data.hostUid === user.uid;
+        setupUI();
+        startListening();
+        initParticipantPresence();
+        toast(isHost ? "Host session restored." : "Room session restored.", "success");
+    } catch (err) {
+        console.error("Could not restore the room session:", err);
+        toast("Couldn't restore your room. Check your connection and try again.", "error");
+    }
+}
+
+function stopRoomPresence() {
+    clearInterval(heartbeatTimer);
+    clearInterval(hostHeartbeatTimer);
+    heartbeatTimer = null;
+    hostHeartbeatTimer = null;
+    if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
+    if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+}
+
 function initParticipantPresence() {
     if (!currentRoomId) return;
-    const pRef = doc(db, "jamRooms", currentRoomId, "participants", participantId);
+    clearInterval(heartbeatTimer);
+    clearInterval(hostHeartbeatTimer);
+    if (presenceUnsub) presenceUnsub();
 
+    const pRef = doc(db, "jamRooms", currentRoomId, "participants", participantId);
     const sendPing = () => {
-        setDoc(pRef, { lastSeen: Date.now(), isHost: isHost }, { merge: true }).catch(() => {});
+        setDoc(pRef, { lastSeen: Date.now(), isHost: isHost }, { merge: true }).catch((err) => {
+            console.warn("Presence heartbeat failed:", err);
+        });
     };
 
     sendPing();
     heartbeatTimer = setInterval(sendPing, 4000);
 
-    // The host renews a server-checked lease. If the browser closes or loses
-    // connectivity, the scheduled Cloud Function removes the abandoned room.
     if (isHost) {
         const roomRef = doc(db, "jamRooms", currentRoomId);
         const sendHostHeartbeat = () => {
@@ -905,28 +966,26 @@ function initParticipantPresence() {
         hostHeartbeatTimer = setInterval(sendHostHeartbeat, 5000);
     }
 
-    if (!presenceBound) {
-        presenceBound = true;
-        const cleanup = () => {
-            clearInterval(heartbeatTimer);
-            clearInterval(hostHeartbeatTimer);
-            deleteDoc(pRef).catch(() => {});
-        };
-        window.addEventListener('beforeunload', cleanup);
-        window.addEventListener('pagehide', cleanup);
-    }
-
-    onSnapshot(collection(db, "jamRooms", currentRoomId, "participants"), (snapshot) => {
+    // Do not delete presence on pagehide/beforeunload: a refresh is not a leave.
+    // Heartbeats resume after reload; stale entries are pruned by the host.
+    presenceUnsub = onSnapshot(collection(db, "jamRooms", currentRoomId, "participants"), (snapshot) => {
         const now = Date.now();
         let activeCount = 0;
         snapshot.forEach((d) => {
             const data = d.data();
-            if (data.lastSeen && (now - data.lastSeen < 8000)) activeCount++;
-            else if (isHost) deleteDoc(d.ref).catch(() => {});     // only the host tidies up stale entries
+            if (data.lastSeen && (now - data.lastSeen < 12000)) activeCount++;
+            else if (isHost) deleteDoc(d.ref).catch(() => {});
         });
         const badge = $('roomParticipantCount');
         if (badge) badge.innerText = `👥 ${Math.max(1, activeCount)}`;
     }, () => {});
+}
+
+function handleRoomEnded() {
+    clearActiveRoomSession();
+    stopRoomPresence();
+    toast("The Host has ended the session.", "info");
+    setTimeout(() => location.reload(), 1200);
 }
 
 window.leaveRoomAndRefresh = async () => {
@@ -935,20 +994,26 @@ window.leaveRoomAndRefresh = async () => {
             clearInterval(heartbeatTimer);
             clearInterval(hostHeartbeatTimer);
             if (isHost) {
-                // Callable uses Admin SDK recursiveDelete so participant docs
-                // are removed too; deleting a Firestore parent alone is not enough.
-                await endJamRoomCallable({ roomId: currentRoomId });
+                // Spark-plan alternative: mark the room ended in Firestore.
+                // Connected participants observe this status through the room listener.
+                await updateDoc(doc(db, "jamRooms", currentRoomId), {
+                    status: "ended",
+                    liveStageEnabled: false,
+                    updatedAt: Date.now()
+                });
             } else {
                 await deleteDoc(doc(db, "jamRooms", currentRoomId, "participants", participantId));
             }
         } catch (err) {
             console.error("Unable to leave room cleanly:", err);
-            toast(isHost
-                ? "Could not end the room. Check your connection and try again. The room will still be cleaned up automatically if the host heartbeat stops."
-                : "Could not leave the room cleanly. Please check your connection.", 'error');
+            toast("Could not leave/end the room. Check your connection and Firestore Security Rules.", "error");
             return;
         }
     }
+    clearActiveRoomSession();
+    stopRoomPresence();
+    currentRoomId = "";
+    isHost = false;
     location.reload();
 };
 
@@ -977,16 +1042,21 @@ function setupUI() {
    LIVE SYNC (runs on every device)
    ===================================================================== */
 function startListening() {
-    onSnapshot(doc(db, "jamRooms", currentRoomId), (docSnap) => {
-        if (docSnap.exists()) {
-            handleRoomData(docSnap.data());
-        } else if (!isHost) {
-            toast("The Host has ended the session.", 'info');
-            setTimeout(() => location.reload(), 1500);
+    if (roomUnsub) roomUnsub();
+    roomUnsub = onSnapshot(doc(db, "jamRooms", currentRoomId), (docSnap) => {
+        if (!docSnap.exists()) {
+            handleRoomEnded();
+            return;
         }
+        const roomData = docSnap.data();
+        if (roomData.status === "ended") {
+            handleRoomEnded();
+            return;
+        }
+        handleRoomData(roomData);
     }, (err) => {
         console.error(err);
-        toast("Lost connection to the room. Reconnecting…", 'error');
+        toast("Lost connection to the room. Reconnecting…", "error");
     });
 }
 
