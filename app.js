@@ -238,10 +238,86 @@ function getFirstSectionKey(song) {
     return first ? first.key : 'Intro';
 }
 
+
+/* =====================================================================
+   LOCAL READING + COLLAPSIBLE TOOL CONTROLS
+   ===================================================================== */
+const LYRICS_FONT_KEY = 'worsync_lyrics_font_size';
+const HOST_PANEL_KEY = 'worsync_host_panel_collapsed';
+const TOP_TOOLS_KEY = 'worsync_top_tools_collapsed';
+
+function clampLyricsFontSize(value) {
+    const size = Math.round(Number(value) / 2) * 2;
+    return Math.min(40, Math.max(14, Number.isFinite(size) ? size : 18));
+}
+
+function applyLyricsFontSize(value) {
+    const size = clampLyricsFontSize(value);
+    document.documentElement.style.setProperty('--ws-lyrics-font-size', size + 'px');
+    const display = $('lyricsFontSizeValue');
+    if (display) display.textContent = size + ' px';
+    localStorage.setItem(LYRICS_FONT_KEY, String(size));
+}
+
+function initCollapsibleControls() {
+    const savedSize = Number(localStorage.getItem(LYRICS_FONT_KEY) || 18);
+    applyLyricsFontSize(savedSize);
+
+    const hostCollapsed = localStorage.getItem(HOST_PANEL_KEY) === 'true';
+    const hostPanel = $('floatingHostController');
+    if (hostPanel) hostPanel.classList.toggle('host-controller-collapsed', hostCollapsed);
+    const hostToggle = $('hostControllerToggle');
+    if (hostToggle) {
+        hostToggle.setAttribute('aria-expanded', String(!hostCollapsed));
+        hostToggle.setAttribute('aria-label', hostCollapsed ? 'Expand Host section controls' : 'Collapse Host section controls');
+    }
+
+    const topCollapsed = localStorage.getItem(TOP_TOOLS_KEY);
+    const shouldCollapseTop = topCollapsed === null ? window.matchMedia('(max-width: 767px)').matches : topCollapsed === 'true';
+    const topPanel = $('topToolsPanel');
+    if (topPanel) topPanel.classList.toggle('top-tools-collapsed', shouldCollapseTop);
+    const topToggle = $('topToolsToggle');
+    if (topToggle) {
+        topToggle.setAttribute('aria-expanded', String(!shouldCollapseTop));
+        topToggle.textContent = shouldCollapseTop ? '☰ Tools' : '⌃ Hide Tools';
+    }
+}
+
+window.changeLyricsFontSize = (direction) => {
+    const current = clampLyricsFontSize(localStorage.getItem(LYRICS_FONT_KEY) || 18);
+    applyLyricsFontSize(current + (direction * 2));
+};
+
+window.toggleHostController = () => {
+    const panel = $('floatingHostController');
+    if (!panel) return;
+    const collapsed = panel.classList.toggle('host-controller-collapsed');
+    localStorage.setItem(HOST_PANEL_KEY, String(collapsed));
+    const toggle = $('hostControllerToggle');
+    if (toggle) {
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.setAttribute('aria-label', collapsed ? 'Expand Host section controls' : 'Collapse Host section controls');
+        toggle.innerHTML = collapsed ? '‹' : '›';
+    }
+};
+
+window.toggleTopTools = () => {
+    const panel = $('topToolsPanel');
+    if (!panel) return;
+    const collapsed = panel.classList.toggle('top-tools-collapsed');
+    localStorage.setItem(TOP_TOOLS_KEY, String(collapsed));
+    const toggle = $('topToolsToggle');
+    if (toggle) {
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.textContent = collapsed ? '☰ Tools' : '⌃ Hide Tools';
+    }
+};
+
 /* =====================================================================
    STARTUP
    ===================================================================== */
 function init() {
+    initCollapsibleControls();
     loadPersonalSetlist();
     initGlobalCloudLibrary();
     registerServiceWorker();
