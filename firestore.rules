@@ -1,65 +1,45 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
 
-    function roomExists(roomId) {
-      return exists(/databases/$(database)/documents/jamRooms/$(roomId));
-    }
+    function signedIn() { return request.auth != null; }
 
-    function isRoomHost(roomId) {
-      return signedIn()
-        && roomExists(roomId)
-        && get(/databases/$(database)/documents/jamRooms/$(roomId)).data.hostUid == request.auth.uid;
-    }
-
+    // Cloud song library
     match /songsLibrary/{songId} {
       allow read: if signedIn();
-      allow create, update, delete: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.id == songId
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+        && request.resource.data.artist is string && request.resource.data.artist.size() > 0 && request.resource.data.artist.size() <= 200
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 30000
+        && request.resource.data.key is string && request.resource.data.key.size() <= 4
+        && request.resource.data.bpm is number && request.resource.data.bpm >= 30 && request.resource.data.bpm <= 300;
+      allow delete: if signedIn();
     }
 
+    // Jam rooms. These rules read the document being written (resource.data) instead of
+    // using get(), so every host write costs one fewer document read on the free plan.
     match /jamRooms/{roomId} {
-      function previousHostIsStale() {
-        let oldHostUid = resource.data.hostUid;
-        let presencePath = /databases/$(database)/documents/jamRooms/$(roomId)/participants/$(oldHostUid);
-        return exists(presencePath)
-          && get(presencePath).data.lastSeen is number
-          && get(presencePath).data.lastSeen < request.time.toMillis() - 60000;
-      }
+      allow get: if signedIn();
+      allow list: if false;                        // nobody can list every room code
 
       allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid;
+
+      // The host updates the room. A room that has ended can be claimed again by any signed-in user.
+      allow update: if signedIn()
         && request.resource.data.hostUid == request.auth.uid
-        && request.resource.data.status == "active";
+        && (resource.data.hostUid == request.auth.uid || resource.data.status == 'ended');
 
-      allow read: if signedIn();
-
-      // Existing Host may update room state without changing ownership.
-      // Another Host may reclaim an active room only after the prior Host's
-      // presence heartbeat has been stale for at least 60 seconds.
-      // Ended rooms may also be reused by a new authenticated Host.
-      allow update: if (
-        isRoomHost(roomId)
-        && request.resource.data.hostUid == resource.data.hostUid
-      ) || (
-        signedIn()
-        && request.resource.data.hostUid == request.auth.uid
-        && request.resource.data.status == "active"
-        && (
-          resource.data.status == "ended"
-          || (resource.data.status == "active" && previousHostIsStale())
-        )
-      );
-
-      allow delete: if isRoomHost(roomId);
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
 
       match /participants/{participantUid} {
         allow read: if signedIn();
-        allow create, update: if signedIn()
-          && request.auth.uid == participantUid;
+        allow create, update: if signedIn() && request.auth.uid == participantUid;
+        // A person removes their own presence. The host's cleanup of old entries needs the room lookup.
         allow delete: if signedIn()
-          && (request.auth.uid == participantUid || isRoomHost(roomId));
+          && (request.auth.uid == participantUid
+              || get(/databases/$(database)/documents/jamRooms/$(roomId)).data.hostUid == request.auth.uid);
       }
     }
   }

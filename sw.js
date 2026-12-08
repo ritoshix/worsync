@@ -1,6 +1,6 @@
 // WorSync service worker
 // Bump this number on every deploy so old caches are cleaned up.
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v6';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
@@ -9,12 +9,16 @@ const APP_SHELL = [
   '/index.html',
   '/style.css',
   '/app.js',
-  '/manifest.json'
+  '/manifest.json',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/icons/apple-touch-icon.png'
 ];
 
-// Firebase SDK modules and the Tailwind script are loaded from these hosts.
+// Firebase SDK modules are loaded from this host.
 // Caching them is what lets the app start with no internet.
-const LIB_HOSTS = ['www.gstatic.com', 'cdn.tailwindcss.com'];
+const LIB_HOSTS = ['www.gstatic.com'];
 
 // Live data and generated images: never cache, never intercept.
 const BYPASS_HOSTS = [

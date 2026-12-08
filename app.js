@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBOZIHmxS_CXwTAzt6dqnDf975BPyiD_uw",
@@ -29,16 +29,11 @@ function toast(message, type = 'info') {
     if (!box) {
         box = document.createElement('div');
         box.id = 'toastBox';
-        box.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[200] flex flex-col gap-2 items-center pointer-events-none w-[92%] max-w-sm';
+        box.className = 'toast-box';
         document.body.appendChild(box);
     }
-    const colors = {
-        info: 'bg-slate-700 text-slate-100 border-slate-500',
-        success: 'bg-emerald-600 text-white border-emerald-400',
-        error: 'bg-rose-600 text-white border-rose-400'
-    };
     const el = document.createElement('div');
-    el.className = `border px-3 py-2 rounded-lg text-xs font-medium shadow-xl ${colors[type] || colors.info}`;
+    el.className = `toast toast-${type === 'success' || type === 'error' ? type : 'info'}`;
     el.textContent = message;
     box.appendChild(el);
     setTimeout(() => {
@@ -117,7 +112,19 @@ let pendingSongs = [];               // songs created on this device that the cl
 let uploadingPending = false;
 try { pendingSongs = JSON.parse(localStorage.getItem('worsync_pending_songs')) || []; } catch (e) { pendingSongs = []; }
 if (!Array.isArray(pendingSongs)) pendingSongs = [];
-let embedSongsInRoom = true;         // falls back to ids-only if Firestore rules reject the extra field
+let embedSongsInRoom = true;
+
+// Free-plan (Spark) budget: keep Firestore reads and writes low.
+const PRESENCE_PING_MS = 25000;          // each device pings every 25 s (was 4 s)
+const PRESENCE_STALE_MS = 70000;         // counted as gone after 70 s without a ping
+const PRESENCE_PRUNE_MS = 10 * 60000;    // stale presence docs are deleted after 10 min
+const RECENT_LIMIT = 6;                  // "Recently added" reads only this many songs
+const CLOUD_CACHE_TTL_MS = 15 * 60000;   // full song library is re-downloaded at most every 15 min
+const ROOM_TTL_MS = 48 * 3600000;        // optional Firestore TTL field (see README / rules notes)
+let presenceDocs = [];
+let presenceCountTimer = null;
+let lastWrittenCount = -1;
+const prunedPresence = new Set();         // falls back to ids-only if Firestore rules reject the extra field
 
 /* MUSIC-START ---------------------------------------------------------
    Pure music logic (no DOM / Firebase)
@@ -238,94 +245,19 @@ function getFirstSectionKey(song) {
     return first ? first.key : 'Intro';
 }
 
-
-/* =====================================================================
-   LOCAL READING + COLLAPSIBLE TOOL CONTROLS
-   ===================================================================== */
-const LYRICS_FONT_KEY = 'worsync_lyrics_font_size';
-const HOST_PANEL_KEY = 'worsync_host_panel_collapsed';
-const TOP_TOOLS_KEY = 'worsync_top_tools_collapsed';
-
-function clampLyricsFontSize(value) {
-    const size = Math.round(Number(value) / 2) * 2;
-    return Math.min(40, Math.max(14, Number.isFinite(size) ? size : 18));
-}
-
-function applyLyricsFontSize(value) {
-    const size = clampLyricsFontSize(value);
-    document.documentElement.style.setProperty('--ws-lyrics-font-size', size + 'px');
-    const display = $('lyricsFontSizeValue');
-    if (display) display.textContent = size + ' px';
-    localStorage.setItem(LYRICS_FONT_KEY, String(size));
-}
-
-function initCollapsibleControls() {
-    const savedSize = Number(localStorage.getItem(LYRICS_FONT_KEY) || 18);
-    applyLyricsFontSize(savedSize);
-
-    const hostCollapsed = localStorage.getItem(HOST_PANEL_KEY) === 'true';
-    const hostPanel = $('floatingHostController');
-    if (hostPanel) hostPanel.classList.toggle('host-controller-collapsed', hostCollapsed);
-    const hostToggle = $('hostControllerToggle');
-    if (hostToggle) {
-        hostToggle.setAttribute('aria-expanded', String(!hostCollapsed));
-        hostToggle.setAttribute('aria-label', hostCollapsed ? 'Expand Host section controls' : 'Collapse Host section controls');
-    }
-
-    const topCollapsed = localStorage.getItem(TOP_TOOLS_KEY);
-    const shouldCollapseTop = topCollapsed === null ? window.matchMedia('(max-width: 767px)').matches : topCollapsed === 'true';
-    const topPanel = $('topToolsPanel');
-    if (topPanel) topPanel.classList.toggle('top-tools-collapsed', shouldCollapseTop);
-    const topToggle = $('topToolsToggle');
-    if (topToggle) {
-        topToggle.setAttribute('aria-expanded', String(!shouldCollapseTop));
-        topToggle.textContent = shouldCollapseTop ? '☰ Tools' : '⌃ Hide Tools';
-    }
-}
-
-window.changeLyricsFontSize = (direction) => {
-    const current = clampLyricsFontSize(localStorage.getItem(LYRICS_FONT_KEY) || 18);
-    applyLyricsFontSize(current + (direction * 2));
-};
-
-window.toggleHostController = () => {
-    const panel = $('floatingHostController');
-    if (!panel) return;
-    const collapsed = panel.classList.toggle('host-controller-collapsed');
-    localStorage.setItem(HOST_PANEL_KEY, String(collapsed));
-    const toggle = $('hostControllerToggle');
-    if (toggle) {
-        toggle.setAttribute('aria-expanded', String(!collapsed));
-        toggle.setAttribute('aria-label', collapsed ? 'Expand Host section controls' : 'Collapse Host section controls');
-        toggle.innerHTML = collapsed ? '‹' : '›';
-    }
-};
-
-window.toggleTopTools = () => {
-    const panel = $('topToolsPanel');
-    if (!panel) return;
-    const collapsed = panel.classList.toggle('top-tools-collapsed');
-    localStorage.setItem(TOP_TOOLS_KEY, String(collapsed));
-    const toggle = $('topToolsToggle');
-    if (toggle) {
-        toggle.setAttribute('aria-expanded', String(!collapsed));
-        toggle.textContent = collapsed ? '☰ Tools' : '⌃ Hide Tools';
-    }
-};
-
 /* =====================================================================
    STARTUP
    ===================================================================== */
 function init() {
-    initCollapsibleControls();
     loadPersonalSetlist();
     initGlobalCloudLibrary();
     registerServiceWorker();
+    const hostInput = $('hostCodeInput');
+    if (hostInput && !hostInput.value) window.generateRoomCode();
     ensureAuth().then(async (user) => {
         attachLibraryListener();
-        // Restore the room first; queued uploads must never block room recovery.
-        if (user) await restoreRoomSession(user);
-        uploadPendingSongs().catch((err) => console.warn("Pending song upload will retry later:", err));
+        if (user) await restoreRoomSession(user);   // restore first: never wait on uploads
+        uploadPendingSongs();                        // background; offline it simply waits
     });
 
     [['hostCodeInput', 'createRoomAsHost'], ['participantCodeInput', 'joinRoomAsParticipant']].forEach(([id, fn]) => {
@@ -333,6 +265,16 @@ function init() {
         if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') window[fn](); });
     });
 }
+
+window.generateRoomCode = () => {
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no look-alike characters
+    const bytes = new Uint32Array(6);
+    (self.crypto || window.crypto).getRandomValues(bytes);
+    let code = '';
+    bytes.forEach((b) => { code += chars[b % chars.length]; });
+    const input = $('hostCodeInput');
+    if (input) input.value = code;
+};
 
 function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
@@ -387,8 +329,8 @@ function updateArtistSuggestions() {
    CLOUD LIBRARY
    ===================================================================== */
 function initGlobalCloudLibrary() {
-    // Show cached data immediately; the live listener (attached once sign-in is ready)
-    // supplies the initial snapshot and every later addition, edit and deletion.
+    // Show cached data immediately. Only the newest few songs are read live; the full
+    // library is downloaded on demand (Browse / Sync), so opening the app costs a handful of reads.
     const cachedCloud = localStorage.getItem('worsync_cloud_cache');
     if (cachedCloud) {
         try {
@@ -402,28 +344,63 @@ function initGlobalCloudLibrary() {
     renderRecentSongs();
 }
 
+function persistCloudCache() {
+    try {
+        localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
+    } catch (cacheError) {
+        console.warn('Could not update local cloud-song cache.', cacheError);
+    }
+}
+
+// Adds or updates songs in the local library without replacing the rest of it
+function upsertCloudSongs(list) {
+    const cloudIds = new Set(list.map((s) => s.id));
+    const before = pendingSongs.length;
+    pendingSongs = pendingSongs.filter((p) => !cloudIds.has(p.id));
+    if (pendingSongs.length !== before) savePendingSongs();
+    list.forEach((song) => {
+        const i = cloudSongsLibrary.findIndex((s) => s.id === song.id);
+        if (i === -1) cloudSongsLibrary.push(song);
+        else cloudSongsLibrary[i] = song;
+    });
+}
+
 function attachLibraryListener() {
     if (libraryUnsub) return;
-    libraryUnsub = onSnapshot(collection(db, "songsLibrary"), (snapshot) => {
-        const cloudDocs = snapshot.docs.map((songDoc) => ({ id: songDoc.id, ...songDoc.data() }));
-        liveCloudSongs = snapshot.metadata.fromCache ? null : cloudDocs;
-        cloudSongsLibrary = mergeWithPending(cloudDocs);
-        try {
-            localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
-        } catch (cacheError) {
-            console.warn('Could not update local cloud-song cache.', cacheError);
-        }
+    const recentQuery = query(collection(db, "songsLibrary"), orderBy("createdAt", "desc"), limit(RECENT_LIMIT));
+    libraryUnsub = onSnapshot(recentQuery, (snapshot) => {
+        const recent = snapshot.docs.map((songDoc) => ({ id: songDoc.id, ...songDoc.data() }));
+        liveCloudSongs = snapshot.metadata.fromCache ? null : recent;
+        upsertCloudSongs(recent);
+        persistCloudCache();
         updateArtistSuggestions();
         renderRecentSongs();
         const modal = $('cloudBrowserModal');
         if ($('cloudSearchInput') && modal && !modal.classList.contains('hidden')) filterCloudSongs();
     }, (err) => {
         // Offline or not signed in yet: keep showing cached and local songs, retry later
-        console.warn('Live cloud library unavailable; showing local songs.', err);
+        console.warn('Live recent songs unavailable; showing local songs.', err);
         liveCloudSongs = null;
         if (libraryUnsub) { libraryUnsub(); libraryUnsub = null; }
         renderRecentSongs();
     });
+}
+
+// Downloads the whole library (one read per song). Cached for 15 minutes unless forced.
+async function fetchFullLibrary(force = false) {
+    const last = Number(localStorage.getItem('worsync_cloud_cache_time') || 0);
+    if (!force && cloudSongsLibrary.length && Date.now() - last < CLOUD_CACHE_TTL_MS) return false;
+    if (!navigator.onLine) return false;
+    const user = await ensureAuth();
+    if (!user) return false;
+    const snap = await getDocs(collection(db, "songsLibrary"));
+    const cloudDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    cloudSongsLibrary = mergeWithPending(cloudDocs);   // authoritative list, so deleted songs disappear
+    persistCloudCache();
+    try { localStorage.setItem('worsync_cloud_cache_time', String(Date.now())); } catch (e) {}
+    updateArtistSuggestions();
+    renderRecentSongs();
+    return true;
 }
 
 function savePendingSongs() {
@@ -471,67 +448,72 @@ function songAddedTime(song) {
     return Date.parse(value) || 0;
 }
 
-function getRecentCloudSongs(limit = 6) {
+function getRecentCloudSongs(limitCount = RECENT_LIMIT) {
     // Online: show what is really in the cloud.
-    if (navigator.onLine && liveCloudSongs) {
+    if (navigator.onLine && liveCloudSongs && liveCloudSongs.length) {
         return [...liveCloudSongs]
             .sort((a, b) => songAddedTime(b) - songAddedTime(a))
-            .slice(0, limit);
+            .slice(0, limitCount);
     }
     // Offline (or cloud not reachable): fall back to the songs saved on this device.
-    // Include this device's saved setlist as an offline fallback, then let cloud
-    // records take precedence when the same song ID exists in both places.
     const merged = new Map();
     [...personalSetlist, ...cloudSongsLibrary].forEach((song) => {
         if (song && song.id) merged.set(song.id, song);
     });
     return [...merged.values()]
         .sort((a, b) => songAddedTime(b) - songAddedTime(a))
-        .slice(0, limit);
+        .slice(0, limitCount);
 }
 
 function renderRecentSongs() {
     const container = $('recentSongsList');
     if (!container) return;
-    const recent = getRecentCloudSongs(6);
+    const recent = getRecentCloudSongs(RECENT_LIMIT);
     container.innerHTML = '';
     if (!recent.length) {
-        container.innerHTML = navigator.onLine
-            ? '<p class="text-xs text-slate-500 py-3">Loading songs from the cloud…</p>'
-            : '<p class="text-xs text-slate-500 py-3">You\'re offline and no songs are saved on this device yet.</p>';
+        const note = document.createElement('p');
+        note.className = 'empty-note';
+        note.textContent = navigator.onLine
+            ? 'Loading songs from the cloud…'
+            : "You're offline and no songs are saved on this device yet.";
+        container.appendChild(note);
         return;
     }
     recent.forEach((song) => {
         const card = document.createElement('div');
-        card.className = 'flex items-center justify-between gap-3 bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2';
-        const info = document.createElement('div');
-        info.className = 'min-w-0';
-        const title = document.createElement('p');
-        title.className = 'text-sm font-semibold text-white truncate';
+        card.className = 'song-card';
+        const title = document.createElement('div');
+        title.className = 'song-card-title';
         title.textContent = song.title || 'Untitled song';
-        const meta = document.createElement('p');
-        meta.className = 'text-[11px] text-slate-400 truncate';
-        const waiting = pendingSongs.some((p) => p.id === song.id);
-        meta.textContent = `${song.artist || 'Unknown artist'} · ${song.key || 'C'} · ${song.bpm || 120} BPM${waiting ? ' · uploading…' : ''}`;
-        info.append(title, meta);
-        card.append(info);
+        const meta = document.createElement('div');
+        meta.className = 'song-card-meta';
+        meta.textContent = song.artist || 'Unknown artist';
+        const tags = document.createElement('div');
+        tags.className = 'song-card-tags';
+        const key = document.createElement('span');
+        key.className = 'pill pill-key';
+        key.textContent = song.key || 'C';
+        const bpm = document.createElement('span');
+        bpm.className = 'pill pill-bpm';
+        bpm.textContent = `${song.bpm || 120} bpm`;
+        tags.append(key, bpm);
+        if (pendingSongs.some((p) => p.id === song.id)) {
+            const waiting = document.createElement('span');
+            waiting.className = 'pill';
+            waiting.textContent = 'uploading…';
+            tags.appendChild(waiting);
+        }
+        card.append(title, meta, tags);
         container.appendChild(card);
     });
 }
 
 window.manualSyncCloud = async () => {
     try {
-        await ensureAuth();
-        const querySnapshot = await getDocs(collection(db, "songsLibrary"));
         const previousIds = new Set(cloudSongsLibrary.map((song) => song.id));
-        const cloudDocs = querySnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        liveCloudSongs = cloudDocs;
-        cloudSongsLibrary = mergeWithPending(cloudDocs);
+        await fetchFullLibrary(true);
         const count = cloudSongsLibrary.filter((song) => !previousIds.has(song.id)).length;
-        localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
         renderCloudBrowserList(cloudSongsLibrary);
-        renderRecentSongs();
-        updateArtistSuggestions();
         toast(`Synced! Found ${count} new song(s) from the cloud.`, 'success');
     } catch (e) {
         toast("Sync failed. Please check your network connection.", 'error');
@@ -542,6 +524,10 @@ window.openCloudBrowser = () => {
     if (!canEditSetlist()) return toast("Only the Host can add songs to the setlist for this room!", 'error');
     $('cloudBrowserModal').classList.remove('hidden');
     renderCloudBrowserList(cloudSongsLibrary);
+    // Refresh the full list in the background (at most every 15 minutes)
+    fetchFullLibrary(false).then((changed) => {
+        if (changed && !$('cloudBrowserModal').classList.contains('hidden')) filterCloudSongs();
+    }).catch(() => {});
 };
 
 window.closeCloudBrowser = () => $('cloudBrowserModal').classList.add('hidden');
@@ -559,23 +545,23 @@ function renderCloudBrowserList(list) {
     const container = $('cloudSongList');
     container.innerHTML = '';
     if (list.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No songs found in cloud library.</p>`;
+        container.innerHTML = `<p class="empty-note">No songs found in cloud library.</p>`;
         return;
     }
 
     list.forEach((song) => {
         const isInSetlist = personalSetlist.some((s) => s.id === song.id);
         const item = document.createElement('div');
-        item.className = "bg-slate-900 border border-slate-700 p-2.5 rounded flex justify-between items-center text-xs";
-        item.innerHTML = `<div><p class="font-bold text-white">${esc(song.title)}</p><p class="text-slate-400 text-[10px]">${esc(song.artist)} • Key: <span class="text-amber-400">${esc(song.key || 'C')}</span> • BPM: <span class="text-emerald-400">${esc(song.bpm || 120)}</span></p></div>`;
+        item.className = "cloud-item";
+        item.innerHTML = `<div class="info"><div class="t">${esc(song.title)}</div><div class="m">${esc(song.artist)} · <span class="text-accent">${esc(song.key || 'C')}</span> · ${esc(song.bpm || 120)} bpm</div></div>`;
 
         const btn = document.createElement('button');
         if (isInSetlist) {
-            btn.className = "bg-slate-700 text-slate-400 px-2.5 py-1 rounded text-[10px] cursor-not-allowed";
-            btn.innerText = "Added";
+            btn.className = "btn btn-ghost btn-sm";
+            btn.innerText = "Added ✓";
             btn.disabled = true;
         } else {
-            btn.className = "bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-2.5 py-1 rounded text-[10px] transition";
+            btn.className = "btn btn-primary btn-sm";
             btn.innerText = "+ Add";
             btn.onclick = () => addSongToPersonalSetlist(song);
         }
@@ -731,8 +717,8 @@ function updateLiveStageUI() {
     if (button) {
         button.textContent = liveStageEnabled ? '■ End Live' : '▶ Start Live';
         button.className = liveStageEnabled
-            ? 'bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-2 rounded-lg'
-            : 'bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg';
+            ? 'btn btn-danger btn-sm'
+            : 'btn btn-success btn-sm';
     }
     if (previewButton) previewButton.textContent = stagePreviewOpen ? 'Close Preview' : 'Preview Stage';
     if (status) status.textContent = liveStageEnabled ? 'LIVE · Participants are viewing Smart Stage' : 'Not live';
@@ -780,7 +766,6 @@ function renderStageDisplay() {
         lyrics.querySelectorAll('[id^="section-"]').forEach((el) => {
             el.id = `stage-${el.id}`;
             el.onclick = null;
-            el.classList.remove('hover:border-amber-500/40');
         });
         highlightSection(currentSectionKey, false);
     }
@@ -795,9 +780,7 @@ window.toggleStageMode = () => {
     const btn = $('stageModeBtn');
     body.classList.toggle('stage-mode');
     const on = body.classList.contains('stage-mode');
-    btn.className = on
-        ? "bg-amber-500 text-slate-950 font-bold text-xs px-2.5 py-1.5 rounded transition"
-        : "bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs px-2.5 py-1.5 rounded font-medium transition";
+    btn.className = on ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm";
     btn.innerText = on ? "⚡ Stage Active" : "💡 Stage Mode";
 };
 
@@ -817,9 +800,7 @@ window.toggleDrummerMode = () => {
     if (dashboard) dashboard.classList.toggle('hidden', !isDrummerMode);
     document.body.classList.toggle('drummer-mode', isDrummerMode);
     if (btn) {
-        btn.className = isDrummerMode
-            ? "bg-emerald-600 text-white font-bold text-xs px-2.5 py-1.5 rounded transition"
-            : "bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs px-2.5 py-1.5 rounded font-medium transition";
+        btn.className = isDrummerMode ? "btn btn-success btn-sm" : "btn btn-ghost btn-sm";
         btn.innerText = isDrummerMode ? "🥁 Drummer Active" : "🥁 Drummer Mode";
     }
     updateDrummerDashboard();
@@ -830,7 +811,7 @@ function stopAutoScroll() {
     clearInterval(autoScrollInterval);
     const btn = $('autoScrollBtn');
     if (btn) {
-        btn.className = "bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-2 py-0.5 rounded text-[10px]";
+        btn.className = "btn-mini btn-mini-accent";
         btn.innerText = "Start";
     }
 }
@@ -840,7 +821,7 @@ window.toggleAutoScroll = () => {
     isAutoScrolling = true;
     const btn = $('autoScrollBtn');
     const container = $('lyricsContainer');
-    btn.className = "bg-rose-600 hover:bg-rose-500 text-white font-bold px-2 py-0.5 rounded text-[10px]";
+    btn.className = "btn-mini btn-mini-danger";
     btn.innerText = "Stop";
     const scrollSpeed = Math.max(30, Math.floor(12000 / currentSongBpm));
     autoScrollInterval = setInterval(() => { container.scrollTop += 1; }, scrollSpeed);
@@ -879,7 +860,6 @@ function startVisualMetronome(bpm) {
             void el.offsetWidth;
             el.classList.add('beat-pulse');
         });
-        updateDrummerDashboard();
     };
     pulse();
     metronomeTimer = setInterval(pulse, intervalMs);
@@ -891,6 +871,7 @@ function startVisualMetronome(bpm) {
 const ROOM_CODE_RE = /^[A-Z0-9_-]{3,20}$/;
 
 window.createRoomAsHost = async () => {
+    let roomExisted = false;
     const code = $('hostCodeInput').value.trim().toUpperCase();
     if (!code) return toast("Please enter a Room Code first!", 'error');
     if (!ROOM_CODE_RE.test(code)) return toast("Room code: 3–20 letters, numbers, - or _ only.", 'error');
@@ -901,40 +882,20 @@ window.createRoomAsHost = async () => {
 
         const roomRef = doc(db, "jamRooms", code);
         const existingRoom = await getDoc(roomRef);
-        if (existingRoom.exists() && existingRoom.data().status !== "ended") {
-            // Same authenticated Host can reconnect after refresh or browser recovery.
-            if (existingRoom.data().hostUid === user.uid) {
-                currentRoomId = code;
-                isHost = true;
-                saveActiveRoomSession();
-                setupUI();
-                startListening();
-                initParticipantPresence();
-                toast("Your existing Host room has been reconnected.", "success");
-                return;
-            }
-
-            // Allow a new Host to reuse a room only after the previous Host has been
-            // absent for at least 60 seconds. Firestore Rules enforce the same check.
-            const oldHostUid = existingRoom.data().hostUid;
-            const oldHostPresence = oldHostUid
-                ? await getDoc(doc(db, "jamRooms", code, "participants", oldHostUid))
-                : null;
-            const lastSeen = oldHostPresence && oldHostPresence.exists()
-                ? Number(oldHostPresence.data().lastSeen)
-                : 0;
-            const oldHostIsStale = lastSeen > 0 && (Date.now() - lastSeen) > 60000;
-            if (!oldHostIsStale) {
-                return toast("That room is active. The current Host must leave or be offline for 60 seconds before the code can be reused.", 'error');
-            }
+        roomExisted = existingRoom.exists();
+        // The same host can always take their own room back (for example after the browser was closed).
+        const ownedByMe = roomExisted && existingRoom.data().hostUid === user.uid;
+        if (roomExisted && existingRoom.data().status !== "ended" && !ownedByMe) {
+            return toast("That room code is already in use. Please choose another code.", 'error');
         }
 
         currentRoomId = code;
         isHost = true;
         const baseDoc = {
             hostUid: user.uid,
-            hostLastSeen: Date.now(),
             status: "active",
+            activeCount: 1,
+            expireAt: new Date(Date.now() + ROOM_TTL_MS),
             currentSongId: currentSong ? currentSong.id : "",
             activeSection: currentSong ? currentSectionKey || getFirstSectionKey(currentSong) : "",
             hostForceFollow: true,
@@ -960,7 +921,9 @@ window.createRoomAsHost = async () => {
         console.error("Unable to create room:", err);
         currentRoomId = "";
         isHost = false;
-        toast("Unable to create the room. Please check your Firestore Security Rules and try again.", 'error');
+        toast(roomExisted
+            ? "That room code is already taken. Please choose another code."
+            : "Unable to create the room. Please check your connection and try again.", 'error');
     }
 };
 
@@ -992,7 +955,7 @@ window.joinRoomAsParticipant = async () => {
 function saveActiveRoomSession() {
     if (!currentRoomId) return;
     try {
-        localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({
+        sessionStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({
             roomId: currentRoomId,
             uid: auth.currentUser ? auth.currentUser.uid : ""
         }));
@@ -1002,17 +965,13 @@ function saveActiveRoomSession() {
 }
 
 function clearActiveRoomSession() {
-    try { localStorage.removeItem(ROOM_SESSION_KEY); } catch (err) {}
+    try { sessionStorage.removeItem(ROOM_SESSION_KEY); } catch (err) {}
 }
 
 async function restoreRoomSession(user) {
     let saved;
-    try {
-        // Migrate sessions saved by the previous sessionStorage-based version.
-        const stored = localStorage.getItem(ROOM_SESSION_KEY) || sessionStorage.getItem(ROOM_SESSION_KEY) || "null";
-        saved = JSON.parse(stored);
-        if (saved) localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify(saved));
-    } catch (err) { clearActiveRoomSession(); return; }
+    try { saved = JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY) || "null"); }
+    catch (err) { clearActiveRoomSession(); return; }
     if (!saved || !ROOM_CODE_RE.test(String(saved.roomId || ""))) return;
 
     try {
@@ -1040,42 +999,77 @@ async function restoreRoomSession(user) {
 function stopRoomPresence() {
     clearInterval(heartbeatTimer);
     clearInterval(hostHeartbeatTimer);
+    clearInterval(presenceCountTimer);
     heartbeatTimer = null;
     hostHeartbeatTimer = null;
+    presenceCountTimer = null;
+    document.removeEventListener('visibilitychange', onPresenceVisibility);
     if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
     if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+}
+
+let presencePing = null;
+function onPresenceVisibility() {
+    if (!document.hidden && presencePing) presencePing();   // pinged again as soon as the screen is back
+}
+
+function showParticipantCount(count) {
+    const badge = $('roomParticipantCount');
+    if (badge) badge.innerText = `👥 ${Math.max(1, count)}`;
+}
+
+// Host only: counts active devices from the presence list and shares the number with the room
+function refreshActiveCount() {
+    const now = Date.now();
+    let active = 0;
+    presenceDocs.forEach((p) => {
+        if (now - p.lastSeen < PRESENCE_STALE_MS) active++;
+        else if (now - p.lastSeen > PRESENCE_PRUNE_MS && !prunedPresence.has(p.ref.path)) {
+            prunedPresence.add(p.ref.path);
+            deleteDoc(p.ref).catch(() => {});
+        }
+    });
+    const shown = Math.max(1, active);
+    showParticipantCount(shown);
+    if (shown !== lastWrittenCount) {            // the room document is only written when the number changes
+        lastWrittenCount = shown;
+        updateRoom({ activeCount: shown });
+    }
 }
 
 function initParticipantPresence() {
     if (!currentRoomId) return;
     clearInterval(heartbeatTimer);
     clearInterval(hostHeartbeatTimer);
-    if (presenceUnsub) presenceUnsub();
+    clearInterval(presenceCountTimer);
+    document.removeEventListener('visibilitychange', onPresenceVisibility);
+    if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
+    presenceDocs = [];
+    lastWrittenCount = -1;
 
     const pRef = doc(db, "jamRooms", currentRoomId, "participants", participantId);
-    const sendPing = () => {
-        setDoc(pRef, { lastSeen: Date.now(), isHost: isHost }, { merge: true }).catch((err) => {
+    presencePing = () => {
+        if (document.hidden) return;             // a locked or background phone does not need to ping
+        setDoc(pRef, {
+            lastSeen: Date.now(),
+            isHost: isHost,
+            expireAt: new Date(Date.now() + ROOM_TTL_MS)
+        }, { merge: true }).catch((err) => {
             console.warn("Presence heartbeat failed:", err);
         });
     };
+    presencePing();
+    heartbeatTimer = setInterval(presencePing, PRESENCE_PING_MS);
+    document.addEventListener('visibilitychange', onPresenceVisibility);
 
-    sendPing();
-    // A 20-second heartbeat is enough; stale presence is judged with a 60-second window.
-    heartbeatTimer = setInterval(sendPing, 20000);
-
-    // Only the Host needs the participant collection for the count and stale cleanup.
+    // Only the host listens to the participant list. Everyone else just reads the
+    // count from the room document, which keeps Firestore reads low on the free plan.
     if (isHost) {
         presenceUnsub = onSnapshot(collection(db, "jamRooms", currentRoomId, "participants"), (snapshot) => {
-            const now = Date.now();
-            let activeCount = 0;
-            snapshot.forEach((d) => {
-                const data = d.data();
-                if (data.lastSeen && (now - data.lastSeen < 60000)) activeCount++;
-                else deleteDoc(d.ref).catch(() => {});
-            });
-            const badge = $('roomParticipantCount');
-            if (badge) badge.innerText = `👥 ${Math.max(1, activeCount)}`;
+            presenceDocs = snapshot.docs.map((d) => ({ ref: d.ref, lastSeen: d.data().lastSeen || 0 }));
+            refreshActiveCount();
         }, () => {});
+        presenceCountTimer = setInterval(refreshActiveCount, 30000);
     }
 }
 
@@ -1121,8 +1115,9 @@ function setupUI() {
     $('metronomeContainer').classList.remove('hidden');
     $('drummerModeBtn').classList.remove('hidden');
 
+    document.body.classList.toggle('is-participant', !isHost);
     $('roleBadge').innerText = isHost ? "Mode: HOST" : "Mode: Participant";
-    $('roleBadge').className = isHost ? "text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-1 rounded font-semibold" : "text-xs bg-slate-700 px-2 py-1 rounded text-slate-300";
+    $('roleBadge').className = isHost ? "chip chip-host" : "chip";
 
     $('followModeSyncBtn').classList.toggle('hidden', !isHost);
     $('liveStageControls').classList.toggle('hidden', !isHost);
@@ -1254,13 +1249,13 @@ function handleRoomData(data) {
         sectionChanged = true;
     }
 
+    if (!isHost && Number.isFinite(data.activeCount)) showParticipantCount(data.activeCount);
+
     if (setlistChanged || songSwitched) renderSetlistUI();
     renderSongContent();           // skips work when nothing visible changed (heartbeats etc.)
     renderStageDisplay();
-    if (sectionChanged) {
-        highlightSection(currentSectionKey, true);
-        updateDrummerDashboard();
-    }
+    if (sectionChanged) highlightSection(currentSectionKey, true);
+    if (songSwitched || sectionChanged) updateDrummerDashboard();
 }
 
 // Sets the song on screen. Does NOT render (callers render once afterwards).
@@ -1309,7 +1304,6 @@ window.handleSectionClick = (sectionKey) => {
     else if (!hostForceFollow) {
         currentSectionKey = sectionKey;
         highlightSection(sectionKey, false);
-        updateDrummerDashboard();
     }
 };
 
@@ -1324,7 +1318,7 @@ function updateSharedSyncUI() {
     $('lyricsCardSection').classList.toggle('host-sync-glow', hostForceFollow);
     if (!isHost) {
         $('statusText').innerText = hostForceFollow ? "Follow Mode: ON (Locked)" : "Follow Mode: OFF (Free Scroll)";
-        $('statusDot').className = hostForceFollow ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse" : "w-2 h-2 rounded-full bg-slate-400";
+        $('statusDot').className = hostForceFollow ? "dot pulse" : "dot dot-muted";
     } else {
         $('headerSyncText').innerText = hostForceFollow ? "Follow Mode: ON" : "Follow Mode: OFF";
     }
@@ -1338,12 +1332,15 @@ function highlightSection(sectionKey, scroll = false) {
         let active = null;
         document.querySelectorAll(`#${containerId} .section-card`).forEach((el) => {
             const on = el.dataset.key === sectionKey;
-            el.classList.toggle('bg-amber-500/10', on);
-            el.classList.toggle('border-amber-500/50', on);
-            el.classList.toggle('shadow-md', on);
+            el.classList.toggle('is-active', on);
             if (on) active = el;
         });
-        if (active && doScroll) active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (active && doScroll) {
+            // Scroll inside the lyrics box only. scrollIntoView would also scroll the whole page.
+            const box = $(containerId);
+            const top = active.offsetTop - (box.clientHeight - active.offsetHeight) / 2;
+            box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
     };
     mark('lyricsContainer', scroll && (isHost || hostForceFollow));
     const overlay = $('smartStageOverlay');
@@ -1355,7 +1352,7 @@ function renderSetlistUI() {
     listEl.innerHTML = '';
     const setlist = getSetlist();
     if (setlist.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Setlist is empty.</p>`;
+        listEl.innerHTML = `<p class="empty-note">Setlist is empty.<br>Tap Browse to add songs.</p>`;
         return;
     }
 
@@ -1369,14 +1366,14 @@ function renderSetlistUI() {
     const editable = canEditSetlist();
     for (const [artist, songs] of Object.entries(grouped)) {
         const artistGroup = document.createElement('div');
-        artistGroup.className = "space-y-1";
-        artistGroup.innerHTML = `<p class="text-[11px] font-bold text-amber-400/80 uppercase tracking-wider px-1 pt-1">${esc(artist)}</p>`;
+        artistGroup.className = "setlist-group";
+        artistGroup.innerHTML = `<div class="setlist-artist">${esc(artist)}</div>`;
 
         songs.forEach((song) => {
             const isSelected = currentSong && currentSong.id === song.id;
             const btn = document.createElement('button');
-            btn.className = `w-full text-left px-3 py-1.5 rounded text-xs transition flex justify-between items-center ${isSelected ? 'bg-amber-500/20 text-amber-400 font-semibold border-l-4 border-amber-500' : 'hover:bg-slate-700/50 text-slate-300'}`;
-            btn.innerHTML = `<span>${esc(song.title)}</span><div class="flex items-center gap-1.5"><span class="text-[9px] font-mono bg-slate-800 px-1 py-0.5 rounded text-emerald-400 border border-slate-700">${esc(song.bpm || 120)}bpm</span><span class="text-[9px] font-mono bg-slate-800 px-1 py-0.5 rounded text-amber-400/80 border border-slate-700">${esc(song.key || 'C')}</span>${editable ? `<span class="remove-song text-rose-400 hover:text-rose-300 font-bold px-1 text-[11px]" title="Remove">✕</span>` : ''}</div>`;
+            btn.className = `setlist-item${isSelected ? ' is-selected' : ''}`;
+            btn.innerHTML = `<span class="title">${esc(song.title)}</span><span class="meta"><span class="pill pill-bpm">${esc(song.bpm || 120)}</span><span class="pill pill-key">${esc(song.key || 'C')}</span>${editable ? `<span class="remove-song" role="button" aria-label="Remove song" title="Remove">✕</span>` : ''}</span>`;
 
             const rm = btn.querySelector('.remove-song');
             if (rm) rm.onclick = (e) => removeSongFromSetlist(e, song.id);
@@ -1395,7 +1392,7 @@ function renderEmptyState() {
     const mine = $('myKeyDisplay');
     if (mine) mine.innerText = "-";
     $('hostSectionButtons').innerHTML = '';
-    $('lyricsContainer').innerHTML = `<p class="text-xs text-slate-500 text-center py-8 font-sans">No song selected yet.</p>`;
+    $('lyricsContainer').innerHTML = `<p class="empty-note">No song selected yet.</p>`;
     lastRenderSig = '';
     lastRenderedSongId = null;
     renderStageDisplay();
@@ -1439,22 +1436,22 @@ function renderSongContent(force = false) {
 
     const sections = parseSections(song.text || '');
     if (sections.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-8 font-sans">This song has no lyrics yet.</p>`;
+        container.innerHTML = `<p class="empty-note">This song has no lyrics yet.</p>`;
     }
 
     sections.forEach((sec, idx) => {
         const div = document.createElement('div');
         div.id = `section-${idx}`;
         div.dataset.key = sec.key;
-        div.className = 'section-card p-3 rounded border border-slate-700/40 hover:border-amber-500/40';
+        div.className = 'section-card';
         div.onclick = () => handleSectionClick(sec.key);
 
         const body = sec.text.split('\n').map((l) => renderLyricLine(l, shift, flats)).join('\n');
-        div.innerHTML = `<h3 class="text-xs uppercase font-sans tracking-wider text-amber-400/70 mb-1 font-bold pointer-events-none">${esc(sec.key)}</h3><pre class="chord-lyrics-pre text-sm pointer-events-none">${body}</pre>`;
+        div.innerHTML = `<h3 class="section-title">${esc(sec.key)}</h3><pre class="chord-lyrics-pre">${body}</pre>`;
         container.appendChild(div);
 
         const hBtn = document.createElement('button');
-        hBtn.className = "bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded text-xs font-medium uppercase whitespace-nowrap transition shrink-0";
+        hBtn.className = "section-chip";
         hBtn.innerText = sec.key;
         hBtn.onclick = () => updateHostState(sec.key);
         hostButtonsContainer.appendChild(hBtn);
