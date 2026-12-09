@@ -244,6 +244,22 @@ html[data-theme="light"] .setup::before, html[data-theme="light"] .setup::after 
 .setup-foot { width: 100%; max-width: 440px; text-align: center; color: var(--faint); font-size: 12px; padding-top: 14px; }
 .setup-foot b { color: var(--accent); font-weight: 700; }
 
+.setup-foot button { margin-top: 6px; }
+.release-notes {
+    position: fixed;
+    margin: auto;
+    width: min(420px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    padding: 22px;
+    color: var(--text);
+}
+.release-notes::backdrop { background: rgba(4, 8, 18, .72); }
+.release-notes h2 { font-size: 20px; }
+.release-notes ul { margin: 14px 0 20px; padding-left: 20px; color: var(--muted); }
+.release-notes li + li { margin-top: 8px; }
+.release-notes form { display: flex; justify-content: flex-end; }
+
+
 /* ---------- Top bar ---------- */
 .topbar {
     position: sticky; top: 0; z-index: 40;
