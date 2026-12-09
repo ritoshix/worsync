@@ -88,7 +88,12 @@ let roomSetlist = [];                // setlist received from the host (particip
 let currentSong = null;
 let currentTransposeOffset = 0;      // shared room key offset for the song on screen (host-controlled)
 const savedPersonalTranspose = Number.parseInt(localStorage.getItem('worsync_personal_transpose') || '0', 10);
-let personalCapoOffset = Number.isFinite(savedPersonalTranspose) ? ((savedPersonalTranspose % 12) + 12) % 12 : 0;
+// Previous releases saved negative offsets as pitch classes (11 meant −1).
+let personalTranspose = Number.isFinite(savedPersonalTranspose)
+    ? ((savedPersonalTranspose + 6) % 12 + 12) % 12 - 6
+    : 0;
+const savedCapo = Number.parseInt(localStorage.getItem('worsync_capo_fret') || '0', 10);
+let capoFret = Math.min(11, Math.max(0, savedCapo || 0));
 let currentSongBpm = 120;
 let currentSectionKey = "";
 
@@ -107,6 +112,7 @@ let lastRoomData = null;
 let lastSetlistSig = '';
 let resolvedIdsSig = '';
 let pendingSongFetchId = '';
+let recentStatus = 'loading';
 let liveCloudSongs = null;           // songs straight from the cloud (null = no live cloud data, e.g. offline)
 let pendingSongs = [];               // songs created on this device that the cloud doesn't have yet
 let uploadingPending = false;
@@ -249,14 +255,19 @@ function getFirstSectionKey(song) {
    STARTUP
    ===================================================================== */
 function init() {
+    renderPersonalSettings();
     loadPersonalSetlist();
     initGlobalCloudLibrary();
     registerServiceWorker();
     const hostInput = $('hostCodeInput');
     if (hostInput && !hostInput.value) window.generateRoomCode();
     ensureAuth().then(async (user) => {
-        attachLibraryListener();
-        if (user) await restoreRoomSession(user);   // restore first: never wait on uploads
+        if (!user) {
+            recentStatus = 'error';
+            renderRecentSongs();
+            return;
+        }
+        await restoreRoomSession(user);   // restore first: never wait on uploads
         uploadPendingSongs();                        // background; offline it simply waits
     });
 
@@ -366,12 +377,22 @@ function upsertCloudSongs(list) {
 }
 
 function attachLibraryListener() {
-    if (libraryUnsub) return;
+    if (libraryUnsub || !auth.currentUser) return;
+    const loadTimeout = setTimeout(() => {
+        if (recentStatus === 'loading') {
+            recentStatus = 'error';
+            renderRecentSongs();
+        }
+    }, 10000);
     const recentQuery = query(collection(db, "songsLibrary"), orderBy("createdAt", "desc"), limit(RECENT_LIMIT));
-    libraryUnsub = onSnapshot(recentQuery, (snapshot) => {
+    libraryUnsub = onSnapshot(recentQuery, { includeMetadataChanges: true }, (snapshot) => {
         const recent = snapshot.docs.map((songDoc) => ({ id: songDoc.id, ...songDoc.data() }));
-        liveCloudSongs = snapshot.metadata.fromCache ? null : recent;
-        upsertCloudSongs(recent);
+        if (!snapshot.metadata.fromCache) {
+            clearTimeout(loadTimeout);
+            recentStatus = 'ready';
+            liveCloudSongs = recent;
+        }
+        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) upsertCloudSongs(recent);
         persistCloudCache();
         updateArtistSuggestions();
         renderRecentSongs();
@@ -380,6 +401,8 @@ function attachLibraryListener() {
     }, (err) => {
         // Offline or not signed in yet: keep showing cached and local songs, retry later
         console.warn('Live recent songs unavailable; showing local songs.', err);
+        clearTimeout(loadTimeout);
+        recentStatus = 'error';
         liveCloudSongs = null;
         if (libraryUnsub) { libraryUnsub(); libraryUnsub = null; }
         renderRecentSongs();
@@ -450,8 +473,9 @@ function songAddedTime(song) {
 
 function getRecentCloudSongs(limitCount = RECENT_LIMIT) {
     // Online: show what is really in the cloud.
-    if (navigator.onLine && liveCloudSongs && liveCloudSongs.length) {
-        return [...liveCloudSongs]
+    if (navigator.onLine && liveCloudSongs) {
+        const confirmed = new Set(liveCloudSongs.map((song) => song.id));
+        return [...liveCloudSongs, ...pendingSongs.filter((song) => !confirmed.has(song.id))]
             .sort((a, b) => songAddedTime(b) - songAddedTime(a))
             .slice(0, limitCount);
     }
@@ -473,9 +497,13 @@ function renderRecentSongs() {
     if (!recent.length) {
         const note = document.createElement('p');
         note.className = 'empty-note';
-        note.textContent = navigator.onLine
-            ? 'Loading songs from the cloud…'
-            : "You're offline and no songs are saved on this device yet.";
+        note.textContent = !navigator.onLine
+            ? "You're offline and no songs are saved on this device yet."
+            : {
+                loading: 'Loading songs from the cloud…',
+                ready: 'No recently added songs. Browse the library for older songs.',
+                error: 'Could not load recent songs. Try browsing the library or check your connection.'
+            }[recentStatus];
         container.appendChild(note);
         return;
     }
@@ -504,6 +532,15 @@ function renderRecentSongs() {
             tags.appendChild(waiting);
         }
         card.append(title, meta, tags);
+        if (canEditSetlist()) {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'btn btn-ghost btn-sm';
+            add.disabled = personalSetlist.some((entry) => entry.id === song.id);
+            add.textContent = add.disabled ? 'In setlist' : 'Add to setlist';
+            add.addEventListener('click', () => addSongToPersonalSetlist(song));
+            card.appendChild(add);
+        }
         container.appendChild(card);
     });
 }
@@ -511,7 +548,10 @@ function renderRecentSongs() {
 window.manualSyncCloud = async () => {
     try {
         const previousIds = new Set(cloudSongsLibrary.map((song) => song.id));
-        await fetchFullLibrary(true);
+        if (!await fetchFullLibrary(true)) {
+            toast(navigator.onLine ? 'Could not sign in to sync the library.' : 'You are offline. Showing saved songs.', 'info');
+            return;
+        }
         const count = cloudSongsLibrary.filter((song) => !previousIds.has(song.id)).length;
         renderCloudBrowserList(cloudSongsLibrary);
         toast(`Synced! Found ${count} new song(s) from the cloud.`, 'success');
@@ -642,21 +682,29 @@ async function pushSetlistToRoom() {
 /* =====================================================================
    PERSONAL TRANSPOSE ("Mine") + SHARED ROOM KEY
    ===================================================================== */
+function renderPersonalSettings() {
+    const transpose = personalTranspose > 0 ? `+${personalTranspose}` : String(personalTranspose);
+    $('personalTransposeDisplay').textContent = transpose;
+    $('stageTransposeDisplay').textContent = transpose;
+    $('capoDisplay').textContent = capoFret;
+    $('stageCapoValue').textContent = capoFret;
+}
+
 window.adjustCapo = (direction) => {
-    personalCapoOffset = mod12(personalCapoOffset + direction);
-    localStorage.setItem('worsync_personal_transpose', String(personalCapoOffset));
-    $('capoDisplay').innerText = personalCapoOffset;
+    capoFret = Math.min(11, Math.max(0, capoFret + direction));
+    localStorage.setItem('worsync_capo_fret', String(capoFret));
+    renderPersonalSettings();
     renderSongContent();
-    renderStageDisplay();
 };
 
-window.resetPersonalTranspose = () => {
-    personalCapoOffset = 0;
-    localStorage.setItem('worsync_personal_transpose', '0');
-    $('capoDisplay').innerText = '0';
+window.adjustPersonalTranspose = (direction) => {
+    personalTranspose = ((personalTranspose + direction + 18) % 12) - 6;
+    localStorage.setItem('worsync_personal_transpose', String(personalTranspose));
+    renderPersonalSettings();
     renderSongContent();
-    renderStageDisplay();
 };
+
+window.resetPersonalTranspose = () => window.adjustPersonalTranspose(-personalTranspose);
 
 // Host-only (or solo). The offset is written together with the song id, so every
 // device always applies the new key to the right song.
@@ -708,8 +756,6 @@ window.toggleStagePreview = () => {
     updateLiveStageUI();
 };
 
-window.adjustStageCapo = (direction) => window.adjustCapo(direction);
-
 function updateLiveStageUI() {
     const button = $('liveStageToggleBtn');
     const previewButton = $('stagePreviewBtn');
@@ -738,7 +784,6 @@ function renderStageDisplay() {
     const artist = $('stageSongArtist');
     const key = $('stageSongKey');
     const bpm = $('stageSongBpm');
-    const capo = $('stageCapoValue');
     const lyrics = $('stageLyricsContainer');
     if (!lyrics) return;
     if (!currentSong) {
@@ -751,12 +796,11 @@ function renderStageDisplay() {
     }
     const songKey = normalizeKey(currentSong.key);
     const sharedKey = shiftedKeyName(songKey, currentTransposeOffset);
-    const personalKey = shiftedKeyName(songKey, mod12(currentTransposeOffset + personalCapoOffset));
+    const personalKey = shiftedKeyName(songKey, mod12(currentTransposeOffset + personalTranspose - capoFret));
     if (title) title.textContent = currentSong.title || 'Untitled song';
     if (artist) artist.textContent = currentSong.artist || '';
-    if (key) key.textContent = `KEY ${personalKey}${personalCapoOffset ? ` · MINE +${personalCapoOffset}` : ''}`;
+    if (key) key.textContent = `CHORD SHAPES ${personalKey}`;
     if (bpm) bpm.textContent = `${currentSongBpm || currentSong.bpm || 120} BPM · Shared key ${sharedKey}`;
-    if (capo) capo.textContent = String(personalCapoOffset);
 
     // Only rebuild the stage copy when the chart really changed, so reading position is kept.
     if (lyrics.dataset.sig !== lastRenderSig) {
@@ -1429,8 +1473,8 @@ function renderSongContent(force = false) {
     const song = currentSong;
 
     // Chords you see = shared room key, plus your own "Mine" transpose (device only)
-    const shift = mod12(currentTransposeOffset + personalCapoOffset);
-    const sig = [song.id, currentTransposeOffset, personalCapoOffset, (song.text || '').length, song.key || '', isHost ? 1 : 0].join('|');
+    const shift = mod12(currentTransposeOffset + personalTranspose - capoFret);
+    const sig = [song.id, currentTransposeOffset, personalTranspose, capoFret, (song.text || '').length, song.key || '', isHost ? 1 : 0].join('|');
     if (!force && sig === lastRenderSig) return;     // nothing visible changed: don't touch the DOM
     lastRenderSig = sig;
 
@@ -1450,8 +1494,6 @@ function renderSongContent(force = false) {
         keyPicker.value = SHARP[semitoneOf(sharedKeyName)];
         keyPicker.disabled = (currentRoomId && !isHost) || !currentSong;
     }
-    const capoDisplay = $('capoDisplay');
-    if (capoDisplay) capoDisplay.innerText = personalCapoOffset;
 
     const container = $('lyricsContainer');
     const sameSong = lastRenderedSongId === song.id;

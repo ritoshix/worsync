@@ -90,7 +90,7 @@
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.0.0</span>
+                What's new <span id="appVersion">v1.0.1</span>
             </button>
         </footer>
     </div>
@@ -99,9 +99,9 @@
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Participants use the host's latest setlist when older song data is still attached to the room.</li>
-            <li>Clearing the active song also clears the chart for participants who are following.</li>
-            <li>Live Stage follows the host's song and section. With Follow Mode off outside Live Stage, you can stay on your own section.</li>
+            <li>Set a capo fret and transpose independently. Your chord shapes stay personal.</li>
+            <li>Add recent songs to your setlist from the welcome screen.</li>
+            <li>The Drummer Mode indicator now dims between beats.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -242,12 +242,18 @@
                         <button onclick="resetPersonalTranspose()" class="link-btn" title="Reset your personal transpose">Reset</button>
                     </div>
                     <div class="control-main">
-                        <button onclick="adjustCapo(-1)" class="step-btn step-indigo" aria-label="Lower my key">−</button>
+                        <button onclick="adjustPersonalTranspose(-1)" class="step-btn step-indigo" aria-label="Lower my key">−</button>
                         <div>
-                            <span id="capoDisplay" class="big-key text-indigo" style="display:block">0</span>
-                            <div class="mine-sub">Key <b id="myKeyDisplay" class="text-indigo">-</b></div>
+                            <span id="personalTransposeDisplay" class="big-key text-indigo" style="display:block">0</span>
+                            <div class="mine-sub">Shapes <b id="myKeyDisplay" class="text-indigo">-</b></div>
                         </div>
-                        <button onclick="adjustCapo(1)" class="step-btn step-indigo" aria-label="Raise my key">+</button>
+                        <button onclick="adjustPersonalTranspose(1)" class="step-btn step-indigo" aria-label="Raise my key">+</button>
+                    </div>
+                    <div class="controls-inline capo-controls" role="group" aria-label="Capo fret">
+                        <span class="label">Capo</span>
+                        <button onclick="adjustCapo(-1)" class="step-btn" aria-label="Lower capo fret">−</button>
+                        <span id="capoDisplay">0</span>
+                        <button onclick="adjustCapo(1)" class="step-btn" aria-label="Raise capo fret">+</button>
                     </div>
                 </div>
             </div>
@@ -368,10 +374,16 @@
         <div class="stage-mine">
             <span class="label text-indigo">My transpose</span>
             <div class="controls-inline">
-                <button onclick="adjustStageCapo(-1)" class="step-btn step-indigo" style="width:46px;height:46px" aria-label="Lower my key">−</button>
-                <span id="stageCapoValue" style="min-width:24px;text-align:center;font-size:20px;font-weight:850;color:var(--indigo)">0</span>
-                <button onclick="adjustStageCapo(1)" class="step-btn step-indigo" style="width:46px;height:46px" aria-label="Raise my key">+</button>
+                <button onclick="adjustPersonalTranspose(-1)" class="step-btn step-indigo" style="width:46px;height:46px" aria-label="Lower my key">−</button>
+                <span id="stageTransposeDisplay" style="min-width:24px;text-align:center;font-size:20px;font-weight:850;color:var(--indigo)">0</span>
+                <button onclick="adjustPersonalTranspose(1)" class="step-btn step-indigo" style="width:46px;height:46px" aria-label="Raise my key">+</button>
                 <button onclick="resetPersonalTranspose()" class="link-btn">Reset</button>
+            </div>
+            <div class="controls-inline capo-controls" role="group" aria-label="Capo fret">
+                <span class="label">Capo</span>
+                <button onclick="adjustCapo(-1)" class="step-btn" aria-label="Lower capo fret">−</button>
+                <span id="stageCapoValue">0</span>
+                <button onclick="adjustCapo(1)" class="step-btn" aria-label="Raise capo fret">+</button>
             </div>
         </div>
         <div id="stageLyricsContainer" class="stage-lyrics"></div>
@@ -454,6 +466,6 @@
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=20261209-room-sync-1"></script>
+    <script type="module" src="app.js?v=1.0.1"></script>
 </body>
 </html>
