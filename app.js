@@ -1176,6 +1176,11 @@ function applyRoomSetlist(list) {
     return changed;
 }
 
+function hasCurrentEmbeddedSetlist({ setlist: ids, setlistSongs: songs }) {
+    return Array.isArray(songs) && (!Array.isArray(ids) ||
+        (ids.length === songs.length && ids.every((id, index) => songs[index]?.id === id)));
+}
+
 function handleRoomData(data) {
     lastRoomData = data;
 
@@ -1190,7 +1195,7 @@ function handleRoomData(data) {
     // Participants mirror the host's setlist in memory only; their own saved list is never touched
     let setlistChanged = false;
     if (!isHost) {
-        if (Array.isArray(data.setlistSongs)) {
+        if (hasCurrentEmbeddedSetlist(data)) {
             setlistChanged = applyRoomSetlist(data.setlistSongs);
         } else if (Array.isArray(data.setlist)) {
             const local = data.setlist.map((id) => cloudSongsLibrary.find((s) => s.id === id));
@@ -1201,10 +1206,18 @@ function handleRoomData(data) {
                 const idsSig = data.setlist.join(',');
                 if (idsSig !== resolvedIdsSig) {
                     resolvedIdsSig = idsSig;
+                    const roomId = currentRoomId;
                     resolveSongsByIds(data.setlist).then((list) => {
-                        applyRoomSetlist(list);
-                        renderSetlistUI();
-                        if (lastRoomData) handleRoomData(lastRoomData);
+                        if (currentRoomId !== roomId || lastRoomData?.setlist?.join(',') !== idsSig ||
+                            hasCurrentEmbeddedSetlist(lastRoomData)) return;
+                        list.forEach((song) => {
+                            if (!cloudSongsLibrary.some((cached) => cached.id === song.id)) {
+                                cloudSongsLibrary.push(song);
+                            }
+                        });
+                        if (list.length !== data.setlist.length) resolvedIdsSig = '';
+                        if (applyRoomSetlist(list)) renderSetlistUI();
+                        if (list.length === data.setlist.length) handleRoomData(lastRoomData);
                     });
                 }
             }
@@ -1212,8 +1225,17 @@ function handleRoomData(data) {
     }
 
     const roomSongId = data.currentSongId || '';
-    const followHost = isHost || hostForceFollow;
+    const followHost = isHost || hostForceFollow || liveStageEnabled;
     let songSwitched = false;
+
+    if (followHost && !roomSongId && currentSong) {
+        currentSong = null;
+        currentSectionKey = '';
+        currentTransposeOffset = 0;
+        clearInterval(metronomeTimer);
+        renderEmptyState();
+        songSwitched = true;
+    }
 
     if (followHost && roomSongId && (!currentSong || currentSong.id !== roomSongId)) {
         const found = findSong(roomSongId);
@@ -1222,12 +1244,16 @@ function handleRoomData(data) {
             songSwitched = true;
         } else if (!isHost && pendingSongFetchId !== roomSongId) {
             pendingSongFetchId = roomSongId;
+            const roomId = currentRoomId;
             getDoc(doc(db, "songsLibrary", roomSongId)).then((d) => {
-                if (d.exists()) {
+                if (currentRoomId !== roomId || !d.exists()) return;
+                if (!cloudSongsLibrary.some((song) => song.id === d.id)) {
                     cloudSongsLibrary.push({ id: d.id, ...d.data() });
-                    if (lastRoomData) handleRoomData(lastRoomData);
                 }
-            }).catch(() => {});
+                if (lastRoomData?.currentSongId === roomSongId) handleRoomData(lastRoomData);
+            }).catch(() => {}).finally(() => {
+                if (pendingSongFetchId === roomSongId) pendingSongFetchId = '';
+            });
         }
     }
 
@@ -1244,7 +1270,7 @@ function handleRoomData(data) {
     }
 
     let sectionChanged = false;
-    if (viewingHostSong && data.activeSection && data.activeSection !== currentSectionKey) {
+    if (followHost && viewingHostSong && data.activeSection && data.activeSection !== currentSectionKey) {
         currentSectionKey = data.activeSection;
         sectionChanged = true;
     }
@@ -1342,7 +1368,7 @@ function highlightSection(sectionKey, scroll = false) {
             box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
         }
     };
-    mark('lyricsContainer', scroll && (isHost || hostForceFollow));
+    mark('lyricsContainer', scroll && (isHost || hostForceFollow || liveStageEnabled));
     const overlay = $('smartStageOverlay');
     mark('stageLyricsContainer', scroll && overlay && !overlay.classList.contains('hidden'));
 }
