@@ -367,6 +367,12 @@ Deployment
 
 WorSync is hosted using Vercel and connected to its GitHub repository.
 
+Release versions
+
+WorSync starts at `v1.0.0`. For each routine release, increase the last number by one. After 9, reset the last number to 0 and increase the middle number by one. For example, `v1.0.8` → `v1.0.9` → `v1.1.0`.
+
+For each release, update the footer version and What's new text in `index.html`, and bump the service worker cache version in `sw.js`. The footer version determines when the popup appears again.
+
 Deployment Workflow
 
 Developer
