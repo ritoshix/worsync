@@ -90,7 +90,7 @@
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.0.2</span>
+                What's new <span id="appVersion">v1.0.3</span>
             </button>
         </footer>
     </div>
@@ -99,9 +99,8 @@
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Reopen your active room without resetting the song, key, or setlist.</li>
-            <li>Room setlists stay separate from the setlist saved on your device.</li>
-            <li>When a setlist edit changes the active song, both updates reach the room together.</li>
+            <li>Hosts can open a vertical section picker on the right.</li>
+            <li>The picker highlights the active section and shows it on the collapsed button.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -316,10 +315,13 @@
         </section>
 
         <!-- Host section controller -->
-        <div id="floatingHostController" class="host-bar hidden">
-            <div class="host-bar-label"><span class="dot pulse"></span><span>Host</span></div>
-            <div id="hostSectionButtons" class="host-sections no-scrollbar"></div>
-        </div>
+        <details id="floatingHostController" class="host-bar hidden">
+            <summary class="host-bar-toggle">
+                <span>Sections</span>
+                <span id="hostSectionLabel" class="host-section-label"></span>
+            </summary>
+            <div id="hostSectionButtons" class="host-sections" role="group" aria-label="Song sections"></div>
+        </details>
     </main>
 
     <!-- ===================== BOTTOM BAR (phones) ===================== -->
@@ -466,6 +468,6 @@
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.0.2"></script>
+    <script type="module" src="app.js?v=1.0.3"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // WorSync service worker
 // Bump this number on every deploy so old caches are cleaned up.
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v12';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 

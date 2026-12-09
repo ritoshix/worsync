@@ -1185,7 +1185,7 @@ function setupUI() {
 
     $('followModeSyncBtn').classList.toggle('hidden', !isHost);
     $('liveStageControls').classList.toggle('hidden', !isHost);
-    $('floatingHostController').classList.toggle('hidden', !isHost);
+    $('floatingHostController').classList.toggle('hidden', !isHost || !$('hostSectionButtons').children.length);
     $('participantStatusBadge').style.display = isHost ? 'none' : 'flex';
 
     const bpmInput = $('currentBpmInput');
@@ -1420,6 +1420,11 @@ function updateSharedSyncUI() {
    RENDERING
    ===================================================================== */
 function highlightSection(sectionKey, scroll = false) {
+    $('hostSectionLabel').textContent = sectionKey;
+    $('hostSectionButtons').querySelectorAll('button').forEach((button) => {
+        if (button.dataset.key === sectionKey) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+    });
     const mark = (containerId, doScroll) => {
         let active = null;
         document.querySelectorAll(`#${containerId} .section-card`).forEach((el) => {
@@ -1484,6 +1489,8 @@ function renderEmptyState() {
     const mine = $('myKeyDisplay');
     if (mine) mine.innerText = "-";
     $('hostSectionButtons').innerHTML = '';
+    $('hostSectionLabel').textContent = '';
+    $('floatingHostController').classList.add('hidden');
     $('lyricsContainer').innerHTML = `<p class="empty-note">No song selected yet.</p>`;
     lastRenderSig = '';
     lastRenderedSongId = null;
@@ -1540,12 +1547,18 @@ function renderSongContent(force = false) {
         div.innerHTML = `<h3 class="section-title">${esc(sec.key)}</h3><pre class="chord-lyrics-pre">${body}</pre>`;
         container.appendChild(div);
 
-        const hBtn = document.createElement('button');
-        hBtn.className = "section-chip";
-        hBtn.innerText = sec.key;
-        hBtn.onclick = () => updateHostState(sec.key);
-        hostButtonsContainer.appendChild(hBtn);
+        if (isHost) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'section-chip';
+            button.dataset.key = sec.key;
+            button.textContent = sec.key;
+            button.onclick = () => updateHostState(sec.key);
+            hostButtonsContainer.appendChild(button);
+        }
     });
+
+    $('floatingHostController').classList.toggle('hidden', !isHost || !sections.length);
 
     // A key change must not throw the reader back to the top
     if (sameSong) container.scrollTop = prevScroll;
