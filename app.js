@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBOZIHmxS_CXwTAzt6dqnDf975BPyiD_uw",
@@ -71,20 +71,28 @@ onAuthStateChanged(auth, (user) => {
 });
 window.addEventListener('offline', () => renderRecentSongs());
 window.addEventListener('online', () => {
-    renderRecentSongs(); ensureAuth().then(attachLibraryListener).then(uploadPendingSongs); });
+    renderRecentSongs();
+    ensureAuth().then((user) => {
+        if (!user) return;
+        attachLibraryListener();
+        if (!currentRoomId) restoreRoomSession(user);
+        uploadPendingSongs();
+    });
+});
 
 /* =====================================================================
    STATE
    ===================================================================== */
 let currentRoomId = "";
+let openingRoom = false;
 let isHost = false;
 let hostForceFollow = true;
 let liveStageEnabled = false;
 let stagePreviewOpen = false;
 let isDrummerMode = false;
 let cloudSongsLibrary = [];
-let personalSetlist = [];            // host / solo setlist (saved on this device)
-let roomSetlist = [];                // setlist received from the host (participants only, never saved)
+let personalSetlist = [];            // solo setlist (saved on this device)
+let roomSetlist = [];                // shared setlist for the current room
 let currentSong = null;
 let currentTransposeOffset = 0;      // shared room key offset for the song on screen (host-controlled)
 const savedPersonalTranspose = Number.parseInt(localStorage.getItem('worsync_personal_transpose') || '0', 10);
@@ -295,7 +303,19 @@ function registerServiceWorker() {
 
 const canEditSetlist = () => !currentRoomId || isHost;
 // Participants see the host's list; host and solo users see their own
-const getSetlist = () => (currentRoomId && !isHost ? roomSetlist : personalSetlist);
+const getSetlist = () => currentRoomId ? roomSetlist : personalSetlist;
+const roomSetlistReady = () => !Array.isArray(lastRoomData?.setlist) ||
+    lastRoomData.setlist.every((id, index) => roomSetlist[index]?.id === id);
+
+function setEditableSetlist(list) {
+    if (currentRoomId) {
+        applyRoomSetlist(list);
+        renderSetlistUI();
+    } else {
+        personalSetlist = list;
+        savePersonalSetlist();
+    }
+}
 const findSong = (id) => getSetlist().find((s) => s.id === id) || personalSetlist.find((s) => s.id === id) || cloudSongsLibrary.find((s) => s.id === id);
 
 function loadPersonalSetlist() {
@@ -536,7 +556,7 @@ function renderRecentSongs() {
             const add = document.createElement('button');
             add.type = 'button';
             add.className = 'btn btn-ghost btn-sm';
-            add.disabled = personalSetlist.some((entry) => entry.id === song.id);
+            add.disabled = getSetlist().some((entry) => entry.id === song.id);
             add.textContent = add.disabled ? 'In setlist' : 'Add to setlist';
             add.addEventListener('click', () => addSongToPersonalSetlist(song));
             card.appendChild(add);
@@ -590,7 +610,7 @@ function renderCloudBrowserList(list) {
     }
 
     list.forEach((song) => {
-        const isInSetlist = personalSetlist.some((s) => s.id === song.id);
+        const isInSetlist = getSetlist().some((s) => s.id === song.id);
         const item = document.createElement('div');
         item.className = "cloud-item";
         item.innerHTML = `<div class="info"><div class="t">${esc(song.title)}</div><div class="m">${esc(song.artist)} · <span class="text-accent">${esc(song.key || 'C')}</span> · ${esc(song.bpm || 120)} bpm</div></div>`;
@@ -615,37 +635,32 @@ function renderCloudBrowserList(list) {
    ===================================================================== */
 async function addSongToPersonalSetlist(song) {
     if (!canEditSetlist()) return;
-    if (personalSetlist.some((s) => s.id === song.id)) return;
-    personalSetlist.push(song);
-    savePersonalSetlist();
+    if (currentRoomId && !roomSetlistReady()) return toast("The room setlist is still loading.", 'info');
+    if (getSetlist().some((s) => s.id === song.id)) return;
+    const list = [...getSetlist(), song];
+    setEditableSetlist(list);
     renderCloudBrowserList(cloudSongsLibrary);
-    await selectSong(song.id);
-    await pushSetlistToRoom();
+    await selectSetlistSong(song.id, list);
 }
 
 window.removeSongFromSetlist = async (event, songId) => {
     event.stopPropagation();
     if (!canEditSetlist()) return toast("Only the Host can delete songs from the setlist!", 'error');
+    if (currentRoomId && !roomSetlistReady()) return toast("The room setlist is still loading.", 'info');
     if (!confirm("Are you sure you want to remove this song from your setlist?")) return;
 
-    personalSetlist = personalSetlist.filter((s) => s.id !== songId);
-    savePersonalSetlist();
+    const list = getSetlist().filter((song) => song.id !== songId);
+    setEditableSetlist(list);
+    if (currentSong?.id !== songId) return updateRoomSetlist(list);
+    if (list.length) return selectSetlistSong(list[0].id, list);
 
-    if (currentSong && currentSong.id === songId) {
-        if (personalSetlist.length > 0) {
-            await selectSong(personalSetlist[0].id);
-        } else if (!currentRoomId) {
-            currentSong = null;
-            location.reload();
-            return;
-        } else {
-            currentSong = null;
-            currentSectionKey = '';
-            renderEmptyState();
-            await updateRoom({ currentSongId: '', activeSection: '', transposeOffset: 0 });
-        }
-    }
-    await pushSetlistToRoom();
+    currentSong = null;
+    currentSectionKey = '';
+    currentTransposeOffset = 0;
+    clearInterval(metronomeTimer);
+    renderEmptyState();
+    updateDrummerDashboard();
+    await updateRoomSetlist(list, { currentSongId: '', activeSection: '', transposeOffset: 0 });
 };
 
 /* =====================================================================
@@ -663,18 +678,22 @@ async function updateRoom(fields) {
 
 // Sends the setlist ids plus the full song data, so participants never depend on their own cloud cache.
 // If the Firestore rules reject the extra field, it quietly falls back to ids only.
-async function pushSetlistToRoom() {
+async function updateRoomSetlist(list, fields = {}) {
     if (!currentRoomId || !isHost) return;
     const ref = doc(db, "jamRooms", currentRoomId);
-    const base = { setlist: personalSetlist.map((s) => s.id), updatedAt: Date.now() };
+    const base = { ...fields, setlist: list.map((song) => song.id), updatedAt: Date.now() };
     try {
-        await updateDoc(ref, embedSongsInRoom ? { ...base, setlistSongs: personalSetlist } : base);
+        await updateDoc(ref, embedSongsInRoom ? { ...base, setlistSongs: list } : base);
     } catch (err) {
         if (embedSongsInRoom) {
-            embedSongsInRoom = false;
-            try { await updateDoc(ref, base); return; } catch (err2) { console.error(err2); }
+            try {
+                await updateDoc(ref, base);
+                embedSongsInRoom = false;
+                return;
+            } catch (fallbackError) { console.error(fallbackError); }
         }
         console.error(err);
+        if (currentRoomId === ref.id && lastRoomData) handleRoomData(lastRoomData);
         toast("Couldn't sync the setlist to the room.", 'error');
     }
 }
@@ -915,26 +934,17 @@ function startVisualMetronome(bpm) {
 const ROOM_CODE_RE = /^[A-Z0-9_-]{3,20}$/;
 
 window.createRoomAsHost = async () => {
-    let roomExisted = false;
     const code = $('hostCodeInput').value.trim().toUpperCase();
     if (!code) return toast("Please enter a Room Code first!", 'error');
     if (!ROOM_CODE_RE.test(code)) return toast("Room code: 3–20 letters, numbers, - or _ only.", 'error');
+    if (currentRoomId || openingRoom) return;
 
+    openingRoom = true;
     try {
         const user = await ensureAuth();
         if (!user) return toast("Couldn't sign in. Check your connection and try again.", 'error');
 
         const roomRef = doc(db, "jamRooms", code);
-        const existingRoom = await getDoc(roomRef);
-        roomExisted = existingRoom.exists();
-        // The same host can always take their own room back (for example after the browser was closed).
-        const ownedByMe = roomExisted && existingRoom.data().hostUid === user.uid;
-        if (roomExisted && existingRoom.data().status !== "ended" && !ownedByMe) {
-            return toast("That room code is already in use. Please choose another code.", 'error');
-        }
-
-        currentRoomId = code;
-        isHost = true;
         const baseDoc = {
             hostUid: user.uid,
             status: "active",
@@ -949,25 +959,31 @@ window.createRoomAsHost = async () => {
             setlist: personalSetlist.map((s) => s.id),
             updatedAt: Date.now()
         };
-        try {
-            await setDoc(roomRef, embedSongsInRoom ? { ...baseDoc, setlistSongs: personalSetlist } : baseDoc);
-        } catch (firstErr) {
-            if (!embedSongsInRoom) throw firstErr;
-            embedSongsInRoom = false;      // rules may not allow the extra field
-            await setDoc(roomRef, baseDoc);
-        }
+        const openRoom = (embed) => runTransaction(db, async (transaction) => {
+            const existing = await transaction.get(roomRef);
+            if (existing.exists() && existing.data().status !== 'ended') {
+                const data = existing.data();
+                return data.hostUid === user.uid ? data : null;
+            }
+            const data = embed ? { ...baseDoc, setlistSongs: personalSetlist } : baseDoc;
+            transaction.set(roomRef, data);
+            return data;
+        });
 
-        saveActiveRoomSession();
-        setupUI();
-        startListening();
-        initParticipantPresence();
+        let data;
+        try {
+            data = await openRoom(embedSongsInRoom);
+        } catch (err) {
+            if (!embedSongsInRoom || !['permission-denied', 'invalid-argument'].includes(err.code)) throw err;
+            data = await openRoom(false);
+        }
+        if (!data) return toast("That room code is already in use. Please choose another code.", 'error');
+        enterRoom(code, user, data);
     } catch (err) {
         console.error("Unable to create room:", err);
-        currentRoomId = "";
-        isHost = false;
-        toast(roomExisted
-            ? "That room code is already taken. Please choose another code."
-            : "Unable to create the room. Please check your connection and try again.", 'error');
+        toast("Unable to open the room. Please check your connection and try again.", 'error');
+    } finally {
+        openingRoom = false;
     }
 };
 
@@ -975,7 +991,9 @@ window.joinRoomAsParticipant = async () => {
     const code = $('participantCodeInput').value.trim().toUpperCase();
     if (!code) return toast("Please enter the Room Code!", 'error');
     if (!ROOM_CODE_RE.test(code)) return toast("That doesn't look like a valid Room Code.", 'error');
+    if (currentRoomId || openingRoom) return;
 
+    openingRoom = true;
     try {
         const user = await ensureAuth();
         if (!user) return toast("Couldn't sign in. Check your connection and try again.", 'error');
@@ -983,18 +1001,24 @@ window.joinRoomAsParticipant = async () => {
         const snap = await getDoc(doc(db, "jamRooms", code));
         if (!snap.exists() || snap.data().status === "ended") return toast("Room Code not found or session has already ended.", 'error');
 
-        currentRoomId = code;
-        isHost = false;
-        saveActiveRoomSession();
-        setupUI();
-        startListening();
-        initParticipantPresence();
+        enterRoom(code, user, snap.data());
     } catch (err) {
-        currentRoomId = "";
-        isHost = false;
         toast("Unable to connect to the room.", 'error');
+    } finally {
+        openingRoom = false;
     }
 };
+
+function enterRoom(code, user, data) {
+    currentRoomId = code;
+    isHost = data.hostUid === user.uid;
+    if (isHost && data.currentSongId) currentSong = null;
+    saveActiveRoomSession();
+    setupUI();
+    handleRoomData(data);
+    startListening();
+    initParticipantPresence();
+}
 
 function saveActiveRoomSession() {
     if (!currentRoomId) return;
@@ -1016,23 +1040,19 @@ async function restoreRoomSession(user) {
     let saved;
     try { saved = JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY) || "null"); }
     catch (err) { clearActiveRoomSession(); return; }
-    if (!saved || !ROOM_CODE_RE.test(String(saved.roomId || ""))) return;
+    if (currentRoomId || openingRoom || !saved || !ROOM_CODE_RE.test(String(saved.roomId || ""))) return;
 
     try {
         const roomRef = doc(db, "jamRooms", saved.roomId);
         const snap = await getDoc(roomRef);
         if (!snap.exists() || snap.data().status === "ended") {
-            clearActiveRoomSession();
+            if (!snap.metadata.fromCache) clearActiveRoomSession();
             return;
         }
 
         const data = snap.data();
-        currentRoomId = saved.roomId;
-        // The Firestore hostUid is authoritative; never trust a stored role flag.
-        isHost = data.hostUid === user.uid;
-        setupUI();
-        startListening();
-        initParticipantPresence();
+        if (currentRoomId || openingRoom) return;
+        enterRoom(saved.roomId, user, data);
         toast(isHost ? "Host session restored." : "Room session restored.", "success");
     } catch (err) {
         console.error("Could not restore the room session:", err);
@@ -1236,34 +1256,32 @@ function handleRoomData(data) {
         updateSharedSyncUI();
     }
 
-    // Participants mirror the host's setlist in memory only; their own saved list is never touched
+    // Both roles read the shared setlist. The saved solo list stays device-local.
     let setlistChanged = false;
-    if (!isHost) {
-        if (hasCurrentEmbeddedSetlist(data)) {
-            setlistChanged = applyRoomSetlist(data.setlistSongs);
-        } else if (Array.isArray(data.setlist)) {
-            const local = data.setlist.map((id) => cloudSongsLibrary.find((s) => s.id === id));
-            if (local.every(Boolean)) {
-                setlistChanged = applyRoomSetlist(local);
-            } else {
-                setlistChanged = applyRoomSetlist(local.filter(Boolean));
-                const idsSig = data.setlist.join(',');
-                if (idsSig !== resolvedIdsSig) {
-                    resolvedIdsSig = idsSig;
-                    const roomId = currentRoomId;
-                    resolveSongsByIds(data.setlist).then((list) => {
-                        if (currentRoomId !== roomId || lastRoomData?.setlist?.join(',') !== idsSig ||
-                            hasCurrentEmbeddedSetlist(lastRoomData)) return;
-                        list.forEach((song) => {
-                            if (!cloudSongsLibrary.some((cached) => cached.id === song.id)) {
-                                cloudSongsLibrary.push(song);
-                            }
-                        });
-                        if (list.length !== data.setlist.length) resolvedIdsSig = '';
-                        if (applyRoomSetlist(list)) renderSetlistUI();
-                        if (list.length === data.setlist.length) handleRoomData(lastRoomData);
+    if (hasCurrentEmbeddedSetlist(data)) {
+        setlistChanged = applyRoomSetlist(data.setlistSongs);
+    } else if (Array.isArray(data.setlist)) {
+        const local = data.setlist.map(findSong);
+        if (local.every(Boolean)) {
+            setlistChanged = applyRoomSetlist(local);
+        } else {
+            setlistChanged = applyRoomSetlist(local.filter(Boolean));
+            const idsSig = data.setlist.join(',');
+            if (idsSig !== resolvedIdsSig) {
+                resolvedIdsSig = idsSig;
+                const roomId = currentRoomId;
+                resolveSongsByIds(data.setlist).then((list) => {
+                    if (currentRoomId !== roomId || lastRoomData?.setlist?.join(',') !== idsSig ||
+                        hasCurrentEmbeddedSetlist(lastRoomData)) return;
+                    list.forEach((song) => {
+                        if (!cloudSongsLibrary.some((cached) => cached.id === song.id)) {
+                            cloudSongsLibrary.push(song);
+                        }
                     });
-                }
+                    if (list.length !== data.setlist.length) resolvedIdsSig = '';
+                    if (applyRoomSetlist(list)) renderSetlistUI();
+                    if (list.length === data.setlist.length) handleRoomData(lastRoomData);
+                });
             }
         }
     }
@@ -1286,7 +1304,7 @@ function handleRoomData(data) {
         if (found) {
             applySong(found, 0, data.songBpm);
             songSwitched = true;
-        } else if (!isHost && pendingSongFetchId !== roomSongId) {
+        } else if (pendingSongFetchId !== roomSongId) {
             pendingSongFetchId = roomSongId;
             const roomId = currentRoomId;
             getDoc(doc(db, "songsLibrary", roomSongId)).then((d) => {
@@ -1341,7 +1359,7 @@ function applySong(song, offset = 0, bpm) {
     stopAutoScroll();
 }
 
-window.selectSong = async (songId) => {
+async function selectSetlistSong(songId, list) {
     if (currentRoomId && !isHost && hostForceFollow) {
         return toast("The Host is leading. Follow Mode is on.", 'info');
     }
@@ -1353,13 +1371,17 @@ window.selectSong = async (songId) => {
     renderSongContent();
     renderStageDisplay();
 
-    await updateRoom({
+    const fields = {
         currentSongId: songId,
         activeSection: currentSectionKey,
         transposeOffset: 0,
         songBpm: currentSongBpm
-    });
-};
+    };
+    if (list) await updateRoomSetlist(list, fields);
+    else await updateRoom(fields);
+}
+
+window.selectSong = (songId) => selectSetlistSong(songId);
 
 window.updateHostState = async (sectionKey) => {
     if (!isHost) return;
@@ -1541,6 +1563,8 @@ window.closeAddSongModal = () => $('addSongModal').classList.add('hidden');
 window.saveNewSongToCloud = async () => {
     if (!canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
 
+    if (currentRoomId && !roomSetlistReady()) return toast("The room setlist is still loading.", 'info');
+
     const artist = $('newSongArtist').value.trim();
     const title = $('newSongTitle').value.trim();
     const key = normalizeKey($('newSongKey').value);
@@ -1560,19 +1584,17 @@ window.saveNewSongToCloud = async () => {
     localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
     renderRecentSongs();
     if (!$('cloudBrowserModal').classList.contains('hidden')) filterCloudSongs();
-    personalSetlist.push(newSongData);
-    savePersonalSetlist();
+    const list = [...getSetlist(), newSongData];
+    setEditableSetlist(list);
 
     // Close and reset first: Firestore writes wait for the server and can stall when offline
     closeAddSongModal();
     ['newSongArtist', 'newSongTitle', 'newSongKey', 'newSongText'].forEach((f) => { $(f).value = ''; });
     $('newSongBpm').value = '120';
 
-    await selectSong(songId);
-    await pushSetlistToRoom();
-
     toast("Added to your setlist. Uploading to the cloud…", 'info');
     uploadPendingSongs();
+    await selectSetlistSong(songId, list);
 };
 
 /* =====================================================================
