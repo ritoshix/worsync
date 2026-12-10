@@ -51,20 +51,22 @@ function toast(message, type = 'info') {
    AUTH (never blocks the app from loading, so it still starts offline)
    ===================================================================== */
 let participantId = 'guest_' + Math.random().toString(36).substring(2, 9);
-let authPromise = null;
+let guestSignIn = null;
+const authReady = auth.authStateReady();
 
-function ensureAuth() {
-    if (auth.currentUser) return Promise.resolve(auth.currentUser);
-    if (!authPromise) {
-        authPromise = Promise.race([
-            signInAnonymously(auth).then((cred) => cred.user),
-            sleep(8000).then(() => null)
-        ]).catch((err) => {
-            console.warn('Anonymous sign-in failed:', err);
-            return null;
-        }).finally(() => { authPromise = null; });
+async function ensureAuth() {
+    await authReady;
+    if (auth.currentUser || !navigator.onLine) return auth.currentUser;
+    if (!guestSignIn) {
+        guestSignIn = signInAnonymously(auth)
+            .then((credential) => credential.user)
+            .catch((error) => {
+                console.warn('Anonymous sign-in failed:', error);
+                return null;
+            })
+            .finally(() => { guestSignIn = null; });
     }
-    return authPromise;
+    return Promise.race([guestSignIn, sleep(8000).then(() => null)]);
 }
 
 onAuthStateChanged(auth, (user) => {
@@ -90,6 +92,7 @@ function initAccountDialog() {
     const accountSignedIn = $('accountSignedIn');
     let busy = false;
     let openedFromPublicPage = false;
+    let roleCheck = 0;
 
     const paint = () => {
         const user = auth.currentUser;
@@ -102,18 +105,26 @@ function initAccountDialog() {
         $('accountVerificationActions').classList.toggle('hidden', !signedIn || !user.email || user.emailVerified);
         $('accountSignIn').classList.toggle('hidden', signedIn);
         const adminButton = $('accountAdmin');
+        const roleStatus = $('accountRoleStatus');
+        const check = ++roleCheck;
         adminButton.classList.add('hidden');
+        roleStatus.textContent = signedIn ? 'Checking WorSync role…' : '';
         if (signedIn) {
-            user.getIdTokenResult().then(({ claims }) => {
-                if (auth.currentUser?.uid === user.uid) adminButton.classList.toggle('hidden', claims.admin !== true);
-            }).catch(() => {});
+            user.getIdTokenResult(true).then(({ claims }) => {
+                if (check !== roleCheck || auth.currentUser?.uid !== user.uid) return;
+                const isAdmin = claims.admin === true;
+                adminButton.classList.toggle('hidden', !isAdmin);
+                roleStatus.textContent = isAdmin ? 'WorSync admin' : 'Firebase has not assigned admin access to this account.';
+            }).catch(() => {
+                if (check === roleCheck) roleStatus.textContent = 'Could not check your role. Reopen Account when online.';
+            });
         }
         updateAccountButton(user);
     };
 
     async function run(action) {
         if (busy) return;
-        if (authPromise) {
+        if (guestSignIn) {
             status.textContent = 'WorSync is connecting. Try again in a moment.';
             return;
         }
@@ -166,7 +177,10 @@ function initAccountDialog() {
 
     $('accountButton').addEventListener('click', openAccountDialog);
     $('publicSignIn').addEventListener('click', openAccountDialog);
-    $('publicSignIn').disabled = false;
+    authReady.then(() => {
+        $('publicSignIn').disabled = false;
+        $('accountButton').disabled = false;
+    });
     dialog.addEventListener('close', () => form.reset());
     async function googleSignIn(user, linkGuest) {
         status.textContent = 'Waiting for Google sign-in…';
