@@ -4,42 +4,62 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
 
+    function admin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+
     // Cloud song library
     match /songsLibrary/{songId} {
       allow read: if signedIn();
-      allow create, update: if signedIn()
-        && request.resource.data.id == songId
+      function validSong() {
+        return request.resource.data.id == songId
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
         && request.resource.data.artist is string && request.resource.data.artist.size() > 0 && request.resource.data.artist.size() <= 200
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 30000
         && request.resource.data.key is string && request.resource.data.key.size() <= 4
         && request.resource.data.bpm is number && request.resource.data.bpm >= 30 && request.resource.data.bpm <= 300;
-      allow delete: if signedIn();
+      }
+
+      allow create: if signedIn() && validSong();
+      allow update: if (admin() && validSong())
+        || (signedIn() && request.resource.data == resource.data);
+      allow delete: if admin();
     }
 
     // Jam rooms. These rules read the document being written (resource.data) instead of
     // using get(), so every host write costs one fewer document read on the free plan.
     match /jamRooms/{roomId} {
       allow get: if signedIn();
-      allow list: if false;                        // nobody can list every room code
+      allow list: if admin();
 
       allow create: if signedIn()
-        && request.resource.data.hostUid == request.auth.uid;
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.get('status', '') != 'deleting';
 
       // The host updates the room. A room that has ended can be claimed again by any signed-in user.
-      allow update: if signedIn()
-        && request.resource.data.hostUid == request.auth.uid
-        && (resource.data.hostUid == request.auth.uid || resource.data.status == 'ended');
+      allow update: if (admin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'liveStageEnabled', 'updatedAt'])
+          && ((request.resource.data.status == 'ended' && resource.data.get('status', '') != 'deleting')
+            || (resource.data.get('status', '') in ['ended', 'deleting'] && request.resource.data.status == 'deleting')))
+        || (signedIn()
+          && resource.data.get('status', '') != 'deleting'
+          && request.resource.data.get('status', '') != 'deleting'
+          && request.resource.data.hostUid == request.auth.uid
+          && (resource.data.hostUid == request.auth.uid || resource.data.get('status', '') == 'ended'));
 
-      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+      allow delete: if (admin() && resource.data.status == 'deleting')
+        || (signedIn() && resource.data.get('status', '') != 'deleting' && resource.data.hostUid == request.auth.uid);
 
       match /participants/{participantUid} {
         allow read: if signedIn();
-        allow create, update: if signedIn() && request.auth.uid == participantUid;
+        function roomPath() {
+          return /databases/$(database)/documents/jamRooms/$(roomId);
+        }
+        allow create: if signedIn() && request.auth.uid == participantUid
+          && exists(roomPath()) && !(get(roomPath()).data.get('status', '') in ['ended', 'deleting']);
+        allow update: if signedIn() && request.auth.uid == participantUid;
         // A person removes their own presence. The host's cleanup of old entries needs the room lookup.
-        allow delete: if signedIn()
+        allow delete: if admin() || (signedIn()
           && (request.auth.uid == participantUid
-              || get(/databases/$(database)/documents/jamRooms/$(roomId)).data.hostUid == request.auth.uid);
+              || get(roomPath()).data.hostUid == request.auth.uid));
       }
     }
   }

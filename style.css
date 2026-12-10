@@ -689,3 +689,14 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
     .public-nav { gap: 8px; }
     .public-brand { gap: 6px; font-size: 18px; }
 }
+
+.admin-dashboard { width: min(680px, calc(100% - 24px)); }
+.admin-dashboard[open] { display: grid; gap: 12px; }
+.admin-dashboard [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-results { display: grid; gap: 8px; max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; }
+.admin-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; overflow-wrap: anywhere; }
+.admin-item p { margin-block: 3px 8px; color: var(--muted); font-size: 12px; }
+.admin-dashboard .admin-editor { display: grid; justify-content: stretch; gap: 8px; }
+.admin-editor label { display: grid; min-width: 0; gap: 4px; }
+.admin-editor-values { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

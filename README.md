@@ -378,6 +378,14 @@ WorSync starts at `v1.0.0`. For each routine release, increase the last number b
 
 For each release, update the footer version and What's new text in `index.html`, and bump the service worker cache version in `sw.js`. The footer version determines when the popup appears again.
 
+Admin dashboard setup
+
+The dashboard is available from **Account → Admin dashboard** to users with the Firebase Auth custom claim `admin: true`. Sign out and back in after granting the claim. Deploy the checked-in `firestore.rules` to the `worsync` project to enable admin room listing, room cleanup, and shared library editing and deletion. Existing hosts can still operate their own rooms. Creating new songs remains available to signed-in users.
+
+To enable the **Users** tab, set the server-only Vercel production variable `FIREBASE_ADMIN_SERVICE_ACCOUNT` to the JSON credentials for a service account on `worsync` with **Firebase Authentication Viewer** access. Redeploy after setting the variable. The server verifies the caller's Firebase token and admin claim before listing users. The Rooms and Songs tabs use Firebase directly.
+
+End a room before deleting it. Cleanup temporarily locks the room code and removes participant documents before removing the room. If cleanup is interrupted, use **Retry cleanup**. Editing or deleting a library song affects its cloud record. Existing setlists can retain previously saved copies.
+
 Deployment Workflow
 
 Developer

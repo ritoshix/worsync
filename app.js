@@ -101,6 +101,13 @@ function initAccountDialog() {
             : '';
         $('accountVerificationActions').classList.toggle('hidden', !signedIn || !user.email || user.emailVerified);
         $('accountSignIn').classList.toggle('hidden', signedIn);
+        const adminButton = $('accountAdmin');
+        adminButton.classList.add('hidden');
+        if (signedIn) {
+            user.getIdTokenResult().then(({ claims }) => {
+                if (auth.currentUser?.uid === user.uid) adminButton.classList.toggle('hidden', claims.admin !== true);
+            }).catch(() => {});
+        }
         updateAccountButton(user);
     };
 
@@ -201,6 +208,17 @@ function initAccountDialog() {
             status.textContent = 'If an account exists for that email, you’ll receive a password reset link.';
         });
     });
+    $('accountAdmin').addEventListener('click', () => run(async (user) => {
+        const token = await user?.getIdTokenResult();
+        if (token?.claims.admin !== true) {
+            status.textContent = 'WorSync admin access is required.';
+            return;
+        }
+        const { openAdminDashboard } = await import('./admin.js?v=1.1.3');
+        if (auth.currentUser?.uid !== user.uid) return;
+        dialog.close();
+        openAdminDashboard(auth, db, readSongKey);
+    }));
     $('accountVerify').addEventListener('click', () => run(async (user) => {
         if (!user || !user.email) return;
         await sendEmailVerification(user);
@@ -1203,7 +1221,7 @@ window.createRoomAsHost = async () => {
             const existing = await transaction.get(roomRef);
             if (existing.exists() && existing.data().status !== 'ended') {
                 const activeRoom = existing.data();
-                return activeRoom.hostUid === user.uid ? activeRoom : null;
+                return activeRoom.status !== 'deleting' && activeRoom.hostUid === user.uid ? activeRoom : null;
             }
 
             const newRoom = {
@@ -1245,7 +1263,7 @@ window.joinRoomAsParticipant = async () => {
         if (!user) return toast("Couldn't sign in. Check your connection and try again.", 'error');
 
         const snap = await getDoc(doc(db, "jamRooms", code));
-        if (!snap.exists() || snap.data().status === "ended") return toast("Room Code not found or session has already ended.", 'error');
+        if (!snap.exists() || ['ended', 'deleting'].includes(snap.data().status)) return toast("Room Code not found or session has already ended.", 'error');
 
         enterRoom(code, user, snap.data());
     } catch (err) {
@@ -1291,7 +1309,7 @@ async function restoreRoomSession(user) {
     try {
         const roomRef = doc(db, "jamRooms", saved.roomId);
         const snap = await getDoc(roomRef);
-        if (!snap.exists() || snap.data().status === "ended") {
+        if (!snap.exists() || ['ended', 'deleting'].includes(snap.data().status)) {
             if (!snap.metadata.fromCache) clearActiveRoomSession();
             return;
         }
@@ -1452,7 +1470,7 @@ function startListening() {
             return;
         }
         const roomData = docSnap.data();
-        if (roomData.status === "ended") {
+        if (['ended', 'deleting'].includes(roomData.status)) {
             handleRoomEnded();
             return;
         }
