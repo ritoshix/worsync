@@ -63,21 +63,20 @@
             <section id="hostPanel" class="card setup-card hidden">
                 <div>
                     <h2>Lead the session</h2>
-                    <p class="hint">You control the song, key and sections. Everyone follows.</p>
+                    <p class="hint">Use a new code to start a room, or enter your active room code to reopen it.</p>
                 </div>
                 <div class="code-row">
-                    <input type="text" id="hostCodeInput" class="field field-code" placeholder="CODE" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="Create a room code">
+                    <input type="text" id="hostCodeInput" class="field field-code" placeholder="CODE" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="Host room code">
                     <button onclick="generateRoomCode()" class="icon-btn" style="width:50px;height:50px" aria-label="Suggest a random code" title="Suggest a code">🎲</button>
                 </div>
-                <button onclick="createRoomAsHost()" class="btn btn-primary btn-block">Create Room as Host</button>
+                <button onclick="createRoomAsHost()" class="btn btn-primary btn-block">Open room as host</button>
             </section>
 
             <!-- Recently added -->
             <section class="recent">
                 <div class="recent-head">
                     <div>
-                        <h3>Recently added songs</h3>
-                        <p>New in the shared cloud library</p>
+                        <h3>Songs from the library</h3>
                     </div>
                     <button onclick="openCloudBrowser()" class="btn btn-ghost btn-sm shrink-0">Browse all</button>
                 </div>
@@ -90,7 +89,7 @@
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.0.6</span>
+                What's new <span id="appVersion">v1.0.7</span>
             </button>
         </footer>
     </div>
@@ -99,7 +98,7 @@
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>New rooms start with an empty setlist. Reopening an active room keeps its songs.</li>
+            <li>The welcome screen now includes older library songs when there are fewer than six recent songs.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -311,7 +310,7 @@
             <div id="lyricsContainer" class="lyrics">
                 <div class="welcome-card">
                     <h3>Welcome to WorSync</h3>
-                    <p>Start with a song from <b>Recently added songs</b> on the welcome screen, or open <b>Browse</b> to search the full songbook.</p>
+                    <p>Start with a song from <b>Songs from the library</b> on the welcome screen, or open <b>Browse</b> to search the full songbook.</p>
                     <p>Create a room as Host to control the shared key, BPM and song sections. Your band joins using the same room code.</p>
                     <p>Use <b>Mine</b> to transpose chords on your device only, without changing the key shown to everyone else.</p>
                 </div>
@@ -472,6 +471,6 @@
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.0.6"></script>
+    <script type="module" src="app.js?v=1.0.7"></script>
 </body>
 </html>

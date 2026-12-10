@@ -121,6 +121,8 @@ let lastSetlistSig = '';
 let resolvedIdsSig = '';
 let pendingSongFetchId = '';
 let recentStatus = 'loading';
+let welcomeFallback = null;
+let loadingWelcomeFallback = false;
 let liveCloudSongs = null;           // songs straight from the cloud (null = no live cloud data, e.g. offline)
 let pendingSongs = [];               // songs created on this device that the cloud doesn't have yet
 let uploadingPending = false;
@@ -396,6 +398,29 @@ function upsertCloudSongs(list) {
     });
 }
 
+// A createdAt query skips older documents without that field. Read a small
+// sample of the library to fill the remaining welcome slots.
+async function loadWelcomeFallback() {
+    if (loadingWelcomeFallback || welcomeFallback || !navigator.onLine) return;
+    loadingWelcomeFallback = true;
+    try {
+        const snapshot = await getDocs(query(collection(db, "songsLibrary"), limit(RECENT_LIMIT)));
+        welcomeFallback = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
+        if (!snapshot.metadata.fromCache) {
+            upsertCloudSongs(welcomeFallback);
+            persistCloudCache();
+            updateArtistSuggestions();
+        }
+        if (!snapshot.metadata.fromCache || welcomeFallback.length) recentStatus = 'ready';
+    } catch (err) {
+        console.warn('Could not load additional welcome songs:', err);
+        if (!liveCloudSongs?.length) recentStatus = 'error';
+    } finally {
+        loadingWelcomeFallback = false;
+        renderRecentSongs();
+    }
+}
+
 function attachLibraryListener() {
     if (libraryUnsub || !auth.currentUser) return;
     const loadTimeout = setTimeout(() => {
@@ -408,9 +433,10 @@ function attachLibraryListener() {
     libraryUnsub = onSnapshot(recentQuery, { includeMetadataChanges: true }, (snapshot) => {
         const recent = snapshot.docs.map((songDoc) => ({ id: songDoc.id, ...songDoc.data() }));
         if (!snapshot.metadata.fromCache) {
-            clearTimeout(loadTimeout);
-            recentStatus = 'ready';
+            if (recent.length || welcomeFallback) clearTimeout(loadTimeout);
             liveCloudSongs = recent;
+            recentStatus = recent.length || welcomeFallback ? 'ready' : 'loading';
+            if (recent.length < RECENT_LIMIT) loadWelcomeFallback();
         }
         if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) upsertCloudSongs(recent);
         persistCloudCache();
@@ -425,6 +451,7 @@ function attachLibraryListener() {
         recentStatus = 'error';
         liveCloudSongs = null;
         if (libraryUnsub) { libraryUnsub(); libraryUnsub = null; }
+        loadWelcomeFallback();
         renderRecentSongs();
     });
 }
@@ -493,11 +520,12 @@ function songAddedTime(song) {
 
 function getRecentCloudSongs(limitCount = RECENT_LIMIT) {
     // Online: show what is really in the cloud.
-    if (navigator.onLine && liveCloudSongs) {
-        const confirmed = new Set(liveCloudSongs.map((song) => song.id));
-        return [...liveCloudSongs, ...pendingSongs.filter((song) => !confirmed.has(song.id))]
-            .sort((a, b) => songAddedTime(b) - songAddedTime(a))
-            .slice(0, limitCount);
+    if (navigator.onLine && (liveCloudSongs || welcomeFallback)) {
+        const latest = new Map(pendingSongs.map((song) => [song.id, song]));
+        (liveCloudSongs || []).forEach((song) => latest.set(song.id, song));
+        const newestFirst = (a, b) => songAddedTime(b) - songAddedTime(a);
+        const older = (welcomeFallback || []).filter((song) => !latest.has(song.id));
+        return [...[...latest.values()].sort(newestFirst), ...older.sort(newestFirst)].slice(0, limitCount);
     }
     // Offline (or cloud not reachable): fall back to the songs saved on this device.
     const merged = new Map();
@@ -521,7 +549,7 @@ function renderRecentSongs() {
             ? "You're offline and no songs are saved on this device yet."
             : {
                 loading: 'Loading songs from the cloud…',
-                ready: 'No recently added songs. Browse the library for older songs.',
+                ready: 'No songs in the cloud library yet.',
                 error: 'Could not load recent songs. Try browsing the library or check your connection.'
             }[recentStatus];
         container.appendChild(note);
