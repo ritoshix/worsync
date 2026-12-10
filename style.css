@@ -705,3 +705,12 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 .admin-release ul { margin: 8px 0 0; padding-inline-start: 20px; color: var(--muted); }
 .admin-release li + li { margin-top: 4px; }
 .room-connection { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 12px 8px; color: var(--muted); font-size: 12px; }
+
+.song-import-panel { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.song-import-panel summary { font-weight: 700; cursor: pointer; }
+.song-import-panel label { display: block; margin-block: 8px 4px; font-size: 13px; }
+.song-import-panel textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.song-import-panel button { margin-top: 6px; }
+#songImportStatus:not(:empty) { margin-top: 6px; }
+#addSongModal .btn-row { display: flex; flex-wrap: wrap; }
+#addSongModal .btn-row > button { flex: 1 0 auto; }

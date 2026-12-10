@@ -162,7 +162,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.5</span>
+                What's new <span id="appVersion">v1.1.6</span>
             </button>
         </footer>
     </div>
@@ -243,7 +243,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Admins can browse updates by version. Rooms now show when the live connection is interrupted.</li>
+            <li>Paste Ultimate Guitar-style chord sheets into Add a song, then edit and preview the converted chart before saving.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -284,6 +284,13 @@ We lift our hearts in song</pre>
                 <h3>Add a song</h3>
                 <button onclick="closeAddSongModal()" class="icon-btn" aria-label="Close">✕</button>
             </div>
+            <details id="songImportPanel" class="song-import-panel">
+                <summary>Import a chord sheet</summary>
+                <label for="songImportText">Paste a chord sheet you’re authorized to use</label>
+                <textarea id="songImportText" class="field" rows="6" maxlength="40000" placeholder="Paste Ultimate Guitar-style chords and lyrics here"></textarea>
+                <button onclick="convertPastedSong()" class="btn btn-ghost btn-sm" type="button">Convert to WorSync</button>
+                <p id="songImportStatus" class="account-hint" role="status"></p>
+            </details>
             <div class="form-grid">
                 <div>
                     <label for="newSongArtist">Artist*</label>
@@ -311,6 +318,7 @@ We lift our hearts in song</pre>
             </div>
             <div class="btn-row">
                 <button onclick="closeAddSongModal()" class="btn btn-ghost">Cancel</button>
+                <button onclick="previewSongDraft()" class="btn btn-ghost">Preview chart</button>
                 <button onclick="saveNewSongToCloud()" class="btn btn-primary">Save &amp; Upload</button>
             </div>
         </div>
@@ -643,6 +651,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.5"></script>
+    <script type="module" src="app.js?v=1.1.6"></script>
 </body>
 </html>

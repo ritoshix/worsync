@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.1.6', 'Chord-sheet converter', [
+        'Converts pasted Ultimate Guitar-style chord sheets into editable WorSync charts.',
+        'Added a chart preview before saving to the library.'
+    ]],
     ['v1.1.5', 'Release history and room reconnect', [
         'Added an expandable release history to the admin dashboard.',
         'Rooms show connection problems, retry temporary failures, and keep the last chart during a signal loss.'

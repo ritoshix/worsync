@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.1.5');
+        const { openAdminDashboard } = await import('./admin.js?v=1.1.6');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -401,7 +401,7 @@ function transposeChordToken(tok, shift, flats) {
 
 // Transposes a ">" chord line and keeps chords lined up over the lyrics
 function transposeChordLine(line, shift, flats) {
-    return line.replace(/(\S+)(\s*)/g, (full, tok, sp) => {
+    return line.replace(/([^\s|]+)([ \t]*)/g, (full, tok, sp) => {
         const t = transposeChordToken(tok, shift, flats);
         if (t === tok) return full;
         const diff = t.length - tok.length;
@@ -465,6 +465,75 @@ function parseSections(text) {
     });
 }
 /* MUSIC-END */
+
+const IMPORT_CHORD = /^[A-G][#b]?(?:(?:maj|min|dim|aug|sus|add|omit|no|m|M|Δ|°|ø|[+−-]|[#b]?\d+)|\((?:[#b]?\d+)(?:,[#b]?\d+)*\))*(?:\/[A-G][#b]?)?$/;
+const IMPORT_SECTION = /^(intro|verse|pre[- ]?chorus|chorus|refrain|bridge|instrumental|interlude|breakdown|solo|tag|turnaround|outro|ending)(?:[\s-]+[A-Z0-9]+|\s*\(\d+\)|\s+x\d+)?$/i;
+
+function convertPastedChart(input) {
+    const metadata = {};
+    const chart = [];
+    let inHeader = true;
+    let capo = '';
+    const normalizeChord = (value) => value.replaceAll('♯', '#').replaceAll('♭', 'b');
+
+    for (const original of input.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n')) {
+        const line = original.replace(/\[\/?tab\]/gi, '');
+        const trimmed = line.trim();
+
+        if (inHeader) {
+            const field = /^(title|song|artist|by|original key|key|tempo|bpm|capo)\s*[:=]\s*(.*)$/i.exec(trimmed);
+            const webTitle = /^(.+?)\s+chords(?:\s+by\s+(.+))?$/i.exec(trimmed);
+            const webArtist = metadata.title && /^by\s+(.+)$/i.exec(trimmed);
+            if (field) {
+                const [, label, value] = field;
+                switch (label.toLowerCase()) {
+                    case 'title': case 'song': metadata.title = value; break;
+                    case 'artist': case 'by': metadata.artist = value; break;
+                    case 'original key': case 'key': metadata.key = readSongKey(value, true); break;
+                    case 'tempo': case 'bpm': {
+                        const tempo = /^(\d{2,3})\s*(?:bpm)?$/i.exec(value);
+                        if (tempo && Number(tempo[1]) >= 30 && Number(tempo[1]) <= 300) metadata.bpm = Number(tempo[1]);
+                        break;
+                    }
+                    case 'capo': capo = value; break;
+                }
+                continue;
+            }
+            if (webTitle) {
+                metadata.title = webTitle[1];
+                if (webTitle[2]) metadata.artist = webTitle[2];
+                continue;
+            }
+            if (webArtist) {
+                metadata.artist = webArtist[1];
+                continue;
+            }
+            if (trimmed) inHeader = false;
+        }
+
+        const heading = trimmed.replace(/:$/, '').trim();
+        if (IMPORT_SECTION.test(heading)) {
+            chart.push(`[${heading}]`);
+            continue;
+        }
+
+        const untagged = line.replace(/\[ch\]([^\[\]]+)\[\/ch\]/gi, (_, chord) => normalizeChord(chord));
+        const chordTokens = untagged.trim().split(/[\s|]+/).filter(Boolean);
+        if (!trimmed.startsWith('>') && chordTokens.some((token) => IMPORT_CHORD.test(normalizeChord(token))) &&
+            chordTokens.every((token) => IMPORT_CHORD.test(normalizeChord(token)) || /^\(?[x×]\d+\)?$/i.test(token))) {
+            chart.push('> ' + normalizeChord(untagged));
+        } else {
+            chart.push(line.replace(/\[ch\]([^\[\]]+)\[\/ch\]/gi, (tag, chord) => {
+                const value = normalizeChord(chord.trim());
+                return IMPORT_CHORD.test(value) ? `<${value}>` : tag;
+            }));
+        }
+    }
+
+    while (chart.length && !chart[0].trim()) chart.shift();
+    while (chart.length && !chart.at(-1).trim()) chart.pop();
+    return { ...metadata, capo, text: chart.join('\n') };
+}
 
 function getFirstSectionKey(song) {
     if (!song || !song.text) return 'Intro';
@@ -1910,16 +1979,59 @@ function renderSongContent(force = false) {
 window.openAddSongModal = () => $('addSongModal').classList.remove('hidden');
 window.closeAddSongModal = () => $('addSongModal').classList.add('hidden');
 
+function readSongDraft() {
+    return {
+        title: $('newSongTitle').value.trim(),
+        artist: $('newSongArtist').value.trim(),
+        key: readSongKey($('newSongKey').value, true),
+        bpm: clampBpm($('newSongBpm').value),
+        text: $('newSongText').value.trim()
+    };
+}
+
+window.convertPastedSong = () => {
+    const source = $('songImportText').value;
+    const status = $('songImportStatus');
+    if (!source.trim() || /^https?:\/\/\S+$/i.test(source.trim())) {
+        status.textContent = 'Paste the chord sheet text into the converter.';
+        return;
+    }
+    const song = convertPastedChart(source);
+    if (!song.text.trim() || song.text.length > 30000) {
+        status.textContent = 'Paste a chart with lyrics or chords and no more than 30,000 converted characters.';
+        return;
+    }
+    const editor = $('newSongText');
+    if (editor.value.trim() && editor.value !== song.text && !confirm('Replace the current chord and lyrics draft?')) return;
+
+    for (const [id, value] of [['newSongTitle', song.title], ['newSongArtist', song.artist], ['newSongKey', song.key]]) {
+        const field = $(id);
+        if (value && !field.value.trim()) field.value = value;
+    }
+    const bpm = $('newSongBpm');
+    if (song.bpm && (!bpm.value || bpm.value === bpm.defaultValue)) bpm.value = song.bpm;
+    editor.value = song.text;
+    const notes = ['Converted. Review the chart before saving.'];
+    if (!$('newSongKey').value.trim()) notes.push('Enter the chart’s original key.');
+    if (song.capo) notes.push(`The source lists capo ${song.capo}. Check the chord shapes and key.`);
+    status.textContent = notes.join(' ');
+};
+
+window.previewSongDraft = () => {
+    const song = readSongDraft();
+    if (!song.text) {
+        $('newSongText').focus();
+        return toast('Add lyrics or chords to preview the chart.', 'info');
+    }
+    openSongPreview(song);
+};
+
 window.saveNewSongToCloud = async () => {
     if (!canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
 
     if (currentRoomId && !roomSetlistReady()) return toast("The room setlist is still loading.", 'info');
 
-    const artist = $('newSongArtist').value.trim();
-    const title = $('newSongTitle').value.trim();
-    const key = readSongKey($('newSongKey').value, true);
-    const bpm = clampBpm($('newSongBpm').value);
-    const text = $('newSongText').value.trim();
+    const { artist, title, key, bpm, text } = readSongDraft();
 
     if (!artist || !title || !text) return toast("Please fill in Artist, Title, and Text!", 'error');
     if (!key) {
@@ -1945,6 +2057,9 @@ window.saveNewSongToCloud = async () => {
     closeAddSongModal();
     ['newSongArtist', 'newSongTitle', 'newSongKey', 'newSongText'].forEach((f) => { $(f).value = ''; });
     $('newSongBpm').value = '120';
+    $('songImportText').value = '';
+    $('songImportStatus').textContent = '';
+    $('songImportPanel').open = false;
 
     toast("Added to your setlist. Uploading to the cloud…", 'info');
     uploadPendingSongs();
