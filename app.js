@@ -152,13 +152,16 @@ const MINOR_FLAT_PCS = new Set([0, 2, 3, 5, 7, 10]);   // Cm Dm Ebm Fm Gm Bbm
 const mod12 = (n) => ((n % 12) + 12) % 12;
 const noteIndex = (n) => { const i = SHARP.indexOf(n); return i !== -1 ? i : FLAT.indexOf(n); };
 
-// "am" -> "Am", "BB" -> "Bb", "f#m" -> "F#m"; anything unusable -> "C"
+function readSongKey(raw, strict = false) {
+    const key = String(raw ?? '').trim().replaceAll('♯', '#').replaceAll('♭', 'b');
+    const match = (strict ? /^([A-G])([#b]?)(m?)$/i : /^([A-Ga-g])([#bB]?)(m?)/).exec(key);
+    if (!match) return null;
+    const root = match[1].toUpperCase() + match[2].toLowerCase();
+    return noteIndex(root) === -1 ? null : root + match[3].toLowerCase();
+}
+
 function normalizeKey(raw) {
-    const m = /^\s*([A-Ga-g])([#bB]?)(m?)/.exec(raw || '');
-    if (!m) return 'C';
-    const root = m[1].toUpperCase() + m[2].replace('B', 'b');
-    if (noteIndex(root) === -1) return 'C';
-    return root + m[3];
+    return readSongKey(raw) || 'C';
 }
 
 function parseKey(key) {
@@ -175,6 +178,7 @@ function keyUsesFlats(keyName) {
 }
 
 function shiftedKeyName(key, shift) {
+    if (mod12(shift) === 0) return normalizeKey(key);
     const { root, minor } = parseKey(key);
     const pc = mod12(noteIndex(root) + shift);
     const flats = minor ? MINOR_FLAT_PCS.has(pc) : MAJOR_FLAT_PCS.has(pc);
@@ -233,13 +237,10 @@ function renderLyricLine(line, shift, flats) {
 // Repeated headings stay separate: "Chorus", "Chorus (2)", ...
 function parseSections(text) {
     const sections = [];
-    const used = {};
     let cur = { name: 'Intro', lines: [] };
     const push = () => {
         if (!cur.lines.some((l) => l.trim() !== '')) return;
-        used[cur.name] = (used[cur.name] || 0) + 1;
-        const key = used[cur.name] > 1 ? `${cur.name} (${used[cur.name]})` : cur.name;
-        sections.push({ key, name: cur.name, text: cur.lines.join('\n') });
+        sections.push({ name: cur.name, text: cur.lines.join('\n') });
     };
     (text || '').split('\n').forEach((line) => {
         const t = line.trim();
@@ -251,7 +252,20 @@ function parseSections(text) {
         }
     });
     push();
-    return sections;
+
+    const originalNames = new Set(sections.map((section) => section.name));
+    const used = new Set();
+    return sections.map((section) => {
+        let key = section.name;
+        if (used.has(key)) {
+            let count = 2;
+            do {
+                key = `${section.name} (${count++})`;
+            } while (originalNames.has(key) || used.has(key));
+        }
+        used.add(key);
+        return { ...section, key };
+    });
 }
 /* MUSIC-END */
 
@@ -580,15 +594,6 @@ function renderRecentSongs() {
             tags.appendChild(waiting);
         }
         card.append(title, meta, tags);
-        if (canEditSetlist()) {
-            const add = document.createElement('button');
-            add.type = 'button';
-            add.className = 'btn btn-ghost btn-sm';
-            add.disabled = getSetlist().some((entry) => entry.id === song.id);
-            add.textContent = add.disabled ? 'In setlist' : 'Add to setlist';
-            add.addEventListener('click', () => addSongToPersonalSetlist(song));
-            card.appendChild(add);
-        }
         container.appendChild(card);
     });
 }
@@ -1607,11 +1612,15 @@ window.saveNewSongToCloud = async () => {
 
     const artist = $('newSongArtist').value.trim();
     const title = $('newSongTitle').value.trim();
-    const key = normalizeKey($('newSongKey').value);
+    const key = readSongKey($('newSongKey').value, true);
     const bpm = clampBpm($('newSongBpm').value);
     const text = $('newSongText').value.trim();
 
     if (!artist || !title || !text) return toast("Please fill in Artist, Title, and Text!", 'error');
+    if (!key) {
+        $('newSongKey').focus();
+        return toast("Enter a musical key such as E, Bb, or F#m.", 'error');
+    }
     if (text.length > 30000) return toast("That song is too long (max 30,000 characters).", 'error');
 
     const songId = (title.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'song') + "_" + Date.now().toString(36) + Math.floor(Math.random() * 100);
