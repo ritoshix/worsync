@@ -162,7 +162,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.4</span>
+                What's new <span id="appVersion">v1.1.5</span>
             </button>
         </footer>
     </div>
@@ -212,8 +212,9 @@ We lift our hearts in song</pre>
             <button class="btn btn-ghost btn-sm" type="button" data-admin-view="rooms">Rooms</button>
             <button class="btn btn-ghost btn-sm" type="button" data-admin-view="users">Users</button>
             <button class="btn btn-ghost btn-sm" type="button" data-admin-view="songs">Songs</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-admin-view="releases">Release history</button>
         </nav>
-        <div class="admin-toolbar">
+        <div id="adminToolbar" class="admin-toolbar">
             <label id="adminRoomFilter"><input id="adminActiveOnly" type="checkbox"> Active rooms only</label>
             <button id="adminRefresh" class="btn btn-ghost btn-sm" type="button">Refresh</button>
         </div>
@@ -233,7 +234,7 @@ We lift our hearts in song</pre>
                 <button id="adminCancelEdit" class="btn btn-ghost btn-sm" type="button">Cancel</button>
             </div>
         </form>
-        <div class="account-actions">
+        <div id="adminPagination" class="account-actions">
             <button id="adminPrevious" class="btn btn-ghost btn-sm" type="button" disabled>Previous</button>
             <button id="adminNext" class="btn btn-ghost btn-sm" type="button" disabled>Next</button>
         </div>
@@ -242,7 +243,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>WorSync restores your saved login before starting a guest session. The Account panel shows your current admin status.</li>
+            <li>Admins can browse updates by version. Rooms now show when the live connection is interrupted.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -345,6 +346,10 @@ We lift our hearts in song</pre>
                 <span id="statusDot" class="dot pulse"></span>
                 <span id="statusText">Follow Mode: ON</span>
             </div>
+        </div>
+        <div id="roomConnectionNotice" class="room-connection hidden">
+            <span id="roomConnectionStatus" role="status"></span>
+            <button id="retryRoomConnection" onclick="retryRoomConnection()" class="btn btn-ghost btn-sm hidden" type="button">Retry</button>
         </div>
     </header>
 
@@ -638,6 +643,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.4"></script>
+    <script type="module" src="app.js?v=1.1.5"></script>
 </body>
 </html>

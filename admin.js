@@ -6,6 +6,86 @@ import {
 const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
+const RELEASE_HISTORY = [
+    ['v1.1.5', 'Release history and room reconnect', [
+        'Added an expandable release history to the admin dashboard.',
+        'Rooms show connection problems, retry temporary failures, and keep the last chart during a signal loss.'
+    ]],
+    ['v1.1.4', 'Login restoration', [
+        'Waits for Firebase to restore an existing login before starting a guest session.',
+        'The Account panel refreshes the Firebase token and shows the current admin role.'
+    ]],
+    ['v1.1.3', 'Admin dashboard', [
+        'Added room browsing, an active-room filter, session ending, and cleanup of room and participant records.',
+        'Added Firebase user browsing and editing or deleting shared library songs for admins.'
+    ]],
+    ['v1.1.2', 'Email verification', [
+        'Added email verification and a way to check verification from the Account panel.',
+        'Added feedback for stalled or blocked Google sign-in windows.'
+    ]],
+    ['v1.1.1', 'First-visit landing page', [
+        'Added a public introduction for new visitors. Returning browsers and signed-in users open the existing dashboard.'
+    ]],
+    ['v1.1.0', 'Google and email accounts', [
+        'Added Google and email/password sign-in, account creation, and password reset.',
+        'New accounts can link to the guest identity to preserve room ownership.'
+    ]],
+    ['v1.0.9', 'Song previews', [
+        'Tapping a welcome card opens a lyrics and chords preview.',
+        'Added right-to-left scrolling with Pause and reduced-motion support.'
+    ]],
+    ['v1.0.8', 'Song cards and chart fixes', [
+        'Removed setlist buttons from welcome cards. Adding songs remains available in Browse all.',
+        'Validates new song keys, preserves the original spelling at zero transpose, and makes repeated section names distinct.'
+    ]],
+    ['v1.0.7', 'Older library songs', [
+        'The welcome list fills available slots with older songs, including songs without creation dates.',
+        'The host form explains how to reopen an active room using its code.'
+    ]],
+    ['v1.0.6', 'Empty setlists for new rooms', [
+        'Fresh rooms start empty. Reopening an active room restores its shared setlist.'
+    ]],
+    ['v1.0.5', 'Compact music controls', [
+        'Reduced the height of the room key, personal transpose, and capo controls.'
+    ]],
+    ['v1.0.4', 'Collapsible Song tools', [
+        'Grouped host and personal settings under a single toggle so the lyrics have more room.'
+    ]],
+    ['v1.0.3', 'Host section picker', [
+        'Moved the host section picker to a collapsible right-side panel with an active-section highlight.'
+    ]],
+    ['v1.0.2', 'Room recovery', [
+        'Preserves the active song, key, BPM, and shared setlist when the host reopens a room.',
+        'Keeps personal and shared setlists separate and writes related song and setlist changes together.'
+    ]],
+    ['v1.0.1', 'Capo, library, and drummer improvements', [
+        'Separated physical capo from personal transpose and added clearer welcome library states.',
+        'Fixed the Drummer Mode indicator so it dims between beats.'
+    ]],
+    ['v1.0.0', 'First numbered release', [
+        'Added the welcome footer version and the What’s new dialog.',
+        'Included room sync fixes for stale setlists, clearing a chart, and following the host during Live Stage.'
+    ]]
+];
+
+function renderReleaseHistory(list) {
+    for (const [version, heading, notes] of RELEASE_HISTORY) {
+        const entry = document.createElement('details');
+        entry.className = 'admin-item admin-release';
+        entry.setAttribute('name', 'worsync-release-history');
+        const summary = document.createElement('summary');
+        summary.textContent = `${version} · ${heading}`;
+        const changes = document.createElement('ul');
+        for (const note of notes) {
+            const change = document.createElement('li');
+            change.textContent = note;
+            changes.append(change);
+        }
+        entry.append(summary, changes);
+        list.append(entry);
+    }
+}
+
 export function openAdminDashboard(auth, db, readSongKey) {
     const dashboard = $('adminDashboard');
     const list = $('adminResults');
@@ -185,6 +265,11 @@ export function openAdminDashboard(auth, db, readSongKey) {
         editor.classList.add('hidden');
         editing = null;
         next = null;
+        if (view === 'releases') {
+            renderReleaseHistory(list);
+            state('');
+            return;
+        }
         state('Loading…', true);
         const cursor = pages.at(-1);
         try {
@@ -229,6 +314,8 @@ export function openAdminDashboard(auth, db, readSongKey) {
             pages = [null];
             for (const button of tabs) button.setAttribute('aria-pressed', String(button === tab));
             $('adminRoomFilter').classList.toggle('hidden', view !== 'rooms');
+            $('adminToolbar').classList.toggle('hidden', view === 'releases');
+            $('adminPagination').classList.toggle('hidden', view === 'releases');
             load();
         };
     }
@@ -239,6 +326,8 @@ export function openAdminDashboard(auth, db, readSongKey) {
 
     activeFilter.checked = false;
     $('adminRoomFilter').classList.remove('hidden');
+    $('adminToolbar').classList.remove('hidden');
+    $('adminPagination').classList.remove('hidden');
     tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.adminView === view)));
     if (!dashboard.open) dashboard.showModal();
     load();

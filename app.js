@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.1.3');
+        const { openAdminDashboard } = await import('./admin.js?v=1.1.5');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -255,9 +255,16 @@ function initAccountDialog() {
     }));
 }
 
-window.addEventListener('offline', () => renderRecentSongs());
+window.addEventListener('offline', () => {
+    renderRecentSongs();
+    if (currentRoomId) showRoomConnection('Offline. Showing the last synced chart.');
+});
 window.addEventListener('online', () => {
     renderRecentSongs();
+    if (currentRoomId) {
+        showRoomConnection('Reconnecting to the room…');
+        if (!roomUnsub) window.retryRoomConnection();
+    }
     if (document.documentElement.classList.contains('show-public-landing')) return;
     ensureAuth().then((user) => {
         if (!user) return;
@@ -299,6 +306,9 @@ let heartbeatTimer = null;
 let hostHeartbeatTimer = null;
 let presenceUnsub = null;
 let roomUnsub = null;
+let roomRetryTimer = null;
+let roomRetryAttempt = 0;
+let roomListenerGeneration = 0;
 const ROOM_SESSION_KEY = "worsync_active_room";
 let libraryUnsub = null;
 let lastRenderSig = '';
@@ -1347,7 +1357,8 @@ function stopRoomPresence() {
     presenceCountTimer = null;
     document.removeEventListener('visibilitychange', onPresenceVisibility);
     if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
-    if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+    stopRoomListener();
+    showRoomConnection('');
 }
 
 let presencePing = null;
@@ -1418,6 +1429,7 @@ function initParticipantPresence() {
 function handleRoomEnded() {
     clearActiveRoomSession();
     stopRoomPresence();
+    currentRoomId = '';
     toast("The Host has ended the session.", "info");
     setTimeout(() => location.reload(), 1200);
 }
@@ -1476,22 +1488,62 @@ function setupUI() {
 /* =====================================================================
    LIVE SYNC (runs on every device)
    ===================================================================== */
-function startListening() {
+function showRoomConnection(message, retry = false) {
+    const status = $('roomConnectionStatus');
+    if (status.textContent !== message) status.textContent = message;
+    $('roomConnectionNotice').classList.toggle('hidden', !message);
+    $('retryRoomConnection').classList.toggle('hidden', !retry);
+}
+
+function stopRoomListener() {
+    roomListenerGeneration++;
+    clearTimeout(roomRetryTimer);
+    roomRetryTimer = null;
     if (roomUnsub) roomUnsub();
-    roomUnsub = onSnapshot(doc(db, "jamRooms", currentRoomId), (docSnap) => {
-        if (!docSnap.exists()) {
-            handleRoomEnded();
+    roomUnsub = null;
+}
+
+window.retryRoomConnection = () => {
+    if (!currentRoomId || !navigator.onLine) return;
+    roomRetryAttempt = 0;
+    startListening();
+};
+
+function startListening() {
+    if (!currentRoomId) return;
+    stopRoomListener();
+    const generation = roomListenerGeneration;
+    showRoomConnection(navigator.onLine ? 'Connecting to the room…' : 'Offline. Showing the last synced chart.');
+    roomUnsub = onSnapshot(doc(db, "jamRooms", currentRoomId), { includeMetadataChanges: true }, (snapshot) => {
+        if (generation !== roomListenerGeneration) return;
+        if (snapshot.metadata.fromCache) {
+            showRoomConnection(navigator.onLine ? 'Waiting for live sync…' : 'Offline. Showing the last synced chart.');
+            // Local cache misses and stale room status cannot end a session.
+            if (!lastRoomData && snapshot.exists() && !['ended', 'deleting'].includes(snapshot.data().status)) {
+                handleRoomData(snapshot.data());
+            }
             return;
         }
-        const roomData = docSnap.data();
-        if (['ended', 'deleting'].includes(roomData.status)) {
-            handleRoomEnded();
+        roomRetryAttempt = 0;
+        showRoomConnection(snapshot.metadata.hasPendingWrites ? 'Syncing room changes…' : '');
+        if (!snapshot.exists() || ['ended', 'deleting'].includes(snapshot.data().status)) {
+            if (!snapshot.metadata.hasPendingWrites) handleRoomEnded();
             return;
         }
-        handleRoomData(roomData);
-    }, (err) => {
-        console.error(err);
-        toast("Lost connection to the room. Reconnecting…", "error");
+        handleRoomData(snapshot.data());
+    }, (error) => {
+        if (generation !== roomListenerGeneration) return;
+        console.error(error);
+        stopRoomListener();
+        const temporary = ['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'resource-exhausted'];
+        if (navigator.onLine && temporary.includes(error.code) && roomRetryAttempt < 4) {
+            const delay = 1000 * 2 ** roomRetryAttempt++;
+            showRoomConnection('Connection interrupted. Reconnecting…', true);
+            roomRetryTimer = setTimeout(startListening, delay);
+        } else {
+            showRoomConnection(navigator.onLine ? 'Live sync disconnected. Tap Retry to reconnect.'
+                : 'Offline. Showing the last synced chart.', navigator.onLine);
+        }
     });
 }
 
