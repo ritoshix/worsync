@@ -650,3 +650,42 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 .account-form .link-btn { justify-self: start; }
 .account-hint { color: var(--muted); font-size: 12px; }
 #accountStatus:not(:empty) { margin-top: 10px; }
+
+/* Public introduction */
+#publicLanding { display: none; }
+.show-public-landing #publicLanding { display: block; }
+.show-public-landing #roomSetupScreen,
+.show-public-landing #appHeader,
+.show-public-landing .layout,
+.show-public-landing #bottomNav { display: none; }
+
+.public-container { width: min(1080px, calc(100% - 36px)); margin-inline: auto; }
+.public-header { min-height: 72px; border-bottom: 1px solid var(--border); }
+.public-header, .public-brand, .public-nav { display: flex; align-items: center; gap: 12px; }
+.public-header { justify-content: space-between; }
+.public-brand { font-size: 21px; font-weight: 850; }
+.public-brand, .public-nav a { color: var(--text); text-decoration: none; }
+.public-nav a { font-size: 13px; }
+.public-hero { display: grid; align-items: center; grid-template-columns: 1.15fr 1fr; gap: clamp(24px, 6vw, 76px); padding-block: clamp(46px, 8vw, 96px); }
+.public-hero h1 { font-size: clamp(42px, 7vw, 76px); line-height: 1.02; letter-spacing: -.055em; }
+.public-hero-copy p { max-width: 48ch; margin: 16px 0 22px; color: var(--muted); font-size: 17px; }
+.public-demo { min-width: 0; padding: clamp(14px, 3vw, 24px); }
+.public-demo-heading, .public-demo-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.public-demo-heading { margin-bottom: 14px; }
+.public-demo-label, .public-demo-foot { color: var(--muted); font-size: 12px; }
+.public-demo .section-card { cursor: default; }
+.public-demo .chord-lyrics-pre { font-size: clamp(11px, 3.2vw, 14px); }
+.public-demo-foot { margin-top: 14px; }
+.public-section { margin-bottom: 44px; scroll-margin-top: 20px; }
+.public-section h2 { margin-bottom: 14px; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.03em; }
+.public-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none; }
+.public-grid > * { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); padding: 16px; }
+.public-grid h3 { font-size: 16px; }
+.public-grid p, .public-footer { color: var(--muted); font-size: 14px; }
+.public-grid p { margin-top: 4px; }
+.public-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; border-top: 1px solid var(--border); padding-block: 18px; }
+@media (max-width: 640px) {
+    .public-hero, .public-grid { grid-template-columns: 1fr; }
+    .public-nav { gap: 8px; }
+    .public-brand { gap: 6px; font-size: 18px; }
+}

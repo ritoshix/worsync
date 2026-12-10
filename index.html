@@ -18,6 +18,13 @@
             var theme = 'dark';
             try { theme = localStorage.getItem('worsync_theme') || 'dark'; } catch (e) {}
             document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+            var visited = false;
+            try {
+                visited = !!(localStorage.getItem('worsync_visited_app') ||
+                    localStorage.getItem('worsync_personal_setlist') ||
+                    sessionStorage.getItem('worsync_active_room'));
+            } catch (e) {}
+            if (!visited) document.documentElement.classList.add('show-public-landing');
             var m = document.querySelector('meta[name="theme-color"]');
             if (m) m.setAttribute('content', theme === 'light' ? '#f3f5fb' : '#0a0f1d');
         })();
@@ -25,6 +32,68 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body id="appBody">
+
+    <div id="publicLanding">
+        <header class="public-header public-container">
+            <a class="public-brand" href="#publicLanding">
+                <img src="icons/icon-192.png" alt="" width="38" height="38">
+                <span>WorSync</span>
+            </a>
+            <nav class="public-nav" aria-label="WorSync information">
+                <a href="#how-it-works">How it works</a>
+                <button id="publicSignIn" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog" disabled>Sign in</button>
+            </nav>
+        </header>
+
+        <main class="public-container">
+            <section class="public-hero" aria-labelledby="publicTitle">
+                <div class="public-hero-copy">
+                    <h1 id="publicTitle">Lead worship on the same page.</h1>
+                    <p>Share chords, lyrics, and setlists with your worship team. When the leader changes the song, key, tempo, or section, the team can follow on their own devices.</p>
+                    <button id="openWorSync" class="btn btn-primary" type="button">Open WorSync</button>
+                </div>
+                <div class="public-demo card" aria-label="Example WorSync song chart">
+                    <div class="public-demo-heading">
+                        <div><span class="public-demo-label">Sample chart</span><h2>Morning Song</h2></div>
+                        <span class="key-badge">G</span>
+                    </div>
+                    <div class="section-card">
+                        <h3 class="section-title">Verse</h3>
+                        <pre class="chord-lyrics-pre"><span class="chord-line">G                 D</span>
+In the quiet of the morning
+<span class="chord-line">Em                C</span>
+We lift our hearts in song</pre>
+                    </div>
+                    <div class="public-demo-foot">
+                        <span>92 BPM</span><span>Follow Mode on</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="how-it-works" class="public-section" aria-labelledby="publicHowTitle">
+                <h2 id="publicHowTitle">How it works</h2>
+                <ol class="public-grid">
+                    <li><h3>Host a room</h3><p>Create a room code and choose the songs for your setlist.</p></li>
+                    <li><h3>Invite your team</h3><p>Musicians join with the same code from their phones or tablets.</p></li>
+                    <li><h3>Lead the set</h3><p>Select the next song or section and share key and tempo changes as you play.</p></li>
+                </ol>
+            </section>
+
+            <section class="public-section" aria-labelledby="publicFeaturesTitle">
+                <h2 id="publicFeaturesTitle">Tools for rehearsals and services</h2>
+                <div class="public-grid">
+                    <article><h3>Shared song library</h3><p>Browse and preview charts, then add the songs you need to your setlist.</p></article>
+                    <article><h3>Personal chord shapes</h3><p>Adjust capo or transpose on your device while the room keeps its shared key.</p></article>
+                    <article><h3>Stage and Drummer modes</h3><p>Read larger charts onstage, or switch to a tempo and section view with a visual beat.</p></article>
+                </div>
+            </section>
+        </main>
+
+        <footer class="public-footer public-container">
+            <span>WorSync · Created by Christian Javier</span>
+            <span>Installable on supported browsers. Live room sync requires internet.</span>
+        </footer>
+    </div>
 
     <!-- ===================== HOME / ROOM SETUP ===================== -->
     <div id="roomSetupScreen" class="setup">
@@ -93,7 +162,7 @@
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.0</span>
+                What's new <span id="appVersion">v1.1.1</span>
             </button>
         </footer>
     </div>
@@ -130,7 +199,7 @@
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>WorSync adds Google and email sign-in, with account creation and password reset.</li>
+            <li>First-time visitors see a WorSync introduction before entering the app.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -497,6 +566,16 @@
             };
             applySize();
 
+            window.openWorSyncDashboard = function () {
+                if (!root.classList.contains('show-public-landing')) return;
+                root.classList.remove('show-public-landing');
+                try { localStorage.setItem('worsync_visited_app', '1'); } catch (e) {}
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                $('tabJoin').focus({ preventScroll: true });
+                window.dispatchEvent(new Event('worsync:open-dashboard'));
+            };
+            $('openWorSync').addEventListener('click', window.openWorSyncDashboard);
+
             // Show release notes on the welcome screen once per version.
             var releaseNotes = $('releaseNotes');
             var releaseVersion = $('appVersion').textContent;
@@ -508,7 +587,7 @@
                 try { localStorage.setItem(releaseKey, releaseVersion); } catch (e) {}
             });
             try {
-                if (!sessionStorage.getItem('worsync_active_room') && localStorage.getItem(releaseKey) !== releaseVersion) {
+                if (!root.classList.contains('show-public-landing') && !sessionStorage.getItem('worsync_active_room') && localStorage.getItem(releaseKey) !== releaseVersion) {
                     releaseNotes.showModal();
                 }
             } catch (e) {}
@@ -516,6 +595,6 @@
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.0"></script>
+    <script type="module" src="app.js?v=1.1.1"></script>
 </body>
 </html>

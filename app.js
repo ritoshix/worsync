@@ -69,6 +69,7 @@ function ensureAuth() {
 
 onAuthStateChanged(auth, (user) => {
     updateAccountButton(user);
+    if (user && !user.isAnonymous) window.openWorSyncDashboard();
     if (user) {
         participantId = user.uid;
         attachLibraryListener();
@@ -88,6 +89,7 @@ function initAccountDialog() {
     const password = $('accountPassword');
     const accountSignedIn = $('accountSignedIn');
     let busy = false;
+    let openedFromPublicPage = false;
 
     const paint = () => {
         const user = auth.currentUser;
@@ -118,6 +120,11 @@ function initAccountDialog() {
                 uploadPendingSongs();
             }
             paint();
+            if (user && !user.isAnonymous && openedFromPublicPage) {
+                dialog.close();
+                window.openWorSyncDashboard();
+                $('tabJoin').focus({ preventScroll: true });
+            }
         } catch (err) {
             status.textContent = ({
                 'auth/operation-not-allowed': 'This sign-in method is not enabled in Firebase yet.',
@@ -137,11 +144,16 @@ function initAccountDialog() {
         }
     }
 
-    $('accountButton').addEventListener('click', () => {
+    function openAccountDialog() {
+        openedFromPublicPage = document.documentElement.classList.contains('show-public-landing');
         status.textContent = '';
         paint();
         dialog.showModal();
-    });
+    }
+
+    $('accountButton').addEventListener('click', openAccountDialog);
+    $('publicSignIn').addEventListener('click', openAccountDialog);
+    $('publicSignIn').disabled = false;
     dialog.addEventListener('close', () => form.reset());
     $('accountGoogle').addEventListener('click', () => run((user) => {
         const provider = new GoogleAuthProvider();
@@ -183,6 +195,7 @@ function initAccountDialog() {
 window.addEventListener('offline', () => renderRecentSongs());
 window.addEventListener('online', () => {
     renderRecentSongs();
+    if (document.documentElement.classList.contains('show-public-landing')) return;
     ensureAuth().then((user) => {
         if (!user) return;
         attachLibraryListener();
@@ -390,12 +403,21 @@ function getFirstSectionKey(song) {
    STARTUP
    ===================================================================== */
 function init() {
+    initAccountDialog();
+    registerServiceWorker();
+    if (document.documentElement.classList.contains('show-public-landing')) {
+        window.addEventListener('worsync:open-dashboard', initDashboard, { once: true });
+        if (auth.currentUser && !auth.currentUser.isAnonymous) window.openWorSyncDashboard();
+    } else {
+        initDashboard();
+    }
+}
+
+function initDashboard() {
     renderPersonalSettings();
     loadPersonalSetlist();
     initGlobalCloudLibrary();
     initRecentSongMotion();
-    initAccountDialog();
-    registerServiceWorker();
     const hostInput = $('hostCodeInput');
     if (hostInput && !hostInput.value) window.generateRoomCode();
     ensureAuth().then(async (user) => {
