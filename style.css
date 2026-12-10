@@ -614,3 +614,19 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 @media (min-width: 1024px) {
     .layout { grid-template-columns: 340px 1fr; }
 }
+
+
+/* Compact key and capo controls in the song tools panel. */
+.song-control-panel .controls { gap: 8px; }
+.song-control-panel .control-card { padding: 6px 8px; gap: 4px; }
+.song-control-panel .control-top { min-height: 32px; gap: 4px; }
+.song-control-panel .control-main { gap: 4px; }
+.song-control-panel .select { min-height: 32px; padding: 4px 6px; }
+.song-control-panel .step-btn {
+    width: clamp(34px, 10vw, 40px);
+    height: 38px;
+    border-radius: 10px;
+    font-size: 20px;
+}
+.song-control-panel .big-key { font-size: 23px; }
+.song-control-panel .capo-controls { gap: 4px; margin-top: 0; }
