@@ -90,7 +90,7 @@
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.0.3</span>
+                What's new <span id="appVersion">v1.0.4</span>
             </button>
         </footer>
     </div>
@@ -99,8 +99,8 @@
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Hosts can open a vertical section picker on the right.</li>
-            <li>The picker highlights the active section and shows it on the collapsed button.</li>
+            <li>Room key, BPM, Drummer Mode, and personal settings are together under Song tools.</li>
+            <li>The closed Sections button takes up less space on the right.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -186,11 +186,6 @@
             <span id="activeRoomDisplay" class="chip chip-room shrink-0" onclick="showRoomQR()" title="Tap to show the QR code">Room: --</span>
             <span id="roomParticipantCount" class="chip chip-green shrink-0" title="Active participants">👥 1</span>
 
-            <button id="followModeSyncBtn" onclick="toggleHostLock()" class="btn btn-success btn-sm hidden shrink-0">
-                <span id="headerSyncDot" class="dot dot-white pulse"></span>
-                <span id="headerSyncText">Follow Mode: ON</span>
-            </button>
-
             <div id="participantStatusBadge" class="chip chip-green shrink-0">
                 <span id="statusDot" class="dot pulse"></span>
                 <span id="statusText">Follow Mode: ON</span>
@@ -219,60 +214,80 @@
         <!-- Song area -->
         <section id="lyricsCardSection" class="card stage-card host-sync-glow">
 
-            <!-- Key controls -->
-            <div class="controls">
-                <div class="control-card" title="Room Key Transpose">
-                    <div class="control-top">
-                        <span class="label text-accent">Room key</span>
-                        <select id="roomKeySelect" onchange="selectRoomKey(this.value)" class="select" aria-label="Choose shared key">
-                            <option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option>
-                        </select>
-                    </div>
-                    <div class="control-main">
-                        <button onclick="changeRoomTranspose(-1)" class="step-btn host-ctl" aria-label="Lower the room key">−</button>
-                        <span id="currentKey" class="big-key text-accent">C</span>
-                        <button onclick="changeRoomTranspose(1)" class="step-btn host-ctl" aria-label="Raise the room key">+</button>
-                    </div>
-                </div>
-
-                <div class="control-card" title="My transpose (this device only)">
-                    <div class="control-top">
-                        <span class="label text-indigo">Mine</span>
-                        <button onclick="resetPersonalTranspose()" class="link-btn" title="Reset your personal transpose">Reset</button>
-                    </div>
-                    <div class="control-main">
-                        <button onclick="adjustPersonalTranspose(-1)" class="step-btn step-indigo" aria-label="Lower my key">−</button>
-                        <div>
-                            <span id="personalTransposeDisplay" class="big-key text-indigo" style="display:block">0</span>
-                            <div class="mine-sub">Shapes <b id="myKeyDisplay" class="text-indigo">-</b></div>
+            <details class="song-control-panel">
+                <summary class="song-control-toggle">Song tools</summary>
+                <div class="song-control-content">
+                    <!-- Key controls -->
+                    <div class="controls">
+                        <div class="control-card" title="Room Key Transpose">
+                            <div class="control-top">
+                                <span class="label text-accent">Room key</span>
+                                <select id="roomKeySelect" onchange="selectRoomKey(this.value)" class="select" aria-label="Choose shared key">
+                                    <option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option>
+                                </select>
+                            </div>
+                            <div class="control-main">
+                                <button onclick="changeRoomTranspose(-1)" class="step-btn host-ctl" aria-label="Lower the room key">−</button>
+                                <span id="currentKey" class="big-key text-accent">C</span>
+                                <button onclick="changeRoomTranspose(1)" class="step-btn host-ctl" aria-label="Raise the room key">+</button>
+                            </div>
                         </div>
-                        <button onclick="adjustPersonalTranspose(1)" class="step-btn step-indigo" aria-label="Raise my key">+</button>
+
+                        <div class="control-card" title="My transpose (this device only)">
+                            <div class="control-top">
+                                <span class="label text-indigo">Mine</span>
+                                <button onclick="resetPersonalTranspose()" class="link-btn" title="Reset your personal transpose">Reset</button>
+                            </div>
+                            <div class="control-main">
+                                <button onclick="adjustPersonalTranspose(-1)" class="step-btn step-indigo" aria-label="Lower my key">−</button>
+                                <div>
+                                    <span id="personalTransposeDisplay" class="big-key text-indigo" style="display:block">0</span>
+                                    <div class="mine-sub">Shapes <b id="myKeyDisplay" class="text-indigo">-</b></div>
+                                </div>
+                                <button onclick="adjustPersonalTranspose(1)" class="step-btn step-indigo" aria-label="Raise my key">+</button>
+                            </div>
+                            <div class="controls-inline capo-controls" role="group" aria-label="Capo fret">
+                                <span class="label">Capo</span>
+                                <button onclick="adjustCapo(-1)" class="step-btn" aria-label="Lower capo fret">−</button>
+                                <span id="capoDisplay">0</span>
+                                <button onclick="adjustCapo(1)" class="step-btn" aria-label="Raise capo fret">+</button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="controls-inline capo-controls" role="group" aria-label="Capo fret">
-                        <span class="label">Capo</span>
-                        <button onclick="adjustCapo(-1)" class="step-btn" aria-label="Lower capo fret">−</button>
-                        <span id="capoDisplay">0</span>
-                        <button onclick="adjustCapo(1)" class="step-btn" aria-label="Raise capo fret">+</button>
+
+                    <!-- Tools row -->
+                    <div class="tools-row">
+                        <button id="followModeSyncBtn" onclick="toggleHostLock()" class="btn btn-success btn-sm hidden shrink-0">
+                            <span id="headerSyncDot" class="dot dot-white pulse"></span>
+                            <span id="headerSyncText">Follow Mode: ON</span>
+                        </button>
+
+                        <div id="metronomeContainer" class="bpm-box hidden" title="Tempo BPM">
+                            <span class="label">BPM</span>
+                            <input type="number" id="currentBpmInput" value="120" inputmode="numeric" onchange="updateRoomBpm(this.value)" class="bpm-input" disabled>
+                        </div>
+
+                        <button onclick="toggleDrummerMode()" id="drummerModeBtn" class="btn btn-ghost btn-sm hidden" title="Open the Drummer dashboard">🥁 Drummer Mode</button>
+                        <button onclick="toggleStageMode()" id="stageModeBtn" class="btn btn-ghost btn-sm" title="Toggle High Contrast Stage Mode">💡 Stage Mode</button>
+
+                        <div id="liveStageControls" class="live-box hidden">
+                            <span id="liveStageStatus" class="status">Not live</span>
+                            <button id="stagePreviewBtn" onclick="toggleStagePreview()" class="btn btn-ghost btn-sm">Preview Stage</button>
+                            <button id="liveStageToggleBtn" onclick="toggleLiveStage()" class="btn btn-success btn-sm">▶ Start Live</button>
+                        </div>
+                    </div>
+                    <div class="song-tools">
+                        <div class="tool-pill">
+                            <span>⚡ Auto-scroll</span>
+                            <button onclick="toggleAutoScroll()" id="autoScrollBtn" class="btn-mini btn-mini-accent">Start</button>
+                        </div>
+                        <div class="tool-pill" style="padding-left:4px" title="Lyrics text size">
+                            <button onclick="changeLyricSize(-1)" class="size-btn" aria-label="Smaller text">A−</button>
+                            <button onclick="changeLyricSize(1)" class="size-btn" style="font-size:16px" aria-label="Larger text">A+</button>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Tools row -->
-            <div class="tools-row no-scrollbar">
-                <div id="metronomeContainer" class="bpm-box hidden" title="Tempo BPM">
-                    <span class="label">BPM</span>
-                    <input type="number" id="currentBpmInput" value="120" inputmode="numeric" onchange="updateRoomBpm(this.value)" class="bpm-input" disabled>
-                </div>
-
-                <button onclick="toggleDrummerMode()" id="drummerModeBtn" class="btn btn-ghost btn-sm hidden" title="Open the Drummer dashboard">🥁 Drummer Mode</button>
-                <button onclick="toggleStageMode()" id="stageModeBtn" class="btn btn-ghost btn-sm" title="Toggle High Contrast Stage Mode">💡 Stage Mode</button>
-
-                <div id="liveStageControls" class="live-box hidden">
-                    <span id="liveStageStatus" class="status">Not live</span>
-                    <button id="stagePreviewBtn" onclick="toggleStagePreview()" class="btn btn-ghost btn-sm">Preview Stage</button>
-                    <button id="liveStageToggleBtn" onclick="toggleLiveStage()" class="btn btn-success btn-sm">▶ Start Live</button>
-                </div>
-            </div>
+            </details>
 
             <!-- Song heading -->
             <div id="songHeader" class="song-head">
@@ -291,16 +306,6 @@
                     </div>
                 </div>
 
-                <div class="song-tools">
-                    <div class="tool-pill">
-                        <span>⚡ Auto-scroll</span>
-                        <button onclick="toggleAutoScroll()" id="autoScrollBtn" class="btn-mini btn-mini-accent">Start</button>
-                    </div>
-                    <div class="tool-pill" style="padding-left:4px" title="Lyrics text size">
-                        <button onclick="changeLyricSize(-1)" class="size-btn" aria-label="Smaller text">A−</button>
-                        <button onclick="changeLyricSize(1)" class="size-btn" style="font-size:16px" aria-label="Larger text">A+</button>
-                    </div>
-                </div>
             </div>
 
             <!-- Lyrics -->
@@ -468,6 +473,6 @@
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.0.3"></script>
+    <script type="module" src="app.js?v=1.0.4"></script>
 </body>
 </html>

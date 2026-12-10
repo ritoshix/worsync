@@ -310,6 +310,18 @@ html[data-theme="light"] .setup::before, html[data-theme="light"] .setup::after 
 .remove-song { color: var(--red); font-weight: 800; padding: 10px 8px; margin: -10px -6px -10px 0; font-size: 13px; }
 
 /* Controls */
+.song-control-toggle {
+    min-height: 44px;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.song-control-content { display: grid; gap: 10px; padding-top: 10px; }
 .controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .control-card { min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .control-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
@@ -328,11 +340,11 @@ html[data-theme="light"] .setup::before, html[data-theme="light"] .setup::after 
 .link-btn { background: none; border: 0; color: var(--muted); font-size: 12px; font-weight: 700; text-decoration: underline; min-height: 32px; padding: 0 4px; }
 
 /* Tools row */
-.tools-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px 1px; }
-.tools-row > * { flex: none; }
+.tools-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 1px; }
+.tools-row > * { max-width: 100%; }
 .bpm-box { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 14px; background: var(--green-soft); border: 1px solid color-mix(in srgb, var(--green) 40%, transparent); }
 .bpm-box .label { color: var(--green); }
-.live-box { display: inline-flex; align-items: center; gap: 8px; padding: 4px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.live-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
 .live-box .status { font-size: 11px; color: var(--muted); padding-left: 8px; }
 
 /* Song header */
@@ -355,6 +367,9 @@ html[data-theme="light"] .setup::before, html[data-theme="light"] .setup::after 
     display: flex; flex-direction: column; gap: 12px;
     overflow-y: auto; overscroll-behavior: contain;
     max-height: max(300px, calc(100dvh - 470px)); padding: 2px;
+}
+.stage-card:has(.song-control-panel:not([open])) .lyrics {
+    max-height: max(360px, calc(100dvh - 300px));
 }
 .section-card {
     position: relative; cursor: pointer;
@@ -392,6 +407,7 @@ html[data-theme="light"] .setup::before, html[data-theme="light"] .setup::after 
     background: var(--surface);
     box-shadow: var(--shadow);
 }
+.host-bar:not([open]) { width: min(98px, 42vw); }
 .host-bar-toggle {
     display: flex;
     align-items: start;
