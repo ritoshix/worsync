@@ -7,6 +7,9 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.1.7', 'Songbook upload shortcut', [
+        'Added an Add song button to the Cloud Songbook that opens the chord-sheet converter.'
+    ]],
     ['v1.1.6', 'Chord-sheet converter', [
         'Converts pasted Ultimate Guitar-style chord sheets into editable WorSync charts.',
         'Added a chart preview before saving to the library.'

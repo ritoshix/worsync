@@ -162,7 +162,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.6</span>
+                What's new <span id="appVersion">v1.1.7</span>
             </button>
         </footer>
     </div>
@@ -243,7 +243,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Paste Ultimate Guitar-style chord sheets into Add a song, then edit and preview the converted chart before saving.</li>
+            <li>Open the chord-sheet converter from Add song in the Cloud Songbook.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -267,7 +267,10 @@ We lift our hearts in song</pre>
         <div class="sheet">
             <div class="sheet-head">
                 <h3>Cloud Songbook</h3>
-                <button onclick="closeCloudBrowser()" class="icon-btn" aria-label="Close">✕</button>
+                <div class="account-actions">
+                    <button id="cloudAddSongButton" onclick="openAddSongModal(true)" class="btn btn-primary btn-sm" type="button">Add song</button>
+                    <button onclick="closeCloudBrowser()" class="icon-btn" aria-label="Close">✕</button>
+                </div>
             </div>
             <div class="code-row">
                 <input type="text" id="cloudSearchInput" oninput="filterCloudSongs()" placeholder="🔍 Search songs or artists…" class="field">
@@ -651,6 +654,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.6"></script>
+    <script type="module" src="app.js?v=1.1.7"></script>
 </body>
 </html>

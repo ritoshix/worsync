@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.1.6');
+        const { openAdminDashboard } = await import('./admin.js?v=1.1.7');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -1976,8 +1976,29 @@ function renderSongContent(force = false) {
 /* =====================================================================
    ADD SONG
    ===================================================================== */
-window.openAddSongModal = () => $('addSongModal').classList.remove('hidden');
-window.closeAddSongModal = () => $('addSongModal').classList.add('hidden');
+let returnToCloudBrowser = false;
+
+window.openAddSongModal = (fromBrowse = false) => {
+    if (!canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
+    returnToCloudBrowser = fromBrowse;
+    $('addSongModal').classList.remove('hidden');
+    if (fromBrowse) {
+        window.closeCloudBrowser();
+        const importer = $('songImportPanel');
+        importer.open = true;
+        importer.querySelector('summary').focus();
+    }
+};
+
+window.closeAddSongModal = (showBrowser = true) => {
+    $('addSongModal').classList.add('hidden');
+    if (returnToCloudBrowser && showBrowser) {
+        $('cloudBrowserModal').classList.remove('hidden');
+        window.filterCloudSongs();
+        $('cloudAddSongButton').focus();
+    }
+    returnToCloudBrowser = false;
+};
 
 function readSongDraft() {
     return {
@@ -2054,7 +2075,7 @@ window.saveNewSongToCloud = async () => {
     setEditableSetlist(list);
 
     // Close and reset first: Firestore writes wait for the server and can stall when offline
-    closeAddSongModal();
+    closeAddSongModal(false);
     ['newSongArtist', 'newSongTitle', 'newSongKey', 'newSongText'].forEach((f) => { $(f).value = ''; });
     $('newSongBpm').value = '120';
     $('songImportText').value = '';
