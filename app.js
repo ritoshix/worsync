@@ -945,38 +945,30 @@ window.createRoomAsHost = async () => {
         if (!user) return toast("Couldn't sign in. Check your connection and try again.", 'error');
 
         const roomRef = doc(db, "jamRooms", code);
-        const baseDoc = {
-            hostUid: user.uid,
-            status: "active",
-            activeCount: 1,
-            expireAt: new Date(Date.now() + ROOM_TTL_MS),
-            currentSongId: currentSong ? currentSong.id : "",
-            activeSection: currentSong ? currentSectionKey || getFirstSectionKey(currentSong) : "",
-            hostForceFollow: true,
-            liveStageEnabled: false,
-            transposeOffset: currentTransposeOffset,
-            songBpm: currentSongBpm,
-            setlist: personalSetlist.map((s) => s.id),
-            updatedAt: Date.now()
-        };
-        const openRoom = (embed) => runTransaction(db, async (transaction) => {
+        const data = await runTransaction(db, async (transaction) => {
             const existing = await transaction.get(roomRef);
             if (existing.exists() && existing.data().status !== 'ended') {
-                const data = existing.data();
-                return data.hostUid === user.uid ? data : null;
+                const activeRoom = existing.data();
+                return activeRoom.hostUid === user.uid ? activeRoom : null;
             }
-            const data = embed ? { ...baseDoc, setlistSongs: personalSetlist } : baseDoc;
-            transaction.set(roomRef, data);
-            return data;
-        });
 
-        let data;
-        try {
-            data = await openRoom(embedSongsInRoom);
-        } catch (err) {
-            if (!embedSongsInRoom || !['permission-denied', 'invalid-argument'].includes(err.code)) throw err;
-            data = await openRoom(false);
-        }
+            const newRoom = {
+                hostUid: user.uid,
+                status: "active",
+                activeCount: 1,
+                expireAt: new Date(Date.now() + ROOM_TTL_MS),
+                currentSongId: "",
+                activeSection: "",
+                hostForceFollow: true,
+                liveStageEnabled: false,
+                transposeOffset: 0,
+                songBpm: 120,
+                setlist: [],
+                updatedAt: Date.now()
+            };
+            transaction.set(roomRef, newRoom);
+            return newRoom;
+        });
         if (!data) return toast("That room code is already in use. Please choose another code.", 'error');
         enterRoom(code, user, data);
     } catch (err) {
@@ -1290,11 +1282,18 @@ function handleRoomData(data) {
     const followHost = isHost || hostForceFollow || liveStageEnabled;
     let songSwitched = false;
 
+    if (followHost && !roomSongId) {
+        currentSongBpm = clampBpm(data.songBpm);
+        $('currentBpmInput').value = currentSongBpm;
+    }
+
     if (followHost && !roomSongId && currentSong) {
         currentSong = null;
         currentSectionKey = '';
         currentTransposeOffset = 0;
         clearInterval(metronomeTimer);
+        $('visualMetronomeFlasher').classList.add('hidden');
+        stopAutoScroll();
         renderEmptyState();
         songSwitched = true;
     }
