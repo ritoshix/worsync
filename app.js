@@ -1,5 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import {
+    getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
+    signInWithPopup, linkWithPopup, EmailAuthProvider, linkWithCredential,
+    signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -64,11 +68,118 @@ function ensureAuth() {
 }
 
 onAuthStateChanged(auth, (user) => {
+    updateAccountButton(user);
     if (user) {
         participantId = user.uid;
         attachLibraryListener();
     }
 });
+function updateAccountButton(user) {
+    const button = $('accountButton');
+    if (button) button.textContent = user && !user.isAnonymous ? 'Account' : 'Sign in';
+}
+
+function initAccountDialog() {
+    const dialog = $('accountDialog');
+    const form = $('accountForm');
+    const status = $('accountStatus');
+    const controls = [...dialog.querySelectorAll('[data-auth-action]')];
+    const email = $('accountEmail');
+    const password = $('accountPassword');
+    const accountSignedIn = $('accountSignedIn');
+    let busy = false;
+
+    const paint = () => {
+        const user = auth.currentUser;
+        const signedIn = !!user && !user.isAnonymous;
+        $('accountIdentity').textContent = signedIn ? (user.email || user.displayName || 'Signed in') : '';
+        accountSignedIn.classList.toggle('hidden', !signedIn);
+        $('accountSignIn').classList.toggle('hidden', signedIn);
+        updateAccountButton(user);
+    };
+
+    async function run(action) {
+        if (busy) return;
+        if (authPromise) {
+            status.textContent = 'WorSync is connecting. Try again in a moment.';
+            return;
+        }
+        busy = true;
+        controls.forEach((button) => { button.disabled = true; });
+        status.textContent = '';
+        const previous = auth.currentUser;
+        try {
+            await action(previous);
+            const user = auth.currentUser;
+            if (user?.uid !== previous?.uid) clearActiveRoomSession();
+            if (user && !user.isAnonymous) {
+                participantId = user.uid;
+                attachLibraryListener();
+                uploadPendingSongs();
+            }
+            paint();
+        } catch (err) {
+            status.textContent = ({
+                'auth/operation-not-allowed': 'This sign-in method is not enabled in Firebase yet.',
+                'auth/unauthorized-domain': 'This WorSync address is not authorized for sign-in yet.',
+                'auth/popup-closed-by-user': 'The Google sign-in window was closed. Try again.',
+                'auth/popup-blocked': 'Allow popups for WorSync or use email sign-in.',
+                'auth/network-request-failed': 'Check your internet connection and try again.',
+                'auth/invalid-credential': 'The email or password is incorrect.',
+                'auth/weak-password': 'Choose a password that meets the account requirements.',
+                'auth/email-already-in-use': 'This email already has an account. Use Sign in.',
+                'auth/credential-already-in-use': 'That Google account already exists. Use the existing-account Google option.',
+                'auth/account-exists-with-different-credential': 'This email uses another sign-in method. Sign in with that method.'
+            })[err.code] || 'Could not complete the account request. Try again.';
+        } finally {
+            busy = false;
+            controls.forEach((button) => { button.disabled = false; });
+        }
+    }
+
+    $('accountButton').addEventListener('click', () => {
+        status.textContent = '';
+        paint();
+        dialog.showModal();
+    });
+    dialog.addEventListener('close', () => form.reset());
+    $('accountGoogle').addEventListener('click', () => run((user) => {
+        const provider = new GoogleAuthProvider();
+        return user?.isAnonymous ? linkWithPopup(user, provider) : signInWithPopup(auth, provider);
+    }));
+    $('accountGoogleExisting').addEventListener('click', () => run(() => signInWithPopup(auth, new GoogleAuthProvider())));
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const address = email.value.trim();
+        const secret = password.value;
+        if (event.submitter?.value === 'create') {
+            run((user) => user?.isAnonymous
+                ? linkWithCredential(user, EmailAuthProvider.credential(address, secret))
+                : createUserWithEmailAndPassword(auth, address, secret));
+        } else {
+            run(() => signInWithEmailAndPassword(auth, address, secret));
+        }
+    });
+    $('accountReset').addEventListener('click', () => {
+        if (!email.reportValidity()) return;
+        run(async () => {
+            try {
+                await sendPasswordResetEmail(auth, email.value.trim());
+            } catch (err) {
+                if (err.code !== 'auth/user-not-found') throw err;
+            }
+            status.textContent = 'If an account exists for that email, you’ll receive a password reset link.';
+        });
+    });
+    $('accountSignOut').addEventListener('click', () => run(async () => {
+        await signOut(auth);
+        if (libraryUnsub) libraryUnsub();
+        libraryUnsub = null;
+        clearActiveRoomSession();
+        status.textContent = 'Signed out.';
+    }));
+}
+
 window.addEventListener('offline', () => renderRecentSongs());
 window.addEventListener('online', () => {
     renderRecentSongs();
@@ -283,6 +394,7 @@ function init() {
     loadPersonalSetlist();
     initGlobalCloudLibrary();
     initRecentSongMotion();
+    initAccountDialog();
     registerServiceWorker();
     const hostInput = $('hostCodeInput');
     if (hostInput && !hostInput.value) window.generateRoomCode();

@@ -29,6 +29,7 @@
     <!-- ===================== HOME / ROOM SETUP ===================== -->
     <div id="roomSetupScreen" class="setup">
         <div class="setup-top">
+            <button id="accountButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">Sign in</button>
             <button class="icon-btn theme-toggle" onclick="toggleTheme()" aria-label="Switch light or dark theme"><span class="theme-icon">🌙</span></button>
         </div>
 
@@ -92,17 +93,44 @@
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.0.9</span>
+                What's new <span id="appVersion">v1.1.0</span>
             </button>
         </footer>
     </div>
 
     <!-- ===================== MODALS ===================== -->
+    <dialog id="accountDialog" class="release-notes account-dialog card" aria-labelledby="accountTitle">
+        <header class="song-preview-header">
+            <h2 id="accountTitle">WorSync account</h2>
+            <form method="dialog"><button class="btn btn-ghost btn-sm" autofocus>Close</button></form>
+        </header>
+        <div id="accountSignIn" class="account-controls">
+            <button id="accountGoogle" class="btn btn-primary" type="button" data-auth-action>Continue with Google</button>
+            <button id="accountGoogleExisting" class="btn btn-ghost btn-sm" type="button" data-auth-action>Sign in to an existing Google account</button>
+            <form id="accountForm" class="account-form">
+                <label for="accountEmail">Email</label>
+                <input id="accountEmail" class="field" type="email" autocomplete="email" required>
+                <label for="accountPassword">Password</label>
+                <input id="accountPassword" class="field" type="password" autocomplete="current-password" required>
+                <div class="account-actions">
+                    <button class="btn btn-primary btn-sm" type="submit" value="signin" data-auth-action>Sign in</button>
+                    <button class="btn btn-ghost btn-sm" type="submit" value="create" data-auth-action>Create account</button>
+                </div>
+                <button id="accountReset" class="link-btn" type="button" data-auth-action>Reset password</button>
+            </form>
+            <p class="account-hint">Creating or linking a new account keeps your current guest room ownership. Signing in to an existing account switches identities.</p>
+        </div>
+        <div id="accountSignedIn" class="account-controls hidden">
+            <p id="accountIdentity"></p>
+            <button id="accountSignOut" class="btn btn-ghost" type="button" data-auth-action>Sign out</button>
+        </div>
+        <p id="accountStatus" class="account-hint" role="status"></p>
+    </dialog>
+
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Tap a welcome song card to preview the lyrics and chords.</li>
-            <li>The song row scrolls automatically. Use Pause to keep it still.</li>
+            <li>WorSync adds Google and email sign-in, with account creation and password reset.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -488,6 +516,6 @@
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.0.9"></script>
+    <script type="module" src="app.js?v=1.1.0"></script>
 </body>
 </html>

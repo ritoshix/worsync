@@ -640,3 +640,13 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 }
 .song-control-panel .big-key { font-size: 23px; }
 .song-control-panel .capo-controls { gap: 4px; margin-top: 0; }
+
+
+.setup-top { align-items: center; gap: 8px; }
+.account-controls { display: grid; gap: 10px; margin-top: 12px; }
+.account-dialog .account-form { display: grid; justify-content: stretch; gap: 6px; }
+.account-form label { font-size: 13px; font-weight: 700; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.account-form .link-btn { justify-self: start; }
+.account-hint { color: var(--muted); font-size: 12px; }
+#accountStatus:not(:empty) { margin-top: 10px; }

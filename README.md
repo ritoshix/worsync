@@ -347,6 +347,11 @@ Configure the Firebase services required by WorSync:
 
 Use the Firebase configuration expected by the current application. Do not replace existing configuration values without checking how app.js initializes Firebase.
 
+In **Firebase Console → Authentication → Sign-in method**, enable **Google** and **Email/Password**. Google setup requires a project support email. Under **Authentication → Settings → Authorized domains**, include `worsync.vercel.app` and any other production hostname used for Google sign-in.
+
+Keep **Anonymous** enabled during the account rollout. WorSync links a guest UID when they create an account or link a new Google account, which preserves room ownership. Signing in to an existing account switches to that account's UID. Verify both providers on production before making login mandatory and disabling the anonymous provider.
+
+
 3. Run the Application
 
 Because WorSync is a client-side web application, it can be tested using a local development server.
