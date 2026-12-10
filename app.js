@@ -282,6 +282,7 @@ function init() {
     renderPersonalSettings();
     loadPersonalSetlist();
     initGlobalCloudLibrary();
+    initRecentSongMotion();
     registerServiceWorker();
     const hostInput = $('hostCodeInput');
     if (hostInput && !hostInput.value) window.generateRoomCode();
@@ -551,11 +552,62 @@ function getRecentCloudSongs(limitCount = RECENT_LIMIT) {
         .slice(0, limitCount);
 }
 
+function openSongPreview(song) {
+    const dialog = $('songPreview');
+    $('songPreviewTitle').textContent = song.title || 'Untitled song';
+    $('songPreviewMeta').textContent = `${song.artist || 'Unknown artist'} · Key ${normalizeKey(song.key)} · ${clampBpm(song.bpm)} BPM`;
+    const chart = $('songPreviewChart');
+    const sections = parseSections(song.text);
+    chart.innerHTML = sections.map((section) => {
+        const body = section.text.split('\n').map((line) => renderLyricLine(line, 0, false)).join('\n');
+        return `<section class="section-card"><h3 class="section-title">${esc(section.key)}</h3><pre class="chord-lyrics-pre">${body}</pre></section>`;
+    }).join('') || '<p class="empty-note">This song has no lyrics yet.</p>';
+    dialog.showModal();
+    chart.scrollTop = 0;
+}
+
+function initRecentSongMotion() {
+    const row = $('recentSongsList');
+    const toggle = $('recentMotionToggle');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const canHover = matchMedia('(hover: hover)');
+    let paused = false;
+    let resumeAfter = 0;
+
+    toggle.addEventListener('click', () => {
+        paused = !paused;
+        toggle.textContent = paused ? 'Resume' : 'Pause';
+    });
+    row.addEventListener('pointerdown', () => { resumeAfter = Date.now() + 8000; });
+    row.addEventListener('wheel', () => { resumeAfter = Date.now() + 8000; }, { passive: true });
+
+    const updateToggle = () => {
+        toggle.classList.toggle('hidden', reducedMotion.matches || row.scrollWidth <= row.clientWidth + 1);
+    };
+    new ResizeObserver(updateToggle).observe(row);
+    new MutationObserver(updateToggle).observe(row, { childList: true });
+    reducedMotion.addEventListener('change', updateToggle);
+    updateToggle();
+
+    setInterval(() => {
+        const max = row.scrollWidth - row.clientWidth;
+        if (document.hidden || !row.clientWidth || max <= 1 || paused || reducedMotion.matches ||
+            Date.now() < resumeAfter || row.contains(document.activeElement) || $('songPreview').open ||
+            $('releaseNotes').open || (canHover.matches && row.matches(':hover'))) return;
+
+        const next = [...row.children].find((card) => card.offsetLeft - row.firstElementChild.offsetLeft > row.scrollLeft + 2);
+        const left = row.scrollLeft >= max - 2 ? 0 :
+            next ? Math.min(max, next.offsetLeft - row.firstElementChild.offsetLeft) : max;
+        row.scrollTo({ left, behavior: left === 0 ? 'instant' : 'smooth' });
+    }, 4200);
+}
+
 function renderRecentSongs() {
     const container = $('recentSongsList');
     if (!container) return;
     const recent = getRecentCloudSongs(RECENT_LIMIT);
-    container.innerHTML = '';
+    const previousScroll = container.scrollLeft;
+    container.replaceChildren();
     if (!recent.length) {
         const note = document.createElement('p');
         note.className = 'empty-note';
@@ -570,15 +622,18 @@ function renderRecentSongs() {
         return;
     }
     recent.forEach((song) => {
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
         card.className = 'song-card';
-        const title = document.createElement('div');
+        card.setAttribute('aria-haspopup', 'dialog');
+        card.addEventListener('click', () => openSongPreview(song));
+        const title = document.createElement('span');
         title.className = 'song-card-title';
         title.textContent = song.title || 'Untitled song';
-        const meta = document.createElement('div');
+        const meta = document.createElement('span');
         meta.className = 'song-card-meta';
         meta.textContent = song.artist || 'Unknown artist';
-        const tags = document.createElement('div');
+        const tags = document.createElement('span');
         tags.className = 'song-card-tags';
         const key = document.createElement('span');
         key.className = 'pill pill-key';
@@ -596,6 +651,7 @@ function renderRecentSongs() {
         card.append(title, meta, tags);
         container.appendChild(card);
     });
+    container.scrollLeft = previousScroll;
 }
 
 window.manualSyncCloud = async () => {

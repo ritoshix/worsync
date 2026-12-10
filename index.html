@@ -78,7 +78,10 @@
                     <div>
                         <h3>Songs from the library</h3>
                     </div>
-                    <button onclick="openCloudBrowser()" class="btn btn-ghost btn-sm shrink-0">Browse all</button>
+                    <div class="recent-actions">
+                        <button id="recentMotionToggle" class="btn btn-ghost btn-sm hidden" type="button" aria-controls="recentSongsList">Pause</button>
+                        <button onclick="openCloudBrowser()" class="btn btn-ghost btn-sm shrink-0">Browse all</button>
+                    </div>
                 </div>
                 <div id="recentSongsList" class="recent-list no-scrollbar">
                     <p class="empty-note">Loading songs…</p>
@@ -89,7 +92,7 @@
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.0.8</span>
+                What's new <span id="appVersion">v1.0.9</span>
             </button>
         </footer>
     </div>
@@ -98,13 +101,26 @@
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>To add a song to your setlist, use Browse all. The welcome cards show song info only.</li>
-            <li>New songs now require a valid key, and repeated sections stay distinct.</li>
+            <li>Tap a welcome song card to preview the lyrics and chords.</li>
+            <li>The song row scrolls automatically. Use Pause to keep it still.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
         </form>
     </dialog>
+    <dialog id="songPreview" class="release-notes song-preview card" aria-labelledby="songPreviewTitle">
+        <header class="song-preview-header">
+            <div>
+                <h2 id="songPreviewTitle"></h2>
+                <p id="songPreviewMeta"></p>
+            </div>
+            <form method="dialog">
+                <button class="btn btn-ghost btn-sm" autofocus>Close</button>
+            </form>
+        </header>
+        <div id="songPreviewChart" class="song-preview-chart"></div>
+    </dialog>
+
     <!-- Browse cloud library -->
     <div id="cloudBrowserModal" class="modal hidden">
         <div class="sheet">
@@ -472,6 +488,6 @@
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.0.8"></script>
+    <script type="module" src="app.js?v=1.0.9"></script>
 </body>
 </html>
