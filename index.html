@@ -162,7 +162,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.1</span>
+                What's new <span id="appVersion">v1.1.2</span>
             </button>
         </footer>
     </div>
@@ -191,6 +191,11 @@ We lift our hearts in song</pre>
         </div>
         <div id="accountSignedIn" class="account-controls hidden">
             <p id="accountIdentity"></p>
+            <p id="accountEmailStatus" class="account-hint"></p>
+            <div id="accountVerificationActions" class="account-actions hidden">
+                <button id="accountVerify" class="btn btn-primary btn-sm" type="button" data-auth-action>Verify email</button>
+                <button id="accountCheckVerification" class="btn btn-ghost btn-sm" type="button" data-auth-action>Check verification</button>
+            </div>
             <button id="accountSignOut" class="btn btn-ghost" type="button" data-auth-action>Sign out</button>
         </div>
         <p id="accountStatus" class="account-hint" role="status"></p>
@@ -199,7 +204,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>First-time visitors see a WorSync introduction before entering the app.</li>
+            <li>Email accounts can now request verification and check their verification status in WorSync.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -595,6 +600,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.1"></script>
+    <script type="module" src="app.js?v=1.1.2"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
 import {
     getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
     signInWithPopup, linkWithPopup, EmailAuthProvider, linkWithCredential,
-    signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut
+    signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, reload, signOut
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -96,6 +96,10 @@ function initAccountDialog() {
         const signedIn = !!user && !user.isAnonymous;
         $('accountIdentity').textContent = signedIn ? (user.email || user.displayName || 'Signed in') : '';
         accountSignedIn.classList.toggle('hidden', !signedIn);
+        $('accountEmailStatus').textContent = signedIn && user.email
+            ? (user.emailVerified ? 'Email verified' : 'Email verification needed')
+            : '';
+        $('accountVerificationActions').classList.toggle('hidden', !signedIn || !user.email || user.emailVerified);
         $('accountSignIn').classList.toggle('hidden', signedIn);
         updateAccountButton(user);
     };
@@ -134,6 +138,8 @@ function initAccountDialog() {
                 'auth/network-request-failed': 'Check your internet connection and try again.',
                 'auth/invalid-credential': 'The email or password is incorrect.',
                 'auth/weak-password': 'Choose a password that meets the account requirements.',
+                'auth/too-many-requests': 'Too many attempts. Wait a few minutes before trying again.',
+                'auth/cancelled-popup-request': 'The Google sign-in window did not finish. Open WorSync in Chrome or Safari and try again.',
                 'auth/email-already-in-use': 'This email already has an account. Use Sign in.',
                 'auth/credential-already-in-use': 'That Google account already exists. Use the existing-account Google option.',
                 'auth/account-exists-with-different-credential': 'This email uses another sign-in method. Sign in with that method.'
@@ -155,11 +161,23 @@ function initAccountDialog() {
     $('publicSignIn').addEventListener('click', openAccountDialog);
     $('publicSignIn').disabled = false;
     dialog.addEventListener('close', () => form.reset());
-    $('accountGoogle').addEventListener('click', () => run((user) => {
-        const provider = new GoogleAuthProvider();
-        return user?.isAnonymous ? linkWithPopup(user, provider) : signInWithPopup(auth, provider);
-    }));
-    $('accountGoogleExisting').addEventListener('click', () => run(() => signInWithPopup(auth, new GoogleAuthProvider())));
+    async function googleSignIn(user, linkGuest) {
+        status.textContent = 'Waiting for Google sign-in…';
+        const hint = setTimeout(() => {
+            status.textContent = 'If the Google window did not open, use email sign-in or open WorSync directly in Chrome or Safari.';
+        }, 7000);
+        try {
+            const provider = new GoogleAuthProvider();
+            if (linkGuest && user?.isAnonymous) await linkWithPopup(user, provider);
+            else await signInWithPopup(auth, provider);
+            status.textContent = 'Signed in with Google.';
+        } finally {
+            clearTimeout(hint);
+        }
+    }
+
+    $('accountGoogle').addEventListener('click', () => run((user) => googleSignIn(user, true)));
+    $('accountGoogleExisting').addEventListener('click', () => run((user) => googleSignIn(user, false)));
     form.addEventListener('submit', (event) => {
         event.preventDefault();
         const address = email.value.trim();
@@ -183,6 +201,19 @@ function initAccountDialog() {
             status.textContent = 'If an account exists for that email, you’ll receive a password reset link.';
         });
     });
+    $('accountVerify').addEventListener('click', () => run(async (user) => {
+        if (!user || !user.email) return;
+        await sendEmailVerification(user);
+        status.textContent = 'Verification email sent. Open the link, then return here and tap Check verification.';
+    }));
+    $('accountCheckVerification').addEventListener('click', () => run(async (user) => {
+        if (!user) return;
+        await reload(user);
+        if (user.emailVerified) await user.getIdToken(true);
+        status.textContent = user.emailVerified
+            ? 'Your email is verified.'
+            : 'Your email is still unverified. Open the verification link first.';
+    }));
     $('accountSignOut').addEventListener('click', () => run(async () => {
         await signOut(auth);
         if (libraryUnsub) libraryUnsub();
