@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.1.8', 'Library sync and cache refresh', [
+        'Cloud sync now updates edited songs and removes deleted entries from Browse all and the welcome screen.',
+        'Overlapping refreshes share one request, and the Songbook shows sync status.'
+    ]],
     ['v1.1.7', 'Songbook upload shortcut', [
         'Added an Add song button to the Cloud Songbook that opens the chord-sheet converter.'
     ]],

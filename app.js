@@ -4,7 +4,7 @@ import {
     signInWithPopup, linkWithPopup, EmailAuthProvider, linkWithCredential,
     signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, reload, signOut
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocsFromServer, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBOZIHmxS_CXwTAzt6dqnDf975BPyiD_uw",
@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.1.7');
+        const { openAdminDashboard } = await import('./admin.js?v=1.1.8');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -270,6 +270,7 @@ window.addEventListener('online', () => {
         if (!user) return;
         attachLibraryListener();
         if (!currentRoomId) restoreRoomSession(user);
+        if (!$('cloudBrowserModal').classList.contains('hidden')) fetchFullLibrary().catch(() => {});
         uploadPendingSongs();
     });
 });
@@ -320,6 +321,8 @@ let pendingSongFetchId = '';
 let recentStatus = 'loading';
 let welcomeFallback = null;
 let loadingWelcomeFallback = false;
+let libraryRefresh = null;
+let librarySyncRevision = 0;
 let liveCloudSongs = null;           // songs straight from the cloud (null = no live cloud data, e.g. offline)
 let pendingSongs = [];               // songs created on this device that the cloud doesn't have yet
 let uploadingPending = false;
@@ -694,9 +697,12 @@ function upsertCloudSongs(list) {
 async function loadWelcomeFallback() {
     if (loadingWelcomeFallback || welcomeFallback || !navigator.onLine) return;
     loadingWelcomeFallback = true;
+    const revision = librarySyncRevision;
     try {
-        const snapshot = await getDocs(query(collection(db, "songsLibrary"), limit(RECENT_LIMIT)));
-        welcomeFallback = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
+        const snapshot = await getDocsFromServer(query(collection(db, "songsLibrary"), limit(RECENT_LIMIT)));
+        if (revision !== librarySyncRevision) return;
+        welcomeFallback = snapshot.docs.filter((entry) => !entry.metadata.hasPendingWrites)
+            .map((entry) => ({ ...entry.data(), id: entry.id }));
         if (!snapshot.metadata.fromCache) {
             upsertCloudSongs(welcomeFallback);
             persistCloudCache();
@@ -705,7 +711,7 @@ async function loadWelcomeFallback() {
         if (!snapshot.metadata.fromCache || welcomeFallback.length) recentStatus = 'ready';
     } catch (err) {
         console.warn('Could not load additional welcome songs:', err);
-        if (!liveCloudSongs?.length) recentStatus = 'error';
+        if (revision === librarySyncRevision && !liveCloudSongs?.length) recentStatus = 'error';
     } finally {
         loadingWelcomeFallback = false;
         renderRecentSongs();
@@ -748,34 +754,64 @@ function attachLibraryListener() {
 }
 
 // Downloads the whole library (one read per song). Cached for 15 minutes unless forced.
-async function fetchFullLibrary(force = false) {
+function fetchFullLibrary(force = false) {
+    if (libraryRefresh) return libraryRefresh;
     const last = Number(localStorage.getItem('worsync_cloud_cache_time') || 0);
-    if (!force && cloudSongsLibrary.length && Date.now() - last < CLOUD_CACHE_TTL_MS) return false;
-    if (!navigator.onLine) return false;
-    const user = await ensureAuth();
-    if (!user) return false;
-    const snap = await getDocs(collection(db, "songsLibrary"));
-    const cloudDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    cloudSongsLibrary = mergeWithPending(cloudDocs);   // authoritative list, so deleted songs disappear
-    persistCloudCache();
-    try { localStorage.setItem('worsync_cloud_cache_time', String(Date.now())); } catch (e) {}
-    updateArtistSuggestions();
-    renderRecentSongs();
-    return true;
+    if (!navigator.onLine) return Promise.resolve(false);
+    if (!force && Date.now() - last < CLOUD_CACHE_TTL_MS) {
+        $('cloudSyncStatus').textContent = 'Showing recently synced songs.';
+        return Promise.resolve(false);
+    }
+
+    const button = $('cloudSyncButton');
+    const status = $('cloudSyncStatus');
+    button.disabled = true;
+    status.textContent = 'Syncing library…';
+    libraryRefresh = (async () => {
+        try {
+            const user = await ensureAuth();
+            if (!user) throw new Error('Sign-in unavailable');
+            const snapshot = await getDocsFromServer(collection(db, "songsLibrary"));
+            const cloudDocs = snapshot.docs.filter((entry) => !entry.metadata.hasPendingWrites)
+                .map((entry) => ({ ...entry.data(), id: entry.id }));
+            librarySyncRevision++;
+            cloudSongsLibrary = mergeWithPending(cloudDocs, true);
+            const newestFirst = (a, b) => songAddedTime(b) - songAddedTime(a);
+            liveCloudSongs = cloudDocs.filter((song) => song.createdAt != null).sort(newestFirst).slice(0, RECENT_LIMIT);
+            welcomeFallback = cloudDocs.sort(newestFirst).slice(0, RECENT_LIMIT);
+            recentStatus = 'ready';
+            persistCloudCache();
+            try { localStorage.setItem('worsync_cloud_cache_time', String(Date.now())); } catch (e) {}
+            updateArtistSuggestions();
+            renderRecentSongs();
+            if (!$('cloudBrowserModal').classList.contains('hidden')) window.filterCloudSongs();
+            status.textContent = 'Library up to date.';
+            return true;
+        } catch (error) {
+            status.textContent = 'Sync unavailable. Showing saved songs.';
+            throw error;
+        } finally {
+            button.disabled = false;
+            libraryRefresh = null;
+        }
+    })();
+    return libraryRefresh;
 }
 
 function savePendingSongs() {
     try { localStorage.setItem('worsync_pending_songs', JSON.stringify(pendingSongs)); } catch (e) { /* storage full */ }
 }
 
-// Cloud songs + songs made on this device that haven't reached the cloud yet.
-// Songs the cloud already has are dropped from the pending list.
-function mergeWithPending(cloudList) {
-    const cloudIds = new Set(cloudList.map((s) => s.id));
-    const before = pendingSongs.length;
-    pendingSongs = pendingSongs.filter((p) => !cloudIds.has(p.id));
-    if (pendingSongs.length !== before) savePendingSongs();
-    return [...cloudList, ...pendingSongs];
+// A local cache may contain queued uploads. Only a server read can confirm them.
+function mergeWithPending(cloudList, serverConfirmed = false) {
+    const songs = new Map(cloudList.map((song) => [song.id, song]));
+    if (serverConfirmed) {
+        const before = pendingSongs.length;
+        pendingSongs = pendingSongs.filter((song) => !songs.has(song.id));
+        if (pendingSongs.length !== before) savePendingSongs();
+    }
+    pendingSongs.forEach((song) => songs.set(song.id, song));
+    return [...songs.values()];
 }
 
 // Uploads waiting songs in the background. Safe to call any time; retries when back online.
@@ -938,7 +974,6 @@ window.manualSyncCloud = async () => {
             return;
         }
         const count = cloudSongsLibrary.filter((song) => !previousIds.has(song.id)).length;
-        renderCloudBrowserList(cloudSongsLibrary);
         toast(`Synced! Found ${count} new song(s) from the cloud.`, 'success');
     } catch (e) {
         toast("Sync failed. Please check your network connection.", 'error');
@@ -948,11 +983,10 @@ window.manualSyncCloud = async () => {
 window.openCloudBrowser = () => {
     if (!canEditSetlist()) return toast("Only the Host can add songs to the setlist for this room!", 'error');
     $('cloudBrowserModal').classList.remove('hidden');
-    renderCloudBrowserList(cloudSongsLibrary);
-    // Refresh the full list in the background (at most every 15 minutes)
-    fetchFullLibrary(false).then((changed) => {
-        if (changed && !$('cloudBrowserModal').classList.contains('hidden')) filterCloudSongs();
-    }).catch(() => {});
+    window.filterCloudSongs();
+    if (!navigator.onLine) $('cloudSyncStatus').textContent = 'Offline. Showing saved songs.';
+    // Refresh the full list in the background (at most every 15 minutes).
+    fetchFullLibrary().catch(() => {});
 };
 
 window.closeCloudBrowser = () => $('cloudBrowserModal').classList.add('hidden');

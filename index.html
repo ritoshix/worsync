@@ -162,7 +162,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.7</span>
+                What's new <span id="appVersion">v1.1.8</span>
             </button>
         </footer>
     </div>
@@ -243,7 +243,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Open the chord-sheet converter from Add song in the Cloud Songbook.</li>
+            <li>Library sync now picks up edited and deleted songs on the welcome screen and in Browse all.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -274,8 +274,9 @@ We lift our hearts in song</pre>
             </div>
             <div class="code-row">
                 <input type="text" id="cloudSearchInput" oninput="filterCloudSongs()" placeholder="🔍 Search songs or artists…" class="field">
-                <button onclick="manualSyncCloud()" class="btn btn-ghost" title="Sync & Refresh Cloud Library">🔄 Sync</button>
+                <button id="cloudSyncButton" onclick="manualSyncCloud()" class="btn btn-ghost" title="Sync & Refresh Cloud Library">🔄 Sync</button>
             </div>
+            <p id="cloudSyncStatus" class="account-hint" role="status"></p>
             <div id="cloudSongList" class="cloud-list"></div>
         </div>
     </div>
@@ -654,6 +655,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.7"></script>
+    <script type="module" src="app.js?v=1.1.8"></script>
 </body>
 </html>
