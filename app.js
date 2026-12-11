@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.1.8');
+        const { openAdminDashboard } = await import('./admin.js?v=1.1.9');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -980,8 +980,11 @@ window.manualSyncCloud = async () => {
     }
 };
 
-window.openCloudBrowser = () => {
+let showCloudSetlistActions = true;
+
+window.openCloudBrowser = (previewOnly = false) => {
     if (!canEditSetlist()) return toast("Only the Host can add songs to the setlist for this room!", 'error');
+    showCloudSetlistActions = !previewOnly;
     $('cloudBrowserModal').classList.remove('hidden');
     window.filterCloudSongs();
     if (!navigator.onLine) $('cloudSyncStatus').textContent = 'Offline. Showing saved songs.';
@@ -1008,23 +1011,28 @@ function renderCloudBrowserList(list) {
         return;
     }
 
+    const setlistIds = new Set(showCloudSetlistActions ? getSetlist().map((song) => song.id) : []);
     list.forEach((song) => {
-        const isInSetlist = getSetlist().some((s) => s.id === song.id);
         const item = document.createElement('div');
-        item.className = "cloud-item";
-        item.innerHTML = `<div class="info"><div class="t">${esc(song.title)}</div><div class="m">${esc(song.artist)} · <span class="text-accent">${esc(song.key || 'C')}</span> · ${esc(song.bpm || 120)} bpm</div></div>`;
+        item.className = 'cloud-item';
+        const preview = document.createElement('button');
+        preview.type = 'button';
+        preview.className = 'info';
+        preview.setAttribute('aria-haspopup', 'dialog');
+        preview.innerHTML = `<span class="t">${esc(song.title || 'Untitled song')}</span><span class="m">${esc(song.artist || 'Unknown artist')} · <span class="text-accent">${esc(song.key || 'C')}</span> · ${esc(song.bpm || 120)} bpm</span>`;
+        preview.addEventListener('click', () => openSongPreview(song));
+        item.appendChild(preview);
 
-        const btn = document.createElement('button');
-        if (isInSetlist) {
-            btn.className = "btn btn-ghost btn-sm";
-            btn.innerText = "Added ✓";
-            btn.disabled = true;
-        } else {
-            btn.className = "btn btn-primary btn-sm";
-            btn.innerText = "+ Add";
-            btn.onclick = () => addSongToPersonalSetlist(song);
+        if (showCloudSetlistActions) {
+            const added = setlistIds.has(song.id);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = added ? 'btn btn-ghost btn-sm' : 'btn btn-primary btn-sm';
+            button.textContent = added ? 'Added ✓' : '+ Add';
+            button.disabled = added;
+            button.addEventListener('click', () => addSongToPersonalSetlist(song));
+            item.appendChild(button);
         }
-        item.appendChild(btn);
         container.appendChild(item);
     });
 }
@@ -1038,7 +1046,7 @@ async function addSongToPersonalSetlist(song) {
     if (getSetlist().some((s) => s.id === song.id)) return;
     const list = [...getSetlist(), song];
     setEditableSetlist(list);
-    renderCloudBrowserList(cloudSongsLibrary);
+    window.filterCloudSongs();
     await selectSetlistSong(song.id, list);
 }
 

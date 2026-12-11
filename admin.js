@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.1.9', 'Songbook previews', [
+        'Welcome-screen Browse all shows song previews without setlist buttons.',
+        'Song titles also open a preview inside a host room, where the Add button remains available.'
+    ]],
     ['v1.1.8', 'Library sync and cache refresh', [
         'Cloud sync now updates edited songs and removes deleted entries from Browse all and the welcome screen.',
         'Overlapping refreshes share one request, and the Songbook shows sync status.'

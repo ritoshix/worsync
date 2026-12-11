@@ -150,7 +150,7 @@ We lift our hearts in song</pre>
                     </div>
                     <div class="recent-actions">
                         <button id="recentMotionToggle" class="btn btn-ghost btn-sm hidden" type="button" aria-controls="recentSongsList">Pause</button>
-                        <button onclick="openCloudBrowser()" class="btn btn-ghost btn-sm shrink-0">Browse all</button>
+                        <button onclick="openCloudBrowser(true)" class="btn btn-ghost btn-sm shrink-0">Browse all</button>
                     </div>
                 </div>
                 <div id="recentSongsList" class="recent-list no-scrollbar">
@@ -162,7 +162,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.8</span>
+                What's new <span id="appVersion">v1.1.9</span>
             </button>
         </footer>
     </div>
@@ -243,7 +243,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Library sync now picks up edited and deleted songs on the welcome screen and in Browse all.</li>
+            <li>Tap any Songbook title to preview its chart. Setlist buttons are available from the host room’s Browse view.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -655,6 +655,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.8"></script>
+    <script type="module" src="app.js?v=1.1.9"></script>
 </body>
 </html>
