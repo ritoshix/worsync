@@ -7,6 +7,11 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.2', 'Setlist order and navigation', [
+        'The setlist displays songs in their playing order.',
+        'Hosts can move songs up or down without switching the active chart.',
+        'Previous and Next song buttons follow the setlist order.'
+    ]],
     ['v1.2.1', 'Live-session usability', [
         'Participants can leave even when live sync is unavailable.',
         'Drummer Mode shows the next section in the current chart.',

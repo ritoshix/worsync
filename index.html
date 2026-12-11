@@ -29,7 +29,7 @@
             if (m) m.setAttribute('content', theme === 'light' ? '#f3f5fb' : '#0a0f1d');
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=1.2.1">
+    <link rel="stylesheet" href="style.css?v=1.2.2">
 </head>
 <body id="appBody">
 
@@ -164,7 +164,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.2.1</span>
+                What's new <span id="appVersion">v1.2.2</span>
             </button>
         </footer>
     </div>
@@ -245,9 +245,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Participants can leave rooms while offline.</li>
-            <li>Drummer Mode shows the next section in the chart.</li>
-            <li>Live Stage includes lyric-size controls.</li>
+            <li>Setlists now display in playing order.</li>
+            <li>Hosts can reorder songs with up and down buttons.</li>
+            <li>Previous and Next song buttons make it easier to move through a set.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -377,8 +377,9 @@ We lift our hearts in song</pre>
         <aside id="setlistDrawer" class="drawer">
             <div class="drawer-handle" aria-hidden="true"></div>
             <div class="drawer-head">
-                <h2>My Setlist</h2>
+                <h2>Setlist</h2>
                 <div class="tools">
+                    <button id="setlistReorder" onclick="toggleSetlistReorder()" class="btn btn-ghost btn-sm host-only hidden" type="button" aria-pressed="false">Reorder</button>
                     <button onclick="openCloudBrowser()" class="btn btn-ghost btn-sm host-only" title="Browse Cloud Songbook">🌐 Browse</button>
                     <button onclick="closeSetlist()" class="icon-btn" style="display:none" id="drawerCloseBtn" aria-label="Close setlist">✕</button>
                 </div>
@@ -483,6 +484,11 @@ We lift our hearts in song</pre>
                 </div>
 
             </div>
+
+            <nav id="setlistNavigation" class="setlist-navigation hidden" aria-label="Setlist navigation">
+                <button id="previousSetlistSong" onclick="stepSetlistSong(-1)" class="btn btn-ghost btn-sm" type="button">← Previous song</button>
+                <button id="nextSetlistSong" onclick="stepSetlistSong(1)" class="btn btn-ghost btn-sm" type="button">Next song →</button>
+            </nav>
 
             <!-- Lyrics -->
             <div id="lyricsContainer" class="lyrics">
@@ -620,7 +626,7 @@ We lift our hearts in song</pre>
             window.openSetlist = function () { drawer.classList.add('open'); backdrop.classList.remove('hidden'); };
             window.closeSetlist = function () { drawer.classList.remove('open'); backdrop.classList.add('hidden'); };
             $('songList').addEventListener('click', function (e) {
-                if (!e.target.closest('.setlist-item') || e.target.closest('.remove-song')) return;
+                if (!e.target.closest('.setlist-item')) return;
                 if (phone.matches) window.closeSetlist();
             });
 
@@ -664,6 +670,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.2.1"></script>
+    <script type="module" src="app.js?v=1.2.2"></script>
 </body>
 </html>

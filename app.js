@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.2.1');
+        const { openAdminDashboard } = await import('./admin.js?v=1.2.2');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -606,6 +606,8 @@ function registerServiceWorker() {
 }
 
 const canEditSetlist = () => !currentRoomId || isHost;
+const canPickSetlistSong = () => !currentRoomId || isHost || (!hostForceFollow && !liveStageEnabled);
+let reorderingSetlist = false;
 // Participants see the host's list; host and solo users see their own
 const getSetlist = () => currentRoomId ? roomSetlist : personalSetlist;
 const roomSetlistReady = () => !Array.isArray(lastRoomData?.setlist) ||
@@ -1807,6 +1809,7 @@ function handleRoomData(data) {
     if (!isHost && Number.isFinite(data.activeCount)) showParticipantCount(data.activeCount);
 
     if (setlistChanged || songSwitched) renderSetlistUI();
+    else updateSetlistNavigation();
     renderSongContent();           // skips work when nothing visible changed (heartbeats etc.)
     renderStageDisplay();
     if (sectionChanged) highlightSection(currentSectionKey, true);
@@ -1827,8 +1830,8 @@ function applySong(song, offset = 0, bpm) {
 }
 
 async function selectSetlistSong(songId, list) {
-    if (currentRoomId && !isHost && hostForceFollow) {
-        return toast("The Host is leading. Follow Mode is on.", 'info');
+    if (!canPickSetlistSong()) {
+        return toast("The host is controlling song selection.", 'info');
     }
     const found = getSetlist().find((s) => s.id === songId);
     if (!found) return;
@@ -1912,41 +1915,111 @@ function highlightSection(sectionKey, scroll = false) {
     mark('stageLyricsContainer', scroll && overlay && !overlay.classList.contains('hidden'));
 }
 
+function updateSetlistNavigation() {
+    const list = getSetlist();
+    const index = list.findIndex((song) => song.id === currentSong?.id);
+    $('setlistNavigation').classList.toggle('hidden', !canPickSetlistSong() || list.length < 2);
+    $('previousSetlistSong').disabled = index <= 0;
+    $('nextSetlistSong').disabled = index >= list.length - 1;
+}
+
+window.stepSetlistSong = (direction) => {
+    if (!canPickSetlistSong()) return;
+    const list = getSetlist();
+    const index = list.findIndex((song) => song.id === currentSong?.id);
+    const next = list[index + direction];
+    if (next) selectSetlistSong(next.id);
+};
+
+window.toggleSetlistReorder = () => {
+    if (!canEditSetlist()) return;
+    reorderingSetlist = !reorderingSetlist;
+    renderSetlistUI();
+};
+
+async function moveSetlistSong(songId, direction) {
+    if (!canEditSetlist()) return;
+    if (currentRoomId && (!navigator.onLine || !roomSetlistReady())) {
+        return toast('Wait for the room setlist to sync before reordering.', 'info');
+    }
+    const list = [...getSetlist()];
+    const index = list.findIndex((song) => song.id === songId);
+    const next = index + direction;
+    if (index < 0 || next < 0 || next >= list.length) return;
+
+    [list[index], list[next]] = [list[next], list[index]];
+    setEditableSetlist(list);
+    await updateRoomSetlist(list);
+}
+
 function renderSetlistUI() {
     const listEl = $('songList');
-    listEl.innerHTML = '';
-    const setlist = getSetlist();
-    if (setlist.length === 0) {
-        listEl.innerHTML = `<p class="empty-note">Setlist is empty.<br>Tap Browse to add songs.</p>`;
+    const list = getSetlist();
+    const editable = canEditSetlist();
+    const reorder = $('setlistReorder');
+    if (!editable || list.length < 2) reorderingSetlist = false;
+    reorder.classList.toggle('hidden', !editable || list.length < 2);
+    reorder.setAttribute('aria-pressed', String(reorderingSetlist));
+    reorder.textContent = reorderingSetlist ? 'Done' : 'Reorder';
+    updateSetlistNavigation();
+
+    const active = document.activeElement;
+    const focusedSongId = listEl.contains(active) ? active.closest('.setlist-row')?.dataset.songId : '';
+    const focusedAction = active?.dataset.setlistAction;
+    listEl.replaceChildren();
+    if (!list.length) {
+        const message = document.createElement('p');
+        message.className = 'empty-note';
+        message.textContent = editable ? 'Setlist is empty. Tap Browse to add songs.' : 'Waiting for the host to add songs.';
+        listEl.append(message);
         return;
     }
 
-    const grouped = {};
-    setlist.forEach((song) => {
-        const artist = song.artist || 'Unknown';
-        if (!grouped[artist]) grouped[artist] = [];
-        grouped[artist].push(song);
+    list.forEach((song, index) => {
+        const title = song.title || 'Untitled song';
+        const row = document.createElement('div');
+        row.className = 'setlist-row';
+        row.dataset.songId = song.id;
+        const selected = currentSong?.id === song.id;
+        const pick = document.createElement('button');
+        pick.type = 'button';
+        pick.dataset.setlistAction = 'select';
+        pick.className = `setlist-item${selected ? ' is-selected' : ''}`;
+        if (selected) pick.setAttribute('aria-current', 'true');
+        pick.innerHTML = `<span class="setlist-song-label"><span class="title">${esc(title)}</span><span class="setlist-song-artist">${esc(song.artist || 'Unknown artist')}</span></span><span class="meta"><span class="pill pill-bpm">${esc(song.bpm || 120)}</span><span class="pill pill-key">${esc(song.key || 'C')}</span></span>`;
+        pick.addEventListener('click', () => selectSetlistSong(song.id));
+        row.append(pick);
+
+        if (editable) {
+            const actions = document.createElement('div');
+            actions.className = 'setlist-actions';
+            const actionButton = (text, label, action, onClick, disabled = false) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'icon-btn';
+                button.textContent = text;
+                button.setAttribute('aria-label', label);
+                button.title = label;
+                button.dataset.setlistAction = action;
+                button.disabled = disabled;
+                button.addEventListener('click', onClick);
+                actions.append(button);
+            };
+            if (reorderingSetlist) {
+                actionButton('↑', `Move ${title} up`, 'up', () => moveSetlistSong(song.id, -1), index === 0);
+                actionButton('↓', `Move ${title} down`, 'down', () => moveSetlistSong(song.id, 1), index === list.length - 1);
+            } else {
+                actionButton('✕', `Remove ${title}`, 'remove', (event) => window.removeSongFromSetlist(event, song.id));
+            }
+            row.append(actions);
+        }
+        listEl.append(row);
+        if (focusedSongId === song.id) {
+            const focus = [...row.querySelectorAll('button')].find((button) =>
+                button.dataset.setlistAction === focusedAction && !button.disabled);
+            (focus || pick).focus({ preventScroll: true });
+        }
     });
-
-    const editable = canEditSetlist();
-    for (const [artist, songs] of Object.entries(grouped)) {
-        const artistGroup = document.createElement('div');
-        artistGroup.className = "setlist-group";
-        artistGroup.innerHTML = `<div class="setlist-artist">${esc(artist)}</div>`;
-
-        songs.forEach((song) => {
-            const isSelected = currentSong && currentSong.id === song.id;
-            const btn = document.createElement('button');
-            btn.className = `setlist-item${isSelected ? ' is-selected' : ''}`;
-            btn.innerHTML = `<span class="title">${esc(song.title)}</span><span class="meta"><span class="pill pill-bpm">${esc(song.bpm || 120)}</span><span class="pill pill-key">${esc(song.key || 'C')}</span>${editable ? `<span class="remove-song" role="button" aria-label="Remove song" title="Remove">✕</span>` : ''}</span>`;
-
-            const rm = btn.querySelector('.remove-song');
-            if (rm) rm.onclick = (e) => removeSongFromSetlist(e, song.id);
-            btn.onclick = () => selectSong(song.id);
-            artistGroup.appendChild(btn);
-        });
-        listEl.appendChild(artistGroup);
-    }
 }
 
 function renderEmptyState() {
