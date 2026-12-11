@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.2.0');
+        const { openAdminDashboard } = await import('./admin.js?v=1.2.1');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -282,6 +282,7 @@ window.addEventListener('online', () => {
    ===================================================================== */
 let currentRoomId = "";
 let openingRoom = false;
+let leavingRoom = false;
 let isHost = false;
 let hostForceFollow = true;
 let liveStageEnabled = false;
@@ -1267,6 +1268,9 @@ function updateDrummerDashboard() {
     const bpm = $('drummerBpm');
     if (title) title.textContent = currentSong ? (currentSong.title || 'Untitled Song') : 'No song selected';
     if (section) section.textContent = currentSectionKey || 'Waiting for section';
+    const sections = parseSections(currentSong?.text);
+    const index = sections.findIndex(({ key }) => key === currentSectionKey);
+    $('drummerNextSection').textContent = index < 0 ? '—' : sections[index + 1]?.key || 'End of chart';
     if (bpm) bpm.textContent = clampBpm(currentSongBpm);
 }
 
@@ -1553,31 +1557,39 @@ function handleRoomEnded() {
 }
 
 window.leaveRoomAndRefresh = async () => {
-    if (currentRoomId) {
+    if (leavingRoom) return;
+    const roomId = currentRoomId;
+    if (roomId && isHost && !navigator.onLine) {
+        return toast('Reconnect to end the room for everyone.', 'info');
+    }
+
+    leavingRoom = true;
+    if (roomId && isHost) {
         try {
-            clearInterval(heartbeatTimer);
-            clearInterval(hostHeartbeatTimer);
-            if (isHost) {
-                // Spark-plan alternative: mark the room ended in Firestore.
-                // Connected participants observe this status through the room listener.
-                await updateDoc(doc(db, "jamRooms", currentRoomId), {
-                    status: "ended",
-                    liveStageEnabled: false,
-                    updatedAt: Date.now()
-                });
-            } else {
-                await deleteDoc(doc(db, "jamRooms", currentRoomId, "participants", participantId));
-            }
-        } catch (err) {
-            console.error("Unable to leave room cleanly:", err);
-            toast("Could not leave/end the room. Check your connection and Firestore Security Rules.", "error");
-            return;
+            await updateDoc(doc(db, "jamRooms", roomId), {
+                status: "ended",
+                liveStageEnabled: false,
+                updatedAt: Date.now()
+            });
+        } catch (error) {
+            leavingRoom = false;
+            console.error("Unable to end room:", error);
+            return toast('Could not end the room. Check your connection and try again.', 'error');
         }
     }
+
     clearActiveRoomSession();
     stopRoomPresence();
     currentRoomId = "";
+    const wasHost = isHost;
     isHost = false;
+
+    if (roomId && !wasHost && navigator.onLine) {
+        // A failed or delayed presence cleanup must not keep someone in the room.
+        const cleanup = deleteDoc(doc(db, "jamRooms", roomId, "participants", participantId))
+            .catch((error) => console.warn('Could not remove participant presence:', error));
+        await Promise.race([cleanup, sleep(1200)]);
+    }
     location.reload();
 };
 
@@ -1851,6 +1863,7 @@ window.handleSectionClick = (sectionKey) => {
     else if (!hostForceFollow) {
         currentSectionKey = sectionKey;
         highlightSection(sectionKey, false);
+        updateDrummerDashboard();
     }
 };
 

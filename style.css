@@ -6,6 +6,8 @@
    ===================================================================== */
 
 /* ---------- Theme tokens ---------- */
+:root { --lyric-size: 15px; }
+
 :root,
 html[data-theme="dark"],
 .force-dark {
@@ -33,7 +35,6 @@ html[data-theme="dark"],
     --chord: #fbbf24;
     --shadow: 0 10px 30px rgba(0, 0, 0, .35);
     --glass: rgba(15, 22, 41, .82);
-    --lyric-size: 15px;
 }
 
 html[data-theme="light"] {
@@ -553,6 +554,9 @@ body.is-participant .host-ctl { opacity: .35; pointer-events: none; }
 .drummer-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .18em; color: var(--muted); margin-bottom: 8px; }
 .drummer-title { font-size: clamp(26px, 6vw, 44px); font-weight: 900; line-height: 1.1; }
 .drummer-section { font-size: clamp(26px, 6vw, 44px); font-weight: 800; }
+.drummer-next { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.drummer-next strong { margin-left: 4px; color: var(--text); }
+.stage-size-controls { min-height: 36px; padding: 2px 4px; }
 .drummer-bpm { font-size: clamp(72px, 22vw, 150px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* ---------- Existing mode styles (Stage Mode, Drummer Mode) ---------- */

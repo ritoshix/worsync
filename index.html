@@ -29,7 +29,7 @@
             if (m) m.setAttribute('content', theme === 'light' ? '#f3f5fb' : '#0a0f1d');
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=1.2.0">
+    <link rel="stylesheet" href="style.css?v=1.2.1">
 </head>
 <body id="appBody">
 
@@ -164,7 +164,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.2.0</span>
+                What's new <span id="appVersion">v1.2.1</span>
             </button>
         </footer>
     </div>
@@ -245,7 +245,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Saved charts can open offline after the app finishes caching its files on an online visit.</li>
+            <li>Participants can leave rooms while offline.</li>
+            <li>Drummer Mode shows the next section in the chart.</li>
+            <li>Live Stage includes lyric-size controls.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -524,6 +526,7 @@ We lift our hearts in song</pre>
             <div class="drummer-card">
                 <p class="drummer-kicker" style="color:var(--green)">Current Section</p>
                 <div id="drummerCurrentSection" class="drummer-section">Waiting for section</div>
+                <p class="drummer-next">Next in chart <strong id="drummerNextSection">—</strong></p>
             </div>
             <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
                 <div id="drummerBeatIndicator" class="drummer-beat-indicator"></div>
@@ -565,6 +568,10 @@ We lift our hearts in song</pre>
                 <button onclick="adjustCapo(-1)" class="step-btn" aria-label="Lower capo fret">−</button>
                 <span id="stageCapoValue">0</span>
                 <button onclick="adjustCapo(1)" class="step-btn" aria-label="Raise capo fret">+</button>
+            </div>
+            <div class="tool-pill stage-size-controls" role="group" aria-label="Stage lyric size">
+                <button onclick="changeLyricSize(-1)" class="size-btn" aria-label="Smaller stage lyrics">A−</button>
+                <button onclick="changeLyricSize(1)" class="size-btn" aria-label="Larger stage lyrics">A+</button>
             </div>
         </div>
         <div id="stageLyricsContainer" class="stage-lyrics"></div>
@@ -657,6 +664,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.2.0"></script>
+    <script type="module" src="app.js?v=1.2.1"></script>
 </body>
 </html>
