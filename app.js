@@ -228,7 +228,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.1.9');
+        const { openAdminDashboard } = await import('./admin.js?v=1.2.0');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -256,10 +256,12 @@ function initAccountDialog() {
 }
 
 window.addEventListener('offline', () => {
+    updateDashboardOfflineNotice();
     renderRecentSongs();
     if (currentRoomId) showRoomConnection('Offline. Showing the last synced chart.');
 });
 window.addEventListener('online', () => {
+    updateDashboardOfflineNotice();
     renderRecentSongs();
     if (currentRoomId) {
         showRoomConnection('Reconnecting to the room…');
@@ -558,7 +560,12 @@ function init() {
     }
 }
 
+function updateDashboardOfflineNotice() {
+    $('dashboardOfflineNotice').classList.toggle('hidden', navigator.onLine);
+}
+
 function initDashboard() {
+    updateDashboardOfflineNotice();
     renderPersonalSettings();
     loadPersonalSetlist();
     initGlobalCloudLibrary();

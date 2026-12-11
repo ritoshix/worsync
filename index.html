@@ -29,7 +29,7 @@
             if (m) m.setAttribute('content', theme === 'light' ? '#f3f5fb' : '#0a0f1d');
         })();
     </script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=1.2.0">
 </head>
 <body id="appBody">
 
@@ -114,6 +114,8 @@ We lift our hearts in song</pre>
                 </div>
             </div>
 
+            <p id="dashboardOfflineNotice" class="account-hint hidden" role="status">Offline. You can view saved charts. Live rooms need a connection.</p>
+
             <div class="tabs" role="tablist" aria-label="Host or join">
                 <button id="tabJoin" class="tab is-active" role="tab" onclick="showSetupTab('join')">🎶 Join a session</button>
                 <button id="tabHost" class="tab" role="tab" onclick="showSetupTab('host')">🎛️ Host a session</button>
@@ -162,7 +164,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.1.9</span>
+                What's new <span id="appVersion">v1.2.0</span>
             </button>
         </footer>
     </div>
@@ -243,7 +245,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Tap any Songbook title to preview its chart. Setlist buttons are available from the host room’s Browse view.</li>
+            <li>Saved charts can open offline after the app finishes caching its files on an online visit.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -655,6 +657,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.1.9"></script>
+    <script type="module" src="app.js?v=1.2.0"></script>
 </body>
 </html>

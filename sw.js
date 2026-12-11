@@ -1,125 +1,106 @@
-// WorSync service worker
-// Bump this number on every deploy so old caches are cleaned up.
-const CACHE_VERSION = 'v28';
+// Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
+const CACHE_VERSION = 'v29';
+const RELEASE = '1.2.0';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
-const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/style.css',
-  '/app.js',
-  '/manifest.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png'
-];
-
-// Firebase SDK modules are loaded from this host.
-// Caching them is what lets the app start with no internet.
-const LIB_HOSTS = ['www.gstatic.com'];
-
-// Live data and generated images: never cache, never intercept.
-const BYPASS_HOSTS = [
-  'firestore.googleapis.com',
-  'identitytoolkit.googleapis.com',
-  'securetoken.googleapis.com',
-  'firebaseinstallations.googleapis.com',
-  'cloudfunctions.net',
-  'api.qrserver.com'
-];
+const VERSIONED_ASSETS = new Set([`/style.css?v=${RELEASE}`, `/app.js?v=${RELEASE}`]);
+const STATIC_ASSETS = new Set([
+    '/manifest.json',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
+    '/icons/icon-maskable-512.png',
+    '/icons/apple-touch-icon.png'
+]);
+const FIREBASE_MODULES = new Set(['app', 'auth', 'firestore'].map((module) =>
+    `https://www.gstatic.com/firebasejs/10.8.0/firebase-${module}.js`));
 
 self.addEventListener('install', (event) => {
-  // One missing file must not break the whole install, so add them one by one.
-  event.waitUntil(
-    caches.open(APP_CACHE)
-      .then((cache) => Promise.all(APP_SHELL.map((url) => cache.add(url).catch(() => {}))))
-      .then(() => self.skipWaiting())
-  );
+    event.waitUntil((async () => {
+        const appCache = await caches.open(APP_CACHE);
+        const libraryCache = await caches.open(LIB_CACHE);
+        await Promise.all([
+            appCache.addAll(['/index.html', ...VERSIONED_ASSETS, ...STATIC_ASSETS]
+                .map((path) => new Request(path, { cache: 'reload' }))),
+            Promise.all([...FIREBASE_MODULES].map(async (url) => {
+                const cached = await caches.match(url);
+                if (cached?.ok && cached.type !== 'opaque') {
+                    await libraryCache.put(url, cached);
+                } else {
+                    await libraryCache.add(new Request(url, { mode: 'cors', cache: 'reload' }));
+                }
+            }))
+        ]);
+        await self.skipWaiting();
+    })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith('worsync-') && k !== APP_CACHE && k !== LIB_CACHE)
-            .map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  );
+    event.waitUntil((async () => {
+        await self.clients.claim();
+        const keys = await caches.keys();
+        await Promise.all(keys
+            .filter((key) => /^worsync-(app|lib)-/.test(key) && key !== APP_CACHE && key !== LIB_CACHE)
+            .map((key) => caches.delete(key)));
+    })());
 });
 
-// Try the network first (so deploys show up right away), but fall back to the
-// cache if the network is offline or slower than the timeout.
-function networkFirst(request, cacheName, timeoutMs) {
-  return new Promise((resolve) => {
-    let settled = false;
-    const fromCache = () => caches.match(request, { ignoreSearch: true });
-
-    const timer = setTimeout(() => {
-      fromCache().then((hit) => { if (hit && !settled) { settled = true; resolve(hit); } });
-    }, timeoutMs);
-
-    fetch(request)
-      .then((response) => {
-        clearTimeout(timer);
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(cacheName).then((cache) => cache.put(request, copy)).catch(() => {});
-        }
-        if (!settled) { settled = true; resolve(response); }
-      })
-      .catch(() => {
-        clearTimeout(timer);
-        fromCache().then((hit) => {
-          if (settled) return;
-          settled = true;
-          resolve(hit || new Response('Offline', { status: 503, statusText: 'Offline' }));
-        });
-      });
-  });
+function offlineResponse() {
+    return new Response('Offline', { status: 503, statusText: 'Offline' });
 }
 
-// Serve instantly from cache, refresh in the background (good for versioned library files).
-function staleWhileRevalidate(request, cacheName) {
-  return caches.open(cacheName).then((cache) =>
-    cache.match(request).then((hit) => {
-      const refresh = fetch(request)
-        .then((response) => {
-          if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone());
-          return response;
-        })
-        .catch(() => hit);
-      return hit || refresh;
-    })
-  );
+async function cacheFirst(request, name) {
+    const cache = await caches.open(name);
+    const saved = await cache.match(request);
+    if (saved) return saved;
+
+    try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+        return response;
+    } catch {
+        return offlineResponse();
+    }
+}
+
+function networkFirstPage(event) {
+    const cache = caches.open(APP_CACHE);
+    const saved = cache.then((store) => store.match('/index.html'));
+    const network = fetch(event.request).then(async (response) => {
+        if (response.ok) {
+            const store = await cache;
+            // Retain the matching offline HTML installed with the versioned assets.
+            const pageVersion = (await response.clone().text()).includes(`id="appVersion">v${RELEASE}<`);
+            if (pageVersion) await store.put('/index.html', response.clone()).catch(() => {});
+        }
+        if (response.status >= 500) return (await saved) || response;
+        return response;
+    }).catch(async () => (await saved) || offlineResponse());
+
+    event.waitUntil(network.then(() => {}));
+    let timer;
+    const timeout = new Promise((resolve) => {
+        timer = setTimeout(async () => {
+            const fallback = await saved;
+            if (fallback) resolve(fallback);
+        }, 4000);
+    });
+    return Promise.race([network, timeout]).finally(() => clearTimeout(timer));
 }
 
 self.addEventListener('fetch', (event) => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (BYPASS_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith('.' + h))) return;
-
-  // Firebase SDK / Tailwind
-  if (LIB_HOSTS.includes(url.hostname)) {
-    event.respondWith(staleWhileRevalidate(request, LIB_CACHE));
-    return;
-  }
-
-  // Our own files
-  if (url.origin === self.location.origin) {
-    if (request.mode === 'navigate') {
-      // Pages: fall back to the cached index.html when offline
-      event.respondWith(
-        networkFirst(request, APP_CACHE, 4000).then((res) =>
-          res && res.status !== 503 ? res : caches.match('/index.html').then((hit) => hit || res)
-        )
-      );
-      return;
+    const request = event.request;
+    if (request.method !== 'GET') return;
+    if (FIREBASE_MODULES.has(request.url)) {
+        event.respondWith(cacheFirst(request, LIB_CACHE));
+        return;
     }
-    event.respondWith(networkFirst(request, APP_CACHE, 4000));
-  }
+
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+    if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
+        event.respondWith(networkFirstPage(event));
+    } else if (VERSIONED_ASSETS.has(url.pathname + url.search) || STATIC_ASSETS.has(url.pathname)) {
+        event.respondWith(cacheFirst(request, APP_CACHE));
+    }
 });

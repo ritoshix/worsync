@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.0', 'Offline startup and PWA updates', [
+        'Caches the application and its pinned Firebase modules on the first online visit.',
+        'Shows when the dashboard is offline and keeps its cached app version consistent during upgrades.'
+    ]],
     ['v1.1.9', 'Songbook previews', [
         'Welcome-screen Browse all shows song previews without setlist buttons.',
         'Song titles also open a preview inside a host room, where the Add button remains available.'
