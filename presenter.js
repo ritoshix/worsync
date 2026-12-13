@@ -1,10 +1,12 @@
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
+import { lookupPassage } from './presenter-bible.js';
 import { shiftedKeyName, keyUsesFlats, transposeChordLine } from './chart-music.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const SAVED_SET_KEY = 'worsync_presenter_saved_set';
+const SERVICE_CUE_KEY = 'worsync_presenter_service_cues';
 const defaults = { first: '#102b53', second: '#351c52', motion: 'drift', speed: 18 };
 
 function readBackground() {
@@ -24,7 +26,7 @@ function readSavedSet() {
     return null;
 }
 
-function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null } = {}) {
+function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null, caption = '' } = {}) {
     frame.dataset.blank = String(blank);
     frame.dataset.mode = mode;
     frame.dataset.motion = ['drift', 'pulse', 'still'].includes(background.motion) ? background.motion : 'still';
@@ -32,6 +34,13 @@ function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, backgr
     frame.style.setProperty('--background-second', background.second);
     frame.style.setProperty('--motion-duration', `${background.speed}s`);
     lyrics.textContent = mode === 'chords' ? chart : text;
+    let reference = frame.querySelector('.projector-caption');
+    if (caption && !reference) {
+        reference = document.createElement('div');
+        reference.className = 'projector-caption';
+        frame.append(reference);
+    }
+    if (reference) reference.textContent = caption;
     if (!drummer || mode !== 'drummer') return;
 
     let panel = frame.querySelector('.projector-drummer');
@@ -93,6 +102,32 @@ function renderChordSlide(slide, shift, key) {
     }).join('\n');
 }
 
+function readServiceCues() {
+    try {
+        const cues = JSON.parse(localStorage.getItem(SERVICE_CUE_KEY));
+        return Array.isArray(cues) ? cues.filter((cue) => cue.id && cue.title && cue.text &&
+            ['scripture', 'announcement'].includes(cue.kind)) : [];
+    } catch {
+        return [];
+    }
+}
+
+function slidesFromServiceCue(cue) {
+    return cue.text.split(/\n[ \t]*\n+/).flatMap((paragraph) => {
+        const chunks = [];
+        let remaining = paragraph.trim();
+        // Keep long verses and announcements legible on the projector.
+        while (remaining.length > 220) {
+            const space = remaining.lastIndexOf(' ', 220);
+            const split = space > 0 ? space : 220;
+            chunks.push(remaining.slice(0, split));
+            remaining = remaining.slice(split).trimStart();
+        }
+        if (remaining) chunks.push(remaining);
+        return chunks.map((text) => ({ section: cue.title, text }));
+    });
+}
+
 function bootProjector(code) {
     $('presenterHeader').classList.add('hidden');
     $('presenterWorkspace').classList.add('hidden');
@@ -147,6 +182,8 @@ function bootPresenter() {
     let offlineShellReady = false;
     let firestore, firebaseAuth, auth, db;
     let cloudStart;
+    let serviceCues = readServiceCues();
+    let editingCue = null;
 
     const status = (message) => { $('presenterStatus').textContent = message; };
     const view = $('projectorView');
@@ -157,6 +194,12 @@ function bootPresenter() {
 
     function makeFrame(slide, chart, blank) {
         if (!slide || !chart) return { type: 'frame', blank: true, background };
+        if (chart.kind) {
+            return {
+                type: 'frame', text: slide.text, mode: 'service', blank, background,
+                caption: chart.translation ? `${chart.title} · ${chart.translation}` : chart.title
+            };
+        }
         const shared = room?.currentSongId === chart.id;
         const shift = shared ? Number(room.transposeOffset) || 0 : 0;
         const bpm = Math.min(300, Math.max(30, Number(shared ? room.songBpm ?? chart.bpm : chart.bpm) || 120));
@@ -183,9 +226,11 @@ function bootPresenter() {
     function updatePreview() {
         const slide = slides[selected];
         paintFrame($('slidePreview'), $('slidePreviewLyrics'), makeFrame(slide, song, !slide));
+        const service = !!song?.kind;
         const canShow = controlsRoom || (song?.id === room?.currentSongId && slide?.section === room?.activeSection);
-        $('takeLive').disabled = !slide || !connected || !canShow || syncing;
-        $('takeLive').textContent = controlsRoom || offlinePlayback ? 'Go live' : 'Show slide';
+        $('takeLive').disabled = !slide || (service ? false : !connected || !canShow || syncing);
+        $('takeLive').textContent = service || controlsRoom || offlinePlayback ? 'Go live' : 'Show slide';
+        $('returnToRoomCue').classList.toggle('hidden', !room?.currentSongId || (!song?.kind && !live?.chart?.kind));
         $('saveOfflineSet').disabled = !connected || offlinePlayback || !entries.length || saving;
         $('openOfflineSet').disabled = !savedSet || saving;
         $('presenterSetlistTitle').textContent = offlinePlayback ? 'Offline setlist' : 'Room setlist';
@@ -337,7 +382,7 @@ function bootPresenter() {
     }
 
     async function followRoom() {
-        if (syncing) return;
+        if (syncing || live?.chart?.kind) return;
         const activeSongId = room?.currentSongId;
         const activeSection = room?.activeSection;
         if (!activeSongId) {
@@ -368,6 +413,117 @@ function bootPresenter() {
         }
     }
 
+    function chooseServiceCue(cue) {
+        ++songRequest;
+        song = cue;
+        selected = 0;
+        slides = slidesFromServiceCue(cue);
+        renderSongs();
+        renderSlides();
+    }
+
+    function showServiceStatus(message) {
+        $('serviceStatus').textContent = message;
+    }
+
+    function persistServiceCues(cues) {
+        try {
+            localStorage.setItem(SERVICE_CUE_KEY, JSON.stringify(cues));
+        } catch {
+            showServiceStatus('Browser storage is full or unavailable. Your changes weren’t saved.');
+            return false;
+        }
+        serviceCues = cues;
+        renderServiceCues();
+        return true;
+    }
+
+    function renderServiceCues() {
+        $('serviceCueList').replaceChildren(...serviceCues.map((cue) => {
+            const row = document.createElement('div');
+            row.className = 'service-cue-row';
+            const action = (label, handler, style = 'btn-ghost') => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `btn btn-sm ${style}`;
+                button.textContent = label;
+                button.addEventListener('click', handler);
+                row.append(button);
+            };
+            action(cue.title, () => chooseServiceCue(cue));
+            action('Edit', () => {
+                editingCue = cue;
+                $('serviceType').value = cue.kind;
+                $('serviceTitle').value = cue.title;
+                $('serviceText').value = cue.text;
+                $('serviceTitle').focus();
+            });
+            action('Delete', () => {
+                if (!confirm(`Delete the saved slide “${cue.title}”?`)) return;
+                if (persistServiceCues(serviceCues.filter(({ id }) => id !== cue.id))) {
+                    if (editingCue?.id === cue.id) clearServiceEditor();
+                    showServiceStatus('Saved slide deleted.');
+                }
+            }, 'btn-danger');
+            return row;
+        }));
+    }
+
+    function clearServiceEditor() {
+        editingCue = null;
+        $('serviceEditor').reset();
+    }
+
+    $('newServiceCue').addEventListener('click', () => {
+        clearServiceEditor();
+        showServiceStatus('');
+        $('serviceTitle').focus();
+    });
+    $('serviceEditor').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const title = $('serviceTitle').value.trim();
+        const text = $('serviceText').value.trim();
+        const kind = $('serviceType').value;
+        if (!title || !text) return showServiceStatus('Provide a title and slide text.');
+        const cue = { id: editingCue?.id || `service-${crypto.randomUUID()}`, kind, title, text };
+        if (kind === 'scripture' && editingCue?.translation && editingCue.text === text) cue.translation = editingCue.translation;
+        const exists = serviceCues.some(({ id }) => id === cue.id);
+        const changed = exists ? serviceCues.map((item) => item.id === cue.id ? cue : item) : [...serviceCues, cue];
+        if (!persistServiceCues(changed)) return;
+        editingCue = cue;
+        chooseServiceCue(cue);
+        showServiceStatus('Saved. Choose a slide and select Go live.');
+    });
+    $('bibleSearch').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const lookup = $('bibleLookup');
+        lookup.disabled = true;
+        showServiceStatus('Looking up passage…');
+        try {
+            const passage = await lookupPassage($('bibleReference').value);
+            const existing = $('serviceText').value.trim();
+            if (existing && existing !== passage.text && !confirm('Replace the current slide draft with this passage?')) {
+                showServiceStatus('Kept the current draft.');
+                return;
+            }
+            editingCue = { ...passage, translation: 'WEB' };
+            $('serviceType').value = 'scripture';
+            $('serviceTitle').value = passage.title;
+            $('serviceText').value = passage.text;
+            showServiceStatus('Passage loaded. Review it, then save and preview.');
+        } catch (error) {
+            showServiceStatus(error.message || 'Could not load Bible text.');
+        } finally {
+            lookup.disabled = false;
+        }
+    });
+    $('returnToRoomCue').addEventListener('click', () => {
+        live = null;
+        sendOutput();
+        followRoom();
+    });
+    renderServiceCues();
+
     function stopRoomConnection() {
         ++roomGeneration;
         ++songRequest;
@@ -386,10 +542,12 @@ function bootPresenter() {
         stopRoomConnection();
         offlinePlayback = false;
         room = null;
-        song = null;
-        slides = [];
+        if (!song?.kind) {
+            song = null;
+            slides = [];
+        }
         entries = [];
-        live = null;
+        if (!live?.chart?.kind) live = null;
         renderSongs();
         renderSlides();
         sendOutput();
@@ -398,7 +556,7 @@ function bootPresenter() {
 
     async function openSavedSet(continueShowing = false) {
         if (!savedSet) return;
-        const showing = continueShowing && live && savedSet.songs.some((entry) => entry.id === live.songId) ? live : null;
+        const showing = continueShowing && live && (live.chart.kind || savedSet.songs.some((entry) => entry.id === live.songId)) ? live : null;
         stopRoomConnection();
         offlinePlayback = true;
         connected = true;
@@ -410,7 +568,8 @@ function bootPresenter() {
             blackout = false;
         }
         const entry = entries.find(({ id }) => id === (showing?.songId || room.currentSongId)) || entries[0];
-        await chooseSong(entry, showing?.section);
+        if (showing?.chart.kind) chooseServiceCue(showing.chart);
+        else await chooseSong(entry, showing?.section);
         if (showing) {
             selected = Math.min(showing.index, slides.length - 1);
         }
@@ -533,7 +692,14 @@ function bootPresenter() {
 
     $('takeLive').addEventListener('click', async () => {
         const slide = slides[selected];
-        if (!slide || !song || !connected || syncing) return;
+        if (!slide || !song) return;
+        if (song.kind) {
+            blackout = false;
+            projectSelected();
+            showServiceStatus('On projector.');
+            return;
+        }
+        if (!connected || syncing) return;
         const { id, bpm } = song;
         const generation = roomGeneration;
         const ref = roomRef;

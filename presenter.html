@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="style.css?v=1.2.5">
-    <link rel="stylesheet" href="presenter.css?v=1.2.5">
+    <link rel="stylesheet" href="style.css?v=1.2.6">
+    <link rel="stylesheet" href="presenter.css?v=1.2.6">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -36,6 +36,32 @@
                 <h2 id="presenterChartTitle">Song slides</h2>
                 <div id="presenterSlides" class="presenter-slides"></div>
             </div>
+            <details class="presenter-panel service-panel">
+                <summary>Scripture and service slides</summary>
+                <form id="bibleSearch" class="presenter-connect">
+                    <label for="bibleReference">World English Bible</label>
+                    <input id="bibleReference" class="field" placeholder="John 3:16–18" maxlength="80" required>
+                    <button id="bibleLookup" class="btn btn-ghost btn-sm" type="submit">Find passage</button>
+                </form>
+                <form id="serviceEditor" class="service-editor">
+                    <label>Slide type
+                        <select id="serviceType" class="select">
+                            <option value="announcement">Announcement</option>
+                            <option value="scripture">Scripture</option>
+                        </select>
+                    </label>
+                    <label>Title or reference <input id="serviceTitle" class="field" maxlength="100" required></label>
+                    <label>Slide text <textarea id="serviceText" class="field" rows="5" maxlength="30000" required></textarea></label>
+                    <p class="presenter-hint">Leave a blank line between slides. Saved slides stay on this device.</p>
+                    <div class="presenter-actions">
+                        <button id="saveServiceCue" class="btn btn-primary btn-sm" type="submit">Save and preview</button>
+                        <button id="newServiceCue" class="btn btn-ghost btn-sm" type="button">New slide</button>
+                        <button id="returnToRoomCue" class="btn btn-ghost btn-sm hidden" type="button">Follow live song</button>
+                    </div>
+                </form>
+                <p id="serviceStatus" class="presenter-hint" role="status"></p>
+                <div id="serviceCueList" class="service-cue-list"></div>
+            </details>
             <section class="presenter-panel">
                 <h2>Projector settings</h2>
                 <div class="background-controls">
@@ -77,6 +103,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="presenter.js?v=1.2.5"></script>
+    <script type="module" src="presenter.js?v=1.2.6"></script>
 </body>
 </html>

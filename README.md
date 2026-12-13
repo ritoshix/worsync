@@ -387,6 +387,8 @@ Use **Open projector** to open the output in a second window. Move it to the pro
 Before a rehearsal without internet, open Presenter online and select **Save offline set**. This saves a copy of the current room’s complete set in the laptop browser and replaces any previous offline copy. Use **Open saved set** to run it locally, including the projector output. When the laptop disconnects from that room, Presenter can switch to the saved copy. Offline actions do not write to the live room. Select **Connect** after internet returns to follow the room again.
 
 
+Open **Scripture and service slides** to look up a reference, save an editable passage, or create an announcement. Separate slides with blank lines. Bible lookup uses the public-domain [World English Bible text from eBible.org](https://ebible.org/engwebp/copyright.htm). The first successful online lookup downloads the Bible into the browser cache for future offline lookup. Service slides are stored on this device and do not change the room’s live music cues.
+
 Admin dashboard setup
 
 The dashboard is available from **Account → Admin dashboard** to users with the Firebase Auth custom claim `admin: true`. Sign out and back in after granting the claim. Deploy the checked-in `firestore.rules` to the `worsync` project to enable admin room listing, room cleanup, and shared library editing and deletion. Existing hosts can still operate their own rooms. Creating new songs remains available to signed-in users.

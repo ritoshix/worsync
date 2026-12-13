@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.6', 'Bible and service slides', [
+        'Added World English Bible passage lookup and editable Scripture and announcement slides.',
+        'The projector can show service slides while phones stay on the room song.'
+    ]],
     ['v1.2.5', 'Offline Presenter sets', [
         'Presenter can save a room setlist and run it on the projector offline.',
         'Saved sets open after a reload, and projector modes and backgrounds work locally.'

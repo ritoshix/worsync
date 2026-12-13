@@ -50,3 +50,19 @@
 .projector-drummer-beat { width: 1.3em; aspect-ratio: 1; background: #61461c; border-radius: 100%; animation: projector-beat var(--beat-interval, .5s) linear infinite; }
 .projector-output .presenter-frame[data-mode="drummer"] .projector-drummer { font-size: clamp(20px, min(5.6vw, 8vh), 120px); }
 @keyframes projector-beat { 0%, 15% { background: #facc15; } 16%, 100% { background: #61461c; } }
+
+.service-panel > summary { font-size: 15px; font-weight: 750; cursor: pointer; }
+.service-panel form { margin-top: 12px; }
+.service-panel .presenter-connect .field { width: min(180px, 100%); }
+.service-editor { display: grid; gap: 8px; }
+.service-editor label { display: grid; gap: 4px; font-size: 13px; }
+.service-editor .select { justify-self: start; }
+.service-editor .presenter-actions, .service-editor .presenter-hint { margin: 0; }
+.service-cue-list { display: grid; gap: 6px; max-height: 42vh; overflow-y: auto; }
+.service-cue-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; }
+.service-cue-row > button:first-child { justify-content: start; text-align: left; overflow-wrap: anywhere; }
+.projector-caption { display: none; }
+.presenter-frame[data-mode="service"][data-blank="false"] { align-content: center; gap: 7%; }
+.presenter-frame[data-mode="service"][data-blank="false"] .projector-caption { display: block; color: #d8e1f0; font-size: clamp(10px, 1vw, 16px); }
+.projector-output .presenter-frame[data-mode="service"] p { font-size: clamp(18px, min(4.5vw, 7.5vh), 105px); }
+.projector-output .presenter-frame[data-mode="service"] .projector-caption { font-size: clamp(14px, 2vw, 42px); }
