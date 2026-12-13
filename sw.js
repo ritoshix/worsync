@@ -1,10 +1,12 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v33';
-const RELEASE = '1.2.4';
+const CACHE_VERSION = 'v34';
+const RELEASE = '1.2.5';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
-const VERSIONED_ASSETS = new Set([`/style.css?v=${RELEASE}`, `/app.js?v=${RELEASE}`]);
+const SHELL_PAGES = new Set(['/index.html', '/presenter.html']);
+const VERSIONED_ASSETS = new Set(['style.css', 'app.js', 'presenter.css', 'presenter.js']
+    .map((file) => `/${file}?v=${RELEASE}`));
 const STATIC_ASSETS = new Set([
     '/firebase-config.js',
     '/chart-sections.js',
@@ -23,7 +25,7 @@ self.addEventListener('install', (event) => {
         const appCache = await caches.open(APP_CACHE);
         const libraryCache = await caches.open(LIB_CACHE);
         await Promise.all([
-            appCache.addAll(['/index.html', ...VERSIONED_ASSETS, ...STATIC_ASSETS]
+            appCache.addAll([...SHELL_PAGES, ...VERSIONED_ASSETS, ...STATIC_ASSETS]
                 .map((path) => new Request(path, { cache: 'reload' }))),
             Promise.all([...FIREBASE_MODULES].map(async (url) => {
                 const cached = await caches.match(url);
@@ -66,15 +68,16 @@ async function cacheFirst(request, name) {
     }
 }
 
-function networkFirstPage(event) {
+function networkFirstPage(event, page) {
     const cache = caches.open(APP_CACHE);
-    const saved = cache.then((store) => store.match('/index.html'));
+    const saved = cache.then((store) => store.match(page));
     const network = fetch(event.request).then(async (response) => {
         if (response.ok) {
             const store = await cache;
             // Retain the matching offline HTML installed with the versioned assets.
-            const pageVersion = (await response.clone().text()).includes(`id="appVersion">v${RELEASE}<`);
-            if (pageVersion) await store.put('/index.html', response.clone()).catch(() => {});
+            const script = page === '/presenter.html' ? 'presenter.js' : 'app.js';
+            const pageVersion = (await response.clone().text()).includes(`src="${script}?v=${RELEASE}"`);
+            if (pageVersion) await store.put(page, response.clone()).catch(() => {});
         }
         if (response.status >= 500) return (await saved) || response;
         return response;
@@ -101,8 +104,9 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
-    if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
-        event.respondWith(networkFirstPage(event));
+    const page = url.pathname === '/' ? '/index.html' : url.pathname;
+    if (request.mode === 'navigate' && SHELL_PAGES.has(page)) {
+        event.respondWith(networkFirstPage(event, page));
     } else if (VERSIONED_ASSETS.has(url.pathname + url.search) || STATIC_ASSETS.has(url.pathname)) {
         event.respondWith(cacheFirst(request, APP_CACHE));
     }

@@ -384,6 +384,9 @@ On desktop, open a room you host and select **Presenter**. Presenter can also co
 
 Use **Open projector** to open the output in a second window. Move it to the projector display and select **Fullscreen**. **Go live** updates the projector and syncs the song and section to the room. Lyric slides inside the same section share one section cue on phones. Choose Lyrics, Lyrics + chords, or Drummer for the projector. **Blackout**, the output mode, and motion background settings apply only to the desktop output. The background controls remember colors, animation style, and speed in the browser.
 
+Before a rehearsal without internet, open Presenter online and select **Save offline set**. This saves a copy of the current room’s complete set in the laptop browser and replaces any previous offline copy. Use **Open saved set** to run it locally, including the projector output. When the laptop disconnects from that room, Presenter can switch to the saved copy. Offline actions do not write to the live room. Select **Connect** after internet returns to follow the room again.
+
+
 Admin dashboard setup
 
 The dashboard is available from **Account → Admin dashboard** to users with the Firebase Auth custom claim `admin: true`. Sign out and back in after granting the claim. Deploy the checked-in `firestore.rules` to the `worsync` project to enable admin room listing, room cleanup, and shared library editing and deletion. Existing hosts can still operate their own rooms. Creating new songs remains available to signed-in users.

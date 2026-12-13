@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="style.css?v=1.2.4">
-    <link rel="stylesheet" href="presenter.css?v=1.2.4">
+    <link rel="stylesheet" href="style.css?v=1.2.5">
+    <link rel="stylesheet" href="presenter.css?v=1.2.5">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -22,8 +22,13 @@
     <main id="presenterWorkspace" class="presenter-workspace">
         <p class="presenter-status" id="presenterStatus" role="status">Enter a room code to follow its setlist and live song.</p>
         <aside class="presenter-panel">
-            <h2>Room setlist</h2>
+            <h2 id="presenterSetlistTitle">Room setlist</h2>
             <div id="presenterSongs" class="presenter-list"></div>
+            <div class="presenter-actions">
+                <button id="saveOfflineSet" class="btn btn-ghost btn-sm" type="button" disabled>Save offline set</button>
+                <button id="openOfflineSet" class="btn btn-ghost btn-sm" type="button" disabled>Open saved set</button>
+            </div>
+            <p id="savedSetInfo" class="presenter-hint"></p>
             <a class="presenter-link" href="./" target="_blank" rel="noopener">Manage songs in WorSync ↗</a>
         </aside>
         <section class="presenter-main">
@@ -72,6 +77,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="presenter.js?v=1.2.4"></script>
+    <script type="module" src="presenter.js?v=1.2.5"></script>
 </body>
 </html>

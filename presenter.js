@@ -4,6 +4,7 @@ import { shiftedKeyName, keyUsesFlats, transposeChordLine } from './chart-music.
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+const SAVED_SET_KEY = 'worsync_presenter_saved_set';
 const defaults = { first: '#102b53', second: '#351c52', motion: 'drift', speed: 18 };
 
 function readBackground() {
@@ -12,6 +13,15 @@ function readBackground() {
     } catch {
         return { ...defaults };
     }
+}
+
+function readSavedSet() {
+    try {
+        const data = JSON.parse(localStorage.getItem(SAVED_SET_KEY));
+        if (typeof data?.roomCode === 'string' && data.songs?.length &&
+            data.songs.every((song) => typeof song.id === 'string' && typeof song.text === 'string')) return data;
+    } catch {}
+    return null;
 }
 
 function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null } = {}) {
@@ -106,7 +116,7 @@ function bootProjector(code) {
     });
 }
 
-async function bootPresenter() {
+function bootPresenter() {
     const background = readBackground();
     let code = crypto.randomUUID();
     try {
@@ -131,6 +141,12 @@ async function bootPresenter() {
     let followRequest = '';
     let songListSignature = '';
     let entries = [];
+    let offlinePlayback = false;
+    let saving = false;
+    let savedSet = readSavedSet();
+    let offlineShellReady = false;
+    let firestore, firebaseAuth, auth, db;
+    let cloudStart;
 
     const status = (message) => { $('presenterStatus').textContent = message; };
     const view = $('projectorView');
@@ -169,7 +185,13 @@ async function bootPresenter() {
         paintFrame($('slidePreview'), $('slidePreviewLyrics'), makeFrame(slide, song, !slide));
         const canShow = controlsRoom || (song?.id === room?.currentSongId && slide?.section === room?.activeSection);
         $('takeLive').disabled = !slide || !connected || !canShow || syncing;
-        $('takeLive').textContent = controlsRoom ? 'Go live' : 'Show slide';
+        $('takeLive').textContent = controlsRoom || offlinePlayback ? 'Go live' : 'Show slide';
+        $('saveOfflineSet').disabled = !connected || offlinePlayback || !entries.length || saving;
+        $('openOfflineSet').disabled = !savedSet || saving;
+        $('presenterSetlistTitle').textContent = offlinePlayback ? 'Offline setlist' : 'Room setlist';
+        const offlineStatus = offlineShellReady ? 'Ready for offline reload' : 'Waiting for offline app files';
+        $('savedSetInfo').textContent = savedSet
+            ? `Saved room ${savedSet.roomCode} · ${savedSet.songs.length} songs · ${offlineStatus}` : '';
         $('slidePrevious').disabled = !slide || selected === 0;
         $('slideNext').disabled = !slide || selected >= slides.length - 1;
         $('blankProjector').disabled = !live;
@@ -243,15 +265,39 @@ async function bootPresenter() {
         }
     });
 
-    const [firebaseApp, firebaseAuth, firestore] = await Promise.all([
-        import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js'),
-        import('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js')
-    ]);
-    const app = firebaseApp.initializeApp(firebaseConfig);
-    const auth = firebaseAuth.getAuth(app);
-    const db = firestore.getFirestore(app);
-    await auth.authStateReady();
+    function startCloud() {
+        if (!cloudStart) {
+            cloudStart = (async () => {
+                const [firebaseApp, authModule, firestoreModule] = await Promise.all([
+                    import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
+                    import('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js'),
+                    import('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js')
+                ]);
+                firebaseAuth = authModule;
+                firestore = firestoreModule;
+                const app = firebaseApp.initializeApp(firebaseConfig);
+                auth = firebaseAuth.getAuth(app);
+                db = firestore.getFirestore(app);
+                await auth.authStateReady();
+                firebaseAuth.onAuthStateChanged(auth, (user) => {
+                    if (viewerUid && user?.uid !== viewerUid) disconnect('Your WorSync session changed. Connect again to continue.');
+                });
+            })().catch((error) => {
+                cloudStart = null;
+                throw error;
+            });
+        }
+        return cloudStart;
+    }
+
+    async function loadChart(entry) {
+        if (typeof entry.text === 'string') return entry;
+        const snapshot = await firestore.getDoc(firestore.doc(db, 'songsLibrary', entry.id));
+        if (!snapshot.exists() || typeof snapshot.data().text !== 'string') {
+            throw new Error('This song is no longer in the library.');
+        }
+        return { ...snapshot.data(), id: entry.id };
+    }
 
     function renderSongs() {
         $('presenterSongs').replaceChildren(...entries.map((entry) => {
@@ -267,21 +313,14 @@ async function bootPresenter() {
 
     async function chooseSong(entry, followSection) {
         const request = ++songRequest;
-        let chart = entry;
-        if (typeof chart.text !== 'string') {
-            try {
-                const snapshot = await firestore.getDoc(firestore.doc(db, 'songsLibrary', entry.id));
-                if (request !== songRequest) return;
-                if (!snapshot.exists()) {
-                    status('This song is no longer in the library.');
-                    return false;
-                }
-                chart = { ...snapshot.data(), id: entry.id };
-            } catch {
-                if (request === songRequest) status('Could not load the selected song.');
-                return;
-            }
+        let chart;
+        try {
+            chart = await loadChart(entry);
+        } catch (error) {
+            if (request === songRequest) status(error.message || 'Could not load the selected song.');
+            return false;
         }
+        if (request !== songRequest) return false;
         song = chart;
         slides = slidesFromChart(chart.text);
         const requestedSection = followSection ?? (room?.currentSongId === song.id ? room.activeSection : '');
@@ -329,34 +368,106 @@ async function bootPresenter() {
         }
     }
 
-    function disconnect(message) {
+    function stopRoomConnection() {
         ++roomGeneration;
         ++songRequest;
         if (unsubscribe) unsubscribe();
         unsubscribe = null;
-        room = null;
         roomRef = null;
         connected = false;
         syncing = false;
         controlsRoom = false;
         viewerUid = null;
         followRequest = '';
+        songListSignature = '';
+    }
+
+    function disconnect(message) {
+        stopRoomConnection();
+        offlinePlayback = false;
+        room = null;
         song = null;
         slides = [];
         entries = [];
         live = null;
-        songListSignature = '';
         renderSongs();
         renderSlides();
         sendOutput();
         status(message);
     }
 
+    async function openSavedSet(continueShowing = false) {
+        if (!savedSet) return;
+        const showing = continueShowing && live && savedSet.songs.some((entry) => entry.id === live.songId) ? live : null;
+        stopRoomConnection();
+        offlinePlayback = true;
+        connected = true;
+        controlsRoom = true;
+        room = { ...(showing ? room : savedSet.room) };
+        entries = savedSet.songs;
+        if (!showing) {
+            live = null;
+            blackout = false;
+        }
+        const entry = entries.find(({ id }) => id === (showing?.songId || room.currentSongId)) || entries[0];
+        await chooseSong(entry, showing?.section);
+        if (showing) {
+            selected = Math.min(showing.index, slides.length - 1);
+        }
+        status(`Offline playback · ${savedSet.roomCode}. Projector only; phones aren’t synced.`);
+        sendOutput();
+        updatePreview();
+    }
+
+    $('saveOfflineSet').addEventListener('click', async () => {
+        if (!roomRef || !connected || offlinePlayback || saving || !entries.length) return;
+        const generation = roomGeneration;
+        const roomCode = roomRef.id;
+        const { currentSongId, activeSection, transposeOffset, songBpm } = room;
+        saving = true;
+        updatePreview();
+        status('Saving setlist and charts for offline playback…');
+        try {
+            const songs = await Promise.all(entries.map(loadChart));
+            if (generation !== roomGeneration) return;
+            const data = {
+                roomCode,
+                room: { currentSongId, activeSection, transposeOffset, songBpm },
+                songs: songs.map(({ id, title, key, bpm, text }) => ({ id, title, key, bpm, text }))
+            };
+            localStorage.setItem(SAVED_SET_KEY, JSON.stringify(data));
+            savedSet = data;
+            status(`Saved ${songs.length} charts for offline playback in this browser.`);
+        } catch {
+            if (generation === roomGeneration) status('Could not save the complete set. Check the songs and available browser storage, then try again.');
+        } finally {
+            saving = false;
+            updatePreview();
+        }
+    });
+    $('openOfflineSet').addEventListener('click', () => openSavedSet());
+    window.addEventListener('offline', () => {
+        $('presenterConnectButton').disabled = true;
+        if (roomRef && savedSet?.roomCode === roomRef.id) openSavedSet(true);
+        else if (!offlinePlayback) status('Offline. Connect again when online or open a saved set.');
+    });
+    window.addEventListener('online', () => {
+        $('presenterConnectButton').disabled = false;
+    });
+
     async function connect() {
         const roomCode = $('presenterRoomCode').value.trim().toUpperCase();
         if (!/^[A-Z0-9_-]{3,20}$/.test(roomCode)) return status('Enter a valid WorSync room code.');
+        if (!navigator.onLine) return status('Offline. Open a saved set to run the projector.');
         disconnect(`Connecting to ${roomCode}…`);
         const generation = roomGeneration;
+        try {
+            await startCloud();
+        } catch {
+            if (generation === roomGeneration) status('Could not connect to WorSync. Try again or open a saved set.');
+            return;
+        }
+        if (generation !== roomGeneration) return;
         if (!auth.currentUser) {
             $('presenterConnectButton').disabled = true;
             try {
@@ -426,6 +537,18 @@ async function bootPresenter() {
         const { id, bpm } = song;
         const generation = roomGeneration;
         const ref = roomRef;
+        if (offlinePlayback) {
+            if (room.currentSongId !== id) {
+                room.currentSongId = id;
+                room.transposeOffset = 0;
+                room.songBpm = bpm;
+            }
+            room.activeSection = slide.section;
+            blackout = false;
+            projectSelected();
+            status(`Offline playback · ${slide.section} on projector. Phones aren’t synced.`);
+            return;
+        }
         const sameSection = room.currentSongId === id && room.activeSection === slide.section;
         if (!controlsRoom && !sameSection) return;
         blackout = false;
@@ -460,22 +583,32 @@ async function bootPresenter() {
         }
     });
 
-    firebaseAuth.onAuthStateChanged(auth, (user) => {
-        if (viewerUid && user?.uid !== viewerUid) disconnect('Your WorSync session changed. Connect again to continue.');
-    });
-    $('presenterConnectButton').disabled = false;
+    if ('serviceWorker' in navigator && 'caches' in window) {
+        const checkOfflineShell = async () => {
+            const [script, page] = await Promise.all([caches.match(import.meta.url), caches.match('/presenter.html')]);
+            offlineShellReady = !!script && !!page;
+            updatePreview();
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', () => checkOfflineShell().catch(() => {}));
+        navigator.serviceWorker.ready.then(checkOfflineShell).catch(() => {});
+    }
+
+    $('presenterConnectButton').disabled = !navigator.onLine;
     $('roomConnect').addEventListener('submit', (event) => { event.preventDefault(); connect(); });
     const existing = params.get('room');
-    if (existing) {
-        $('presenterRoomCode').value = existing;
+    if (existing) $('presenterRoomCode').value = existing;
+    if (!navigator.onLine) {
+        if (savedSet) openSavedSet();
+        else status('Offline. Save a room set while online before using Presenter offline.');
+    } else if (existing) {
         connect();
-    } else if (!auth.currentUser) {
-        status('Enter a room code to follow the host. Sign in to WorSync first if you want host controls.');
     }
+    updatePreview();
 }
 
 const output = params.get('output');
 if (/^[0-9a-f-]{36}$/i.test(output || '')) bootProjector(output);
-else bootPresenter().catch(() => {
-    $('presenterStatus').textContent = 'Could not start Presenter. Check your connection and reload.';
-});
+else {
+    if ('serviceWorker' in navigator && navigator.onLine) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    bootPresenter();
+}

@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.5', 'Offline Presenter sets', [
+        'Presenter can save a room setlist and run it on the projector offline.',
+        'Saved sets open after a reload, and projector modes and backgrounds work locally.'
+    ]],
     ['v1.2.4', 'Presenter follow and output modes', [
         'Presenter follows rooms hosted from a phone and preserves desktop host controls.',
         'Projector output can show lyrics, shared chords, or a drummer dashboard.'
