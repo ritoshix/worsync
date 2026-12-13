@@ -40,3 +40,13 @@
 @media (prefers-reduced-motion: reduce) { .presenter-frame::before { animation: none !important; } }
 @media (max-width: 850px) { .presenter-workspace { grid-template-columns: minmax(130px, 1fr) minmax(200px, 2fr); } .presenter-preview { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } }
 @media (max-width: 480px) { .presenter-workspace, .presenter-preview { grid-template-columns: 1fr; } }
+
+.presenter-frame[data-mode="chords"] p { white-space: pre-wrap; text-align: left; font-family: ui-monospace, monospace; font-size: clamp(10px, 1.1vw, 17px); }
+.projector-output .presenter-frame[data-mode="chords"] p { font-size: clamp(14px, min(3.1vw, 6vh), 88px); }
+.projector-drummer { display: none; }
+.presenter-frame[data-mode="drummer"] p { display: none; }
+.presenter-frame[data-mode="drummer"][data-blank="false"] .projector-drummer { display: grid; justify-items: center; gap: .25em; line-height: 1.1; text-shadow: 0 2px 6px #000; font-size: clamp(10px, 1.4vw, 23px); }
+.projector-drummer strong { font-size: 1.4em; }
+.projector-drummer-beat { width: 1.3em; aspect-ratio: 1; background: #61461c; border-radius: 100%; animation: projector-beat var(--beat-interval, .5s) linear infinite; }
+.projector-output .presenter-frame[data-mode="drummer"] .projector-drummer { font-size: clamp(20px, min(5.6vw, 8vh), 120px); }
+@keyframes projector-beat { 0%, 15% { background: #facc15; } 16%, 100% { background: #61461c; } }

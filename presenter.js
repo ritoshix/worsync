@@ -1,5 +1,6 @@
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
+import { shiftedKeyName, keyUsesFlats, transposeChordLine } from './chart-music.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -13,28 +14,73 @@ function readBackground() {
     }
 }
 
-function paintFrame(frame, lyrics, { text = '', blank = true, background = defaults } = {}) {
+function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null } = {}) {
     frame.dataset.blank = String(blank);
+    frame.dataset.mode = mode;
     frame.dataset.motion = ['drift', 'pulse', 'still'].includes(background.motion) ? background.motion : 'still';
     frame.style.setProperty('--background-first', background.first);
     frame.style.setProperty('--background-second', background.second);
     frame.style.setProperty('--motion-duration', `${background.speed}s`);
-    lyrics.textContent = text;
+    lyrics.textContent = mode === 'chords' ? chart : text;
+    if (!drummer || mode !== 'drummer') return;
+
+    let panel = frame.querySelector('.projector-drummer');
+    if (!panel) {
+        panel = document.createElement('div');
+        panel.className = 'projector-drummer';
+        const title = document.createElement('span');
+        const section = document.createElement('strong');
+        const next = document.createElement('span');
+        const beat = document.createElement('span');
+        beat.className = 'projector-drummer-beat';
+        beat.setAttribute('aria-hidden', 'true');
+        const tempo = document.createElement('strong');
+        panel.append(title, section, next, beat, tempo);
+        frame.append(panel);
+    }
+    const [title, section, next, , tempo] = panel.children;
+    title.textContent = drummer.title;
+    section.textContent = drummer.section;
+    next.textContent = `Next in chart · ${drummer.next}`;
+    tempo.textContent = `${drummer.bpm} BPM`;
+    frame.style.setProperty('--beat-interval', `${60 / drummer.bpm}s`);
 }
 
 function slidesFromChart(text) {
-    return parseSections(text).flatMap((section) => {
-        const lyrics = section.text.split('\n')
-            .filter((line) => !line.trimStart().startsWith('>'))
-            .map((line) => line.replace(/<[^<>]+>/g, '').trim())
-            .filter(Boolean);
-        if (!lyrics.length) return [{ section: section.key, text: '' }];
+    return parseSections(text).flatMap((section, index, sections) => {
+        const next = sections[index + 1]?.key || 'End of chart';
         const slides = [];
-        for (let i = 0; i < lyrics.length; i += 4) {
-            slides.push({ section: section.key, text: lyrics.slice(i, i + 4).join('\n') });
+        let lyrics = [];
+        let raw = [];
+        function addSlide() {
+            slides.push({ section: section.key, next, text: lyrics.join('\n'), raw });
+            lyrics = [];
+            raw = [];
         }
+        for (const line of section.text.split('\n')) {
+            if (!line.trim()) continue;
+            if (lyrics.length >= 4) addSlide();
+            raw.push(line);
+            if (line.trimStart().startsWith('>')) continue;
+            const lyric = line.replace(/<[^<>]+>/g, '').trim();
+            if (lyric) lyrics.push(lyric);
+        }
+        if (raw.length || !slides.length) addSlide();
         return slides;
     });
+}
+
+function renderChordSlide(slide, shift, key) {
+    const flats = keyUsesFlats(shiftedKeyName(key, shift));
+    return slide.raw.map((line) => {
+        const text = line.trimStart();
+        if (text.startsWith('>')) {
+            const chords = text.slice(1);
+            return shift ? transposeChordLine(chords, shift, flats) : chords;
+        }
+        return line.replace(/<([^<>]+)>/g, (_, chords) =>
+            `[${shift ? transposeChordLine(chords, shift, flats) : chords}]`);
+    }).join('\n');
 }
 
 function bootProjector(code) {
@@ -80,22 +126,50 @@ async function bootPresenter() {
     let blackout = false;
     let syncing = false;
     let connected = false;
+    let controlsRoom = false;
+    let viewerUid = null;
+    let followRequest = '';
     let songListSignature = '';
     let entries = [];
 
     const status = (message) => { $('presenterStatus').textContent = message; };
+    const view = $('projectorView');
+    try {
+        const saved = localStorage.getItem('worsync_projector_view');
+        if (['lyrics', 'chords', 'drummer'].includes(saved)) view.value = saved;
+    } catch {}
+
+    function makeFrame(slide, chart, blank) {
+        if (!slide || !chart) return { type: 'frame', blank: true, background };
+        const shared = room?.currentSongId === chart.id;
+        const shift = shared ? Number(room.transposeOffset) || 0 : 0;
+        const bpm = Math.min(300, Math.max(30, Number(shared ? room.songBpm ?? chart.bpm : chart.bpm) || 120));
+        return {
+            type: 'frame', text: slide.text, chart: renderChordSlide(slide, shift, chart.key),
+            mode: view.value, blank, background,
+            drummer: { title: chart.title || 'Untitled song', section: slide.section, next: slide.next, bpm }
+        };
+    }
+
     const sendOutput = () => {
-        const frame = { type: 'frame', text: live?.text || '', blank: !live || blackout, background };
+        const frame = makeFrame(live, live?.chart, blackout);
         paintFrame($('livePreview'), $('livePreviewLyrics'), frame);
         channel.postMessage(frame);
     };
+    view.addEventListener('change', () => {
+        try { localStorage.setItem('worsync_projector_view', view.value); } catch {}
+        updatePreview();
+        sendOutput();
+    });
     channel.onmessage = ({ data }) => { if (data?.type === 'ready') sendOutput(); };
     window.addEventListener('pagehide', () => channel.postMessage({ type: 'frame', blank: true, background }));
 
     function updatePreview() {
         const slide = slides[selected];
-        paintFrame($('slidePreview'), $('slidePreviewLyrics'), { text: slide?.text || '', blank: !slide, background });
-        $('takeLive').disabled = !slide || !connected || syncing;
+        paintFrame($('slidePreview'), $('slidePreviewLyrics'), makeFrame(slide, song, !slide));
+        const canShow = controlsRoom || (song?.id === room?.currentSongId && slide?.section === room?.activeSection);
+        $('takeLive').disabled = !slide || !connected || !canShow || syncing;
+        $('takeLive').textContent = controlsRoom ? 'Go live' : 'Show slide';
         $('slidePrevious').disabled = !slide || selected === 0;
         $('slideNext').disabled = !slide || selected >= slides.length - 1;
         $('blankProjector').disabled = !live;
@@ -191,7 +265,7 @@ async function bootPresenter() {
         }));
     }
 
-    async function chooseSong(entry) {
+    async function chooseSong(entry, followSection) {
         const request = ++songRequest;
         let chart = entry;
         if (typeof chart.text !== 'string') {
@@ -200,7 +274,7 @@ async function bootPresenter() {
                 if (request !== songRequest) return;
                 if (!snapshot.exists()) {
                     status('This song is no longer in the library.');
-                    return;
+                    return false;
                 }
                 chart = { ...snapshot.data(), id: entry.id };
             } catch {
@@ -210,10 +284,49 @@ async function bootPresenter() {
         }
         song = chart;
         slides = slidesFromChart(chart.text);
-        const active = room?.currentSongId === song.id ? slides.findIndex(({ section }) => section === room.activeSection) : -1;
-        selected = Math.max(0, active);
+        const requestedSection = followSection ?? (room?.currentSongId === song.id ? room.activeSection : '');
+        selected = Math.max(0, slides.findIndex(({ section }) => section === requestedSection));
         renderSongs();
         renderSlides();
+        return true;
+    }
+
+    function projectSelected() {
+        live = { ...slides[selected], songId: song.id, chart: song, index: selected };
+        sendOutput();
+        updatePreview();
+    }
+
+    async function followRoom() {
+        if (syncing) return;
+        const activeSongId = room?.currentSongId;
+        const activeSection = room?.activeSection;
+        if (!activeSongId) {
+            if (live) {
+                live = null;
+                sendOutput();
+                updatePreview();
+            }
+            return;
+        }
+        if (live?.songId === activeSongId && live?.section === activeSection) {
+            sendOutput();
+            return;
+        }
+        const cue = JSON.stringify([roomGeneration, activeSongId, activeSection]);
+        if (followRequest === cue) return;
+        followRequest = cue;
+        try {
+            if (song?.id !== activeSongId) {
+                const entry = entries.find(({ id }) => id === activeSongId) || { id: activeSongId };
+                if (!await chooseSong(entry, activeSection)) return;
+            }
+            if (followRequest !== cue || room?.currentSongId !== activeSongId || room.activeSection !== activeSection) return;
+            selected = Math.max(0, slides.findIndex(({ section }) => section === activeSection));
+            if (slides[selected]) projectSelected();
+        } finally {
+            if (followRequest === cue) followRequest = '';
+        }
     }
 
     function disconnect(message) {
@@ -225,6 +338,9 @@ async function bootPresenter() {
         roomRef = null;
         connected = false;
         syncing = false;
+        controlsRoom = false;
+        viewerUid = null;
+        followRequest = '';
         song = null;
         slides = [];
         entries = [];
@@ -236,13 +352,25 @@ async function bootPresenter() {
         status(message);
     }
 
-    function connect() {
+    async function connect() {
         const roomCode = $('presenterRoomCode').value.trim().toUpperCase();
         if (!/^[A-Z0-9_-]{3,20}$/.test(roomCode)) return status('Enter a valid WorSync room code.');
-        const uid = auth.currentUser?.uid;
-        if (!uid) return status('Open WorSync and sign in as the room host in this browser.');
         disconnect(`Connecting to ${roomCode}…`);
         const generation = roomGeneration;
+        if (!auth.currentUser) {
+            $('presenterConnectButton').disabled = true;
+            try {
+                await firebaseAuth.signInAnonymously(auth);
+            } catch {
+                status('Could not start a guest session. Sign in to WorSync and try again.');
+                return;
+            } finally {
+                $('presenterConnectButton').disabled = false;
+            }
+        }
+        if (generation !== roomGeneration) return;
+        const uid = auth.currentUser?.uid;
+        viewerUid = uid;
         roomRef = firestore.doc(db, 'jamRooms', roomCode);
         unsubscribe = firestore.onSnapshot(roomRef, { includeMetadataChanges: true }, (snapshot) => {
             if (generation !== roomGeneration) return;
@@ -254,7 +382,8 @@ async function bootPresenter() {
             }
             const data = snapshot.data();
             if (!data || ['ended', 'deleting'].includes(data.status)) return disconnect('This room is closed or unavailable.');
-            if (data.hostUid !== uid || auth.currentUser?.uid !== uid) return disconnect('Connect using the same WorSync account that hosts this room.');
+            if (auth.currentUser?.uid !== uid) return disconnect('Your WorSync session changed. Connect again to continue.');
+            controlsRoom = data.hostUid === uid;
             if (!room) {
                 const url = new URL(location.href);
                 url.searchParams.set('room', roomCode);
@@ -271,9 +400,8 @@ async function bootPresenter() {
                 entries = ids.map((id) => byId.get(id) || { id });
                 renderSongs();
                 if (!entries.some((entry) => entry.id === song?.id)) {
-                    const start = entries.find((entry) => entry.id === data.currentSongId) || entries[0];
-                    if (start) chooseSong(start);
-                    else {
+                    if (!data.currentSongId && entries.length) chooseSong(entries[0]);
+                    else if (!entries.length && !data.currentSongId) {
                         ++songRequest;
                         song = null;
                         slides = [];
@@ -282,8 +410,11 @@ async function bootPresenter() {
                 }
             }
             updatePreview();
-            if (!syncing) status(entries.length ? `Connected to ${roomCode} · ${entries.length} songs`
-                : `Connected to ${roomCode}. Add songs to its setlist in WorSync.`);
+            if (!syncing) {
+                status(entries.length ? `Connected to ${roomCode} · ${controlsRoom ? 'Host controls' : 'Following room host'}`
+                    : `Connected to ${roomCode}. Add songs to its setlist in WorSync.`);
+                followRoom();
+            }
         }, () => {
             if (generation === roomGeneration) disconnect('Live room access was lost. Connect again to retry.');
         });
@@ -295,11 +426,11 @@ async function bootPresenter() {
         const { id, bpm } = song;
         const generation = roomGeneration;
         const ref = roomRef;
-        live = { ...slide, songId: id, index: selected };
+        const sameSection = room.currentSongId === id && room.activeSection === slide.section;
+        if (!controlsRoom && !sameSection) return;
         blackout = false;
-        sendOutput();
-        updatePreview();
-        if (room.currentSongId === id && room.activeSection === slide.section) return;
+        projectSelected();
+        if (sameSection) return;
 
         syncing = true;
         updatePreview();
@@ -330,7 +461,7 @@ async function bootPresenter() {
     });
 
     firebaseAuth.onAuthStateChanged(auth, (user) => {
-        if (room && room.hostUid !== user?.uid) disconnect('Sign in to WorSync as the room host to continue.');
+        if (viewerUid && user?.uid !== viewerUid) disconnect('Your WorSync session changed. Connect again to continue.');
     });
     $('presenterConnectButton').disabled = false;
     $('roomConnect').addEventListener('submit', (event) => { event.preventDefault(); connect(); });
@@ -339,7 +470,7 @@ async function bootPresenter() {
         $('presenterRoomCode').value = existing;
         connect();
     } else if (!auth.currentUser) {
-        status('Open WorSync and sign in as the room host, then enter your room code here.');
+        status('Enter a room code to follow the host. Sign in to WorSync first if you want host controls.');
     }
 }
 

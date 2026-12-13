@@ -380,9 +380,9 @@ For each release, update the footer version, What's new text, and CSS and JavaSc
 
 WorSync Presenter
 
-On desktop, open a room you host and select **Presenter**. The Presenter can also connect by room code from `presenter.html` when the browser is signed in as the room host. Build or reorder the room setlist in WorSync, then pick the song and slide in Presenter.
+On desktop, open a room you host and select **Presenter**. Presenter can also connect by room code from `presenter.html`. If a phone is hosting, the projector follows the phone’s live song and section. Sign in on desktop with the host account to control shared cues from Presenter. Build or reorder the room setlist in WorSync, then pick the song and slide in Presenter.
 
-Use **Open projector** to open the output in a second window. Move it to the projector display and select **Fullscreen**. **Go live** updates the projector and syncs the song and section to the room. Lyric slides inside the same section share one section cue on phones. **Blackout** and motion background settings apply only to the desktop output. The background controls remember colors, animation style, and speed in the browser.
+Use **Open projector** to open the output in a second window. Move it to the projector display and select **Fullscreen**. **Go live** updates the projector and syncs the song and section to the room. Lyric slides inside the same section share one section cue on phones. Choose Lyrics, Lyrics + chords, or Drummer for the projector. **Blackout**, the output mode, and motion background settings apply only to the desktop output. The background controls remember colors, animation style, and speed in the browser.
 
 Admin dashboard setup
 

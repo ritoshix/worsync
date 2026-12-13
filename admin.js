@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.4', 'Presenter follow and output modes', [
+        'Presenter follows rooms hosted from a phone and preserves desktop host controls.',
+        'Projector output can show lyrics, shared chords, or a drummer dashboard.'
+    ]],
     ['v1.2.3', 'WorSync Presenter', [
         'Added a desktop operator workspace and a separate fullscreen lyric output.',
         'Live song and section changes sync with phones in the same room.',

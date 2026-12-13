@@ -29,7 +29,7 @@
             if (m) m.setAttribute('content', theme === 'light' ? '#f3f5fb' : '#0a0f1d');
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=1.2.3">
+    <link rel="stylesheet" href="style.css?v=1.2.4">
 </head>
 <body id="appBody">
 
@@ -165,7 +165,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.2.3</span>
+                What's new <span id="appVersion">v1.2.4</span>
             </button>
         </footer>
     </div>
@@ -246,8 +246,8 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>WorSync Presenter adds a separate desktop workspace with a fullscreen lyric output.</li>
-            <li>Going live syncs song and section changes to the room, while motion backgrounds stay on the projector.</li>
+            <li>Presenter follows the active song and section when a phone hosts the room.</li>
+            <li>Desktop output can show lyrics, lyrics with shared chords, or Drummer Mode.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -671,6 +671,6 @@ We lift our hearts in song</pre>
     </script>
 
     <!-- App logic -->
-    <script type="module" src="app.js?v=1.2.3"></script>
+    <script type="module" src="app.js?v=1.2.4"></script>
 </body>
 </html>
