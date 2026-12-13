@@ -7,6 +7,11 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.3', 'WorSync Presenter', [
+        'Added a desktop operator workspace and a separate fullscreen lyric output.',
+        'Live song and section changes sync with phones in the same room.',
+        'Editable projector backgrounds stay on the desktop.'
+    ]],
     ['v1.2.2', 'Setlist order and navigation', [
         'The setlist displays songs in their playing order.',
         'Hosts can move songs up or down without switching the active chart.',

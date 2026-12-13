@@ -378,6 +378,12 @@ WorSync starts at `v1.0.0`. For each routine release, increase the last number b
 
 For each release, update the footer version, What's new text, and CSS and JavaScript version suffixes in `index.html`. Set the same `RELEASE` in `sw.js` and bump its cache version. The footer version determines when the popup appears again.
 
+WorSync Presenter
+
+On desktop, open a room you host and select **Presenter**. The Presenter can also connect by room code from `presenter.html` when the browser is signed in as the room host. Build or reorder the room setlist in WorSync, then pick the song and slide in Presenter.
+
+Use **Open projector** to open the output in a second window. Move it to the projector display and select **Fullscreen**. **Go live** updates the projector and syncs the song and section to the room. Lyric slides inside the same section share one section cue on phones. **Blackout** and motion background settings apply only to the desktop output. The background controls remember colors, animation style, and speed in the browser.
+
 Admin dashboard setup
 
 The dashboard is available from **Account → Admin dashboard** to users with the Firebase Auth custom claim `admin: true`. Sign out and back in after granting the claim. Deploy the checked-in `firestore.rules` to the `worsync` project to enable admin room listing, room cleanup, and shared library editing and deletion. Existing hosts can still operate their own rooms. Creating new songs remains available to signed-in users.

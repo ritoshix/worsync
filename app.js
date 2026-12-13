@@ -1,3 +1,5 @@
+import { firebaseConfig } from './firebase-config.js';
+import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
     getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
@@ -5,16 +7,6 @@ import {
     signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, reload, signOut
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, getDoc, getDocsFromServer, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-const firebaseConfig = {
-    apiKey: "AIzaSyBOZIHmxS_CXwTAzt6dqnDf975BPyiD_uw",
-    authDomain: "worsync.firebaseapp.com",
-    projectId: "worsync",
-    storageBucket: "worsync.firebasestorage.app",
-    messagingSenderId: "895924376915",
-    appId: "1:895924376915:web:4b5976dd8babc37b3dbda6",
-    measurementId: "G-45FS4H1890"
-};
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -228,7 +220,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.2.2');
+        const { openAdminDashboard } = await import('./admin.js?v=1.2.3');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -437,39 +429,6 @@ function renderLyricLine(line, shift, flats) {
     return out + esc(line.slice(last));
 }
 
-// Repeated headings stay separate: "Chorus", "Chorus (2)", ...
-function parseSections(text) {
-    const sections = [];
-    let cur = { name: 'Intro', lines: [] };
-    const push = () => {
-        if (!cur.lines.some((l) => l.trim() !== '')) return;
-        sections.push({ name: cur.name, text: cur.lines.join('\n') });
-    };
-    (text || '').split('\n').forEach((line) => {
-        const t = line.trim();
-        if (t.startsWith('[') && t.endsWith(']') && t.length > 2) {
-            push();
-            cur = { name: t.slice(1, -1).trim() || 'Section', lines: [] };
-        } else {
-            cur.lines.push(line);
-        }
-    });
-    push();
-
-    const originalNames = new Set(sections.map((section) => section.name));
-    const used = new Set();
-    return sections.map((section) => {
-        let key = section.name;
-        if (used.has(key)) {
-            let count = 2;
-            do {
-                key = `${section.name} (${count++})`;
-            } while (originalNames.has(key) || used.has(key));
-        }
-        used.add(key);
-        return { ...section, key };
-    });
-}
 /* MUSIC-END */
 
 const IMPORT_CHORD = /^[A-G][#b]?(?:(?:maj|min|dim|aug|sus|add|omit|no|m|M|Δ|°|ø|[+−-]|[#b]?\d+)|\((?:[#b]?\d+)(?:,[#b]?\d+)*\))*(?:\/[A-G][#b]?)?$/;
@@ -1598,6 +1557,7 @@ window.leaveRoomAndRefresh = async () => {
 function setupUI() {
     $('roomSetupScreen').classList.add('hidden');
     $('activeRoomDisplay').innerText = `Room: ${currentRoomId}`;
+    $('roomPresenterLink').href = `presenter.html?room=${encodeURIComponent(currentRoomId)}`;
     $('metronomeContainer').classList.remove('hidden');
     $('drummerModeBtn').classList.remove('hidden');
 

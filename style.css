@@ -726,3 +726,6 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 #songImportStatus:not(:empty) { margin-top: 6px; }
 #addSongModal .btn-row { display: flex; flex-wrap: wrap; }
 #addSongModal .btn-row > button { flex: 1 0 auto; }
+
+.desktop-presenter { display: none; }
+@media (min-width: 768px) { .desktop-presenter { display: inline-flex; text-decoration: none; flex: none; } }

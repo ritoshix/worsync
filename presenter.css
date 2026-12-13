@@ -1,0 +1,42 @@
+.presenter-page { background: #0b1120; }
+.presenter-header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+.presenter-brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; color: var(--text); text-decoration: none; font-size: 18px; font-weight: 800; }
+.presenter-brand img { border-radius: 10px; }
+.presenter-connect, .presenter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.presenter-connect .field { width: min(132px, 36vw); min-height: 36px; padding: 6px 8px; }
+.presenter-connect label, .presenter-hint { font-size: 12px; color: var(--muted); }
+.presenter-workspace { width: min(100%, 1680px); margin-inline: auto; padding: 18px 20px; display: grid; grid-template-columns: minmax(170px, 1fr) minmax(260px, 2fr) minmax(240px, 1.35fr); gap: 12px; align-items: start; }
+.presenter-status { grid-column: 1 / -1; min-height: 22px; color: var(--muted); }
+.presenter-panel { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.presenter-panel h2 { margin-bottom: 10px; font-size: 15px; }
+.presenter-main, .presenter-preview { display: grid; min-width: 0; gap: 12px; }
+.presenter-list { display: grid; gap: 6px; max-height: 58vh; overflow-y: auto; }
+.presenter-list button { text-align: left; justify-content: start; overflow-wrap: anywhere; }
+.presenter-link { display: inline-block; margin-top: 12px; color: var(--accent); font-size: 12px; }
+.presenter-slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 8px; max-height: 58vh; overflow-y: auto; }
+.presenter-slide { min-height: 90px; display: grid; align-content: start; gap: 4px; padding: 9px; text-align: left; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); }
+.presenter-slide [data-slide-lines] { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; font-size: 11px; }
+.presenter-slide[aria-pressed="true"], .presenter-list [aria-pressed="true"] { border-color: var(--accent); }
+.presenter-slide[aria-current="true"] { box-shadow: inset 3px 0 var(--green); }
+.presenter-actions { margin-top: 10px; }
+.presenter-hint { margin-top: 8px; }
+.background-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
+.background-controls label { display: grid; gap: 5px; font-size: 12px; }
+.background-controls input[type="color"] { width: 50px; height: 34px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2); }
+
+.presenter-frame { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; aspect-ratio: 16 / 9; padding: 8%; border-radius: 10px; background: #000; color: white; text-align: center; }
+.presenter-frame::before { content: ""; position: absolute; inset: -28%; z-index: -1; background: radial-gradient(ellipse at 23% 29%, var(--background-first, #102b53), transparent 68%), radial-gradient(ellipse at 77% 70%, var(--background-second, #351c52), #070b13 72%); }
+.presenter-frame[data-motion="drift"]::before { animation: presenter-drift var(--motion-duration, 18s) ease-in-out infinite alternate; }
+.presenter-frame[data-motion="pulse"]::before { animation: presenter-pulse var(--motion-duration, 18s) ease-in-out infinite alternate; }
+.presenter-frame[data-blank="true"]::before, .presenter-frame[data-blank="true"] p { display: none; }
+.presenter-frame p { max-width: 100%; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.22; font-weight: 750; font-size: clamp(11px, 1.45vw, 19px); text-shadow: 0 2px 6px #000; }
+@keyframes presenter-drift { to { transform: translate(9%, -7%) scale(1.16); } }
+@keyframes presenter-pulse { to { transform: scale(1.18); filter: brightness(.82); } }
+.projector-output { position: fixed; inset: 0; background: black; }
+.projector-output .presenter-frame { height: 100%; width: 100%; aspect-ratio: auto; border-radius: 0; }
+.projector-output .presenter-frame p { font-size: clamp(20px, min(5.6vw, 9vh), 132px); }
+#projectorFullscreen { position: absolute; right: 16px; bottom: 16px; opacity: 0; }
+.projector-output:hover #projectorFullscreen, #projectorFullscreen:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .presenter-frame::before { animation: none !important; } }
+@media (max-width: 850px) { .presenter-workspace { grid-template-columns: minmax(130px, 1fr) minmax(200px, 2fr); } .presenter-preview { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .presenter-workspace, .presenter-preview { grid-template-columns: 1fr; } }
