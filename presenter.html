@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="style.css?v=1.2.6">
-    <link rel="stylesheet" href="presenter.css?v=1.2.6">
+    <link rel="stylesheet" href="style.css?v=1.2.7">
+    <link rel="stylesheet" href="presenter.css?v=1.2.7">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -39,10 +39,29 @@
             <details class="presenter-panel service-panel">
                 <summary>Scripture and service slides</summary>
                 <form id="bibleSearch" class="presenter-connect">
-                    <label for="bibleReference">World English Bible</label>
+                    <label for="bibleTranslation">Bible translation</label>
+                    <select id="bibleTranslation" class="select">
+                        <option value="web">World English Bible</option>
+                        <option value="tglulb">Tagalog Unlocked Literal Bible</option>
+                    </select>
+                    <label for="bibleReference">Bible reference</label>
                     <input id="bibleReference" class="field" placeholder="John 3:16–18" maxlength="80" required>
                     <button id="bibleLookup" class="btn btn-ghost btn-sm" type="submit">Find passage</button>
                 </form>
+                <p id="tagalogBibleCredit" class="presenter-hint hidden">Tagalog ULB © 2018 Door43 World Missions Community · <a class="presenter-link" href="https://ebible.org/tglulb/copyright.htm" target="_blank" rel="noopener">Source and CC BY-SA 4.0 license</a></p>
+                <details class="bible-import">
+                    <summary>Import a Bible translation</summary>
+                    <form id="bibleImportForm" class="service-editor">
+                        <label>Translation name <input id="bibleImportName" class="field" maxlength="60" required></label>
+                        <label>Bible file <input id="bibleImportFile" class="field" type="file" accept=".txt,.xml,text/plain,application/xml,text/xml" required></label>
+                        <p class="presenter-hint">Use verse-per-line TXT (for example, GEN 1:1 followed by the verse text), Zefania XML, or OpenSong XML. Import only files you’re authorized to use.</p>
+                        <div class="presenter-actions">
+                            <button id="bibleImportButton" class="btn btn-ghost btn-sm" type="submit">Import translation</button>
+                            <button id="bibleRemoveTranslation" class="btn btn-danger btn-sm hidden" type="button">Remove selected import</button>
+                        </div>
+                    </form>
+                </details>
+                <p id="serviceStatus" class="presenter-hint" role="status"></p>
                 <form id="serviceEditor" class="service-editor">
                     <label>Slide type
                         <select id="serviceType" class="select">
@@ -59,7 +78,6 @@
                         <button id="returnToRoomCue" class="btn btn-ghost btn-sm hidden" type="button">Follow live song</button>
                     </div>
                 </form>
-                <p id="serviceStatus" class="presenter-hint" role="status"></p>
                 <div id="serviceCueList" class="service-cue-list"></div>
             </details>
             <section class="presenter-panel">
@@ -103,6 +121,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="presenter.js?v=1.2.6"></script>
+    <script type="module" src="presenter.js?v=1.2.7"></script>
 </body>
 </html>

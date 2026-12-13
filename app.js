@@ -220,7 +220,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.2.6');
+        const { openAdminDashboard } = await import('./admin.js?v=1.2.7');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);

@@ -1,6 +1,6 @@
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
-import { lookupPassage } from './presenter-bible.js';
+import { importBibleTranslation, listBibleTranslations, lookupPassage, removeBibleTranslation } from './presenter-bible.js';
 import { shiftedKeyName, keyUsesFlats, transposeChordLine } from './chart-music.js';
 
 const $ = (id) => document.getElementById(id);
@@ -494,19 +494,74 @@ function bootPresenter() {
         chooseServiceCue(cue);
         showServiceStatus('Saved. Choose a slide and select Go live.');
     });
+    const translationSelect = $('bibleTranslation');
+    let bibleTranslations = [];
+    function updateTranslationControls() {
+        const edition = bibleTranslations.find(({ id }) => id === translationSelect.value);
+        $('tagalogBibleCredit').classList.toggle('hidden', translationSelect.value !== 'tglulb');
+        $('bibleRemoveTranslation').classList.toggle('hidden', !edition?.custom);
+        try { localStorage.setItem('worsync_bible_translation', translationSelect.value); } catch {}
+    }
+
+    async function renderBibleTranslations(preferred = translationSelect.value) {
+        bibleTranslations = await listBibleTranslations();
+        translationSelect.replaceChildren(...bibleTranslations.map(({ id, name }) => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = name;
+            return option;
+        }));
+        translationSelect.value = bibleTranslations.some(({ id }) => id === preferred) ? preferred : 'web';
+        updateTranslationControls();
+    }
+
+    let preferredTranslation;
+    try { preferredTranslation = localStorage.getItem('worsync_bible_translation'); } catch {}
+    renderBibleTranslations(preferredTranslation);
+    translationSelect.addEventListener('change', updateTranslationControls);
+
+    $('bibleImportForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = $('bibleImportButton');
+        button.disabled = true;
+        showServiceStatus('Reading Bible file…');
+        try {
+            const id = await importBibleTranslation($('bibleImportName').value, $('bibleImportFile').files[0]);
+            await renderBibleTranslations(id);
+            $('bibleImportForm').reset();
+            showServiceStatus('Translation saved on this laptop. Enter a reference to look up a passage.');
+        } catch (error) {
+            showServiceStatus(error.message || 'Could not import the Bible file.');
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    $('bibleRemoveTranslation').addEventListener('click', async () => {
+        const edition = bibleTranslations.find(({ id, custom }) => custom && id === translationSelect.value);
+        if (!edition || !confirm(`Remove “${edition.name}” from this laptop?`)) return;
+        try {
+            await removeBibleTranslation(edition.id);
+            await renderBibleTranslations('web');
+            showServiceStatus('Imported translation removed.');
+        } catch {
+            showServiceStatus('Could not remove the translation.');
+        }
+    });
+
     $('bibleSearch').addEventListener('submit', async (event) => {
         event.preventDefault();
         const lookup = $('bibleLookup');
         lookup.disabled = true;
         showServiceStatus('Looking up passage…');
         try {
-            const passage = await lookupPassage($('bibleReference').value);
+            const passage = await lookupPassage($('bibleReference').value, translationSelect.value);
             const existing = $('serviceText').value.trim();
             if (existing && existing !== passage.text && !confirm('Replace the current slide draft with this passage?')) {
                 showServiceStatus('Kept the current draft.');
                 return;
             }
-            editingCue = { ...passage, translation: 'WEB' };
+            editingCue = passage;
             $('serviceType').value = 'scripture';
             $('serviceTitle').value = passage.title;
             $('serviceText').value = passage.text;
