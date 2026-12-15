@@ -70,3 +70,7 @@
 .bible-import { margin-top: 12px; padding: 8px 0; border-block: 1px solid var(--border); }
 .bible-import summary { cursor: pointer; font-weight: 650; }
 #tagalogBibleCredit .presenter-link { margin: 0; }
+
+.playlist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px; }
+.playlist-row > button:first-child { justify-content: start; text-align: left; overflow-wrap: anywhere; }
+.playlist-row [aria-pressed="true"] { border-color: var(--accent); }

@@ -6,6 +6,7 @@ import { shiftedKeyName, keyUsesFlats, transposeChordLine } from './chart-music.
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const SAVED_SET_KEY = 'worsync_presenter_saved_set';
+const PLAYLIST_KEY = 'worsync_presenter_playlist';
 const SERVICE_CUE_KEY = 'worsync_presenter_service_cues';
 const defaults = { first: '#102b53', second: '#351c52', motion: 'drift', speed: 18 };
 
@@ -184,6 +185,14 @@ function bootPresenter() {
     let cloudStart;
     let serviceCues = readServiceCues();
     let editingCue = null;
+    let playlist = [];
+    let playlistCursor = null;
+    let fromPlaylist = false;
+    try {
+        const saved = JSON.parse(localStorage.getItem(PLAYLIST_KEY));
+        if (Array.isArray(saved)) playlist = saved.filter((item) =>
+            item?.id && typeof item.chart?.id === 'string' && typeof item.chart.text === 'string');
+    } catch {}
 
     const status = (message) => { $('presenterStatus').textContent = message; };
     const view = $('projectorView');
@@ -227,9 +236,18 @@ function bootPresenter() {
         const slide = slides[selected];
         paintFrame($('slidePreview'), $('slidePreviewLyrics'), makeFrame(slide, song, !slide));
         const service = !!song?.kind;
+        const local = offlinePlayback || (fromPlaylist && !connected && !roomRef);
+        const inRoom = !fromPlaylist || entries.some((entry) => entry.id === song?.id);
         const canShow = controlsRoom || (song?.id === room?.currentSongId && slide?.section === room?.activeSection);
-        $('takeLive').disabled = !slide || (service ? false : !connected || !canShow || syncing);
-        $('takeLive').textContent = service || controlsRoom || offlinePlayback ? 'Go live' : 'Show slide';
+        $('takeLive').disabled = !slide || (!service && !local && (!connected || !inRoom || !canShow || syncing));
+        $('takeLive').textContent = service || controlsRoom || local ? 'Go live' : 'Show slide';
+        $('playlistAdd').disabled = !slide;
+        const cursorIndex = playlist.findIndex(({ id }) => id === playlistCursor);
+        $('playlistPrevious').disabled = cursorIndex <= 0;
+        $('playlistNext').disabled = cursorIndex >= playlist.length - 1;
+        for (const button of $('presenterPlaylist').querySelectorAll('[data-playlist-id]')) {
+            button.setAttribute('aria-pressed', String(button.dataset.playlistId === playlistCursor));
+        }
         $('returnToRoomCue').classList.toggle('hidden', !room?.currentSongId || (!song?.kind && !live?.chart?.kind));
         $('saveOfflineSet').disabled = !connected || offlinePlayback || !entries.length || saving;
         $('openOfflineSet').disabled = !savedSet || saving;
@@ -356,7 +374,7 @@ function bootPresenter() {
         }));
     }
 
-    async function chooseSong(entry, followSection) {
+    async function chooseSong(entry, followSection, playlistItem = false) {
         const request = ++songRequest;
         let chart;
         try {
@@ -367,6 +385,7 @@ function bootPresenter() {
         }
         if (request !== songRequest) return false;
         song = chart;
+        fromPlaylist = playlistItem;
         slides = slidesFromChart(chart.text);
         const requestedSection = followSection ?? (room?.currentSongId === song.id ? room.activeSection : '');
         selected = Math.max(0, slides.findIndex(({ section }) => section === requestedSection));
@@ -413,14 +432,107 @@ function bootPresenter() {
         }
     }
 
-    function chooseServiceCue(cue) {
+    function chooseServiceCue(cue, playlistItem = false) {
         ++songRequest;
         song = cue;
+        fromPlaylist = playlistItem;
         selected = 0;
         slides = slidesFromServiceCue(cue);
         renderSongs();
         renderSlides();
     }
+
+    const playlistStatus = (message) => { $('playlistStatus').textContent = message; };
+
+    function savePlaylist(items) {
+        try {
+            localStorage.setItem(PLAYLIST_KEY, JSON.stringify(items));
+        } catch {
+            playlistStatus('Could not save the playlist. Check available browser storage.');
+            return false;
+        }
+        playlist = items;
+        renderPlaylist();
+        updatePreview();
+        return true;
+    }
+
+    async function choosePlaylistItem(item) {
+        if (item.chart.kind) {
+            const latest = serviceCues.find(({ id }) => id === item.chart.id);
+            chooseServiceCue(latest || item.chart, true);
+        } else {
+            const chart = entries.find(({ id }) => id === item.chart.id);
+            if (!await chooseSong(chart || item.chart, '', true)) return;
+        }
+        playlistCursor = item.id;
+        playlistStatus(!item.chart.kind && connected && !offlinePlayback &&
+            !entries.some(({ id }) => id === item.chart.id) ? 'Add this song to the connected room before going live.' : '');
+        updatePreview();
+    }
+
+    function renderPlaylist() {
+        const list = $('presenterPlaylist');
+        const focused = document.activeElement;
+        const key = list.contains(focused) ? focused.dataset.playlistFocus : '';
+        list.replaceChildren(...playlist.map((item, index) => {
+            const row = document.createElement('div');
+            row.className = 'playlist-row';
+            const title = item.chart.title || 'Untitled song';
+            const type = item.chart.kind === 'scripture' ? 'Scripture' : item.chart.kind === 'announcement' ? 'Announcement' : 'Song';
+            const add = (text, label, name, handler, disabled = false) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-ghost btn-sm';
+                button.textContent = text;
+                button.setAttribute('aria-label', label);
+                button.dataset.playlistFocus = item.id + name;
+                button.disabled = disabled;
+                button.onclick = handler;
+                row.append(button);
+                return button;
+            };
+            const choose = add(`${index + 1}. ${title} · ${type}`, `Preview ${title}`, 'choose', () => choosePlaylistItem(item));
+            choose.dataset.playlistId = item.id;
+            function move(offset) {
+                const reordered = [...playlist];
+                [reordered[index], reordered[index + offset]] = [reordered[index + offset], reordered[index]];
+                savePlaylist(reordered);
+            }
+            add('↑', `Move ${title} up`, 'up', () => move(-1), index === 0);
+            add('↓', `Move ${title} down`, 'down', () => move(1), index === playlist.length - 1);
+            add('×', `Remove ${title} from playlist`, 'remove', () => {
+                if (savePlaylist(playlist.filter(({ id }) => id !== item.id))) {
+                    if (playlistCursor === item.id) playlistCursor = null;
+                    updatePreview();
+                }
+            });
+            return row;
+        }));
+        if (key) {
+            const replacement = [...list.querySelectorAll('button')].find((button) =>
+                button.dataset.playlistFocus === key && !button.disabled);
+            (replacement || $('playlistAdd')).focus({ preventScroll: true });
+        }
+    }
+
+    $('playlistAdd').onclick = () => {
+        if (!song || !slides.length) return;
+        const item = { id: crypto.randomUUID(), chart: song };
+        if (!savePlaylist([...playlist, item])) return;
+        playlistCursor = item.id;
+        fromPlaylist = true;
+        updatePreview();
+        playlistStatus('Added to the playlist on this laptop.');
+    };
+    function stepPlaylist(offset) {
+        const index = playlist.findIndex(({ id }) => id === playlistCursor);
+        const item = playlist[index + offset];
+        if (item) choosePlaylistItem(item);
+    }
+    $('playlistPrevious').onclick = () => stepPlaylist(-1);
+    $('playlistNext').onclick = () => stepPlaylist(1);
+    renderPlaylist();
 
     function showServiceStatus(message) {
         $('serviceStatus').textContent = message;
@@ -754,17 +866,20 @@ function bootPresenter() {
             showServiceStatus('On projector.');
             return;
         }
-        if (!connected || syncing) return;
+        const localPlaylist = fromPlaylist && !connected && !roomRef;
+        if ((!connected && !localPlaylist) || syncing) return;
+        if (connected && !offlinePlayback && fromPlaylist && !entries.some(({ id }) => id === song.id)) return;
         const { id, bpm } = song;
+        const playlistSong = fromPlaylist;
         const generation = roomGeneration;
         const ref = roomRef;
-        if (offlinePlayback) {
-            if (room.currentSongId !== id) {
+        if (offlinePlayback || localPlaylist) {
+            if (room && room.currentSongId !== id) {
                 room.currentSongId = id;
                 room.transposeOffset = 0;
                 room.songBpm = bpm;
             }
-            room.activeSection = slide.section;
+            if (room) room.activeSection = slide.section;
             blackout = false;
             projectSelected();
             status(`Offline playback · ${slide.section} on projector. Phones aren’t synced.`);
@@ -785,6 +900,8 @@ function bootPresenter() {
                 const current = snapshot.data();
                 if (!current || current.hostUid !== auth.currentUser?.uid ||
                     ['ended', 'deleting'].includes(current.status)) throw new Error('Room is unavailable');
+                const ids = current.setlist || current.setlistSongs?.map((entry) => entry.id) || [];
+                if (playlistSong && !ids.includes(id)) throw new Error('Song is no longer in the room setlist');
                 const fields = { activeSection: slide.section, updatedAt: Date.now() };
                 if (current.currentSongId !== id) {
                     fields.currentSongId = id;

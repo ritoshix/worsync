@@ -389,6 +389,8 @@ Before a rehearsal without internet, open Presenter online and select **Save off
 
 Open **Scripture and service slides** to look up a reference, save an editable passage, or create an announcement. Separate slides with blank lines. Bible lookup includes the public-domain [World English Bible](https://ebible.org/engwebp/copyright.htm) and the [Tagalog Unlocked Literal Bible](https://ebible.org/tglulb/copyright.htm), © 2018 Door43 World Missions Community, CC BY-SA 4.0. The first successful online lookup downloads the selected translation for offline use. **Import a Bible translation** supports verse-per-line TXT (USFM book codes or known book names), Zefania XML, and OpenSong XML files up to 20 MB. Imports stay in browser storage and work offline. Service slides are stored on this device and do not change the room’s live music cues.
 
+Select a song or service slide, then choose **Add preview to playlist** to build a running order. The playlist is saved in this browser. Use **Previous item** or **Next item** to prepare a cue, then **Go live** to project it. In a live room, add any playlist song to the room setlist before projecting it. Saved playlist charts can also be played locally when Presenter is disconnected.
+
 Admin dashboard setup
 
 The dashboard is available from **Account → Admin dashboard** to users with the Firebase Auth custom claim `admin: true`. Sign out and back in after granting the claim. Deploy the checked-in `firestore.rules` to the `worsync` project to enable admin room listing, room cleanup, and shared library editing and deletion. Existing hosts can still operate their own rooms. Creating new songs remains available to signed-in users.

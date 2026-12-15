@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="style.css?v=1.2.7">
-    <link rel="stylesheet" href="presenter.css?v=1.2.7">
+    <link rel="stylesheet" href="style.css?v=1.2.8">
+    <link rel="stylesheet" href="presenter.css?v=1.2.8">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -32,6 +32,16 @@
             <a class="presenter-link" href="./" target="_blank" rel="noopener">Manage songs in WorSync ↗</a>
         </aside>
         <section class="presenter-main">
+            <details class="presenter-panel service-panel" open>
+                <summary>Service playlist</summary>
+                <div class="presenter-actions">
+                    <button id="playlistAdd" class="btn btn-primary btn-sm" type="button" disabled>Add preview to playlist</button>
+                    <button id="playlistPrevious" class="btn btn-ghost btn-sm" type="button" disabled>Previous item</button>
+                    <button id="playlistNext" class="btn btn-ghost btn-sm" type="button" disabled>Next item</button>
+                </div>
+                <p id="playlistStatus" class="presenter-hint" role="status"></p>
+                <div id="presenterPlaylist" class="presenter-list"></div>
+            </details>
             <div class="presenter-panel">
                 <h2 id="presenterChartTitle">Song slides</h2>
                 <div id="presenterSlides" class="presenter-slides"></div>
@@ -121,6 +131,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="presenter.js?v=1.2.7"></script>
+    <script type="module" src="presenter.js?v=1.2.8"></script>
 </body>
 </html>

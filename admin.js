@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.8', 'Service playlist', [
+        'Build and reorder a running order of songs, Scripture, and announcements on the laptop.',
+        'Previous and Next item prepare the cue for preview. Go live projects it.'
+    ]],
     ['v1.2.7', 'Tagalog Bible and translation imports', [
         'Added Tagalog ULB with Tagalog book names and references.',
         'Custom Bible TXT and XML files can be imported for offline use on the laptop.'
