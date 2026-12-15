@@ -74,3 +74,12 @@
 .playlist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px; }
 .playlist-row > button:first-child { justify-content: start; text-align: left; overflow-wrap: anywhere; }
 .playlist-row [aria-pressed="true"] { border-color: var(--accent); }
+
+.presenter-host-controls { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.presenter-host-controls .field { width: 70px; min-height: 34px; padding: 4px 6px; }
+.presenter-host-controls output { min-width: 24px; text-align: center; }
+.presenter-host-controls [aria-pressed="true"] { border-color: var(--accent); }
+.presenter-library { width: min(520px, calc(100% - 24px)); max-height: 85dvh; margin: auto; color: var(--text); }
+.presenter-library::backdrop { background: rgba(4, 8, 18, .75); }
+.presenter-library .presenter-actions { justify-content: space-between; }
+.presenter-library label { display: block; margin-block: 8px 4px; }

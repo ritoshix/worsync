@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="style.css?v=1.2.8">
-    <link rel="stylesheet" href="presenter.css?v=1.2.8">
+    <link rel="stylesheet" href="style.css?v=1.2.9">
+    <link rel="stylesheet" href="presenter.css?v=1.2.9">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -15,6 +15,7 @@
             <label for="presenterRoomCode">Room code</label>
             <input id="presenterRoomCode" class="field field-code" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="CODE" required>
             <button id="presenterConnectButton" class="btn btn-primary btn-sm" type="submit" disabled>Connect</button>
+            <button id="presenterHostButton" class="btn btn-ghost btn-sm" type="button" disabled>Host room</button>
         </form>
         <button id="openProjector" class="btn btn-ghost btn-sm" type="button">Open projector</button>
     </header>
@@ -23,6 +24,32 @@
         <p class="presenter-status" id="presenterStatus" role="status">Enter a room code to follow its setlist and live song.</p>
         <aside class="presenter-panel">
             <h2 id="presenterSetlistTitle">Room setlist</h2>
+            <div id="presenterHostControls" class="presenter-host-controls hidden">
+                <div class="presenter-actions">
+                    <button id="copyPresenterRoom" class="btn btn-ghost btn-sm" type="button">Copy room code</button>
+                    <button id="presenterEndRoom" class="btn btn-danger btn-sm" type="button">End room</button>
+                </div>
+                <div class="presenter-actions">
+                    <label for="presenterRoomBpm">Shared BPM</label>
+                    <input id="presenterRoomBpm" class="field" type="number" min="30" max="300" step="1">
+                    <button id="presenterSaveBpm" class="btn btn-ghost btn-sm" type="button">Set BPM</button>
+                </div>
+                <div class="presenter-actions">
+                    <button id="presenterKeyDown" class="btn btn-ghost btn-sm" type="button" aria-label="Lower room key">Key −</button>
+                    <output id="presenterRoomKey">—</output>
+                    <button id="presenterKeyUp" class="btn btn-ghost btn-sm" type="button" aria-label="Raise room key">Key +</button>
+                </div>
+                <div class="presenter-actions">
+                    <button id="presenterFollow" class="btn btn-ghost btn-sm" type="button" aria-pressed="true">Follow on</button>
+                    <button id="presenterLiveStage" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">Live Stage off</button>
+                </div>
+                <div class="presenter-actions">
+                    <button id="presenterOpenLibrary" class="btn btn-primary btn-sm" type="button">Add from library</button>
+                    <button id="presenterMoveUp" class="btn btn-ghost btn-sm" type="button" aria-label="Move selected song up">↑</button>
+                    <button id="presenterMoveDown" class="btn btn-ghost btn-sm" type="button" aria-label="Move selected song down">↓</button>
+                    <button id="presenterRemoveSong" class="btn btn-ghost btn-sm" type="button">Remove selected</button>
+                </div>
+            </div>
             <div id="presenterSongs" class="presenter-list"></div>
             <div class="presenter-actions">
                 <button id="saveOfflineSet" class="btn btn-ghost btn-sm" type="button" disabled>Save offline set</button>
@@ -127,10 +154,21 @@
         </aside>
     </main>
 
+    <dialog id="presenterLibrary" class="presenter-panel presenter-library" aria-labelledby="presenterLibraryTitle">
+        <div class="presenter-actions">
+            <h2 id="presenterLibraryTitle">Cloud Songbook</h2>
+            <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+        </div>
+        <label for="presenterLibrarySearch">Search songs</label>
+        <input id="presenterLibrarySearch" class="field" type="search" placeholder="Title or artist">
+        <p id="presenterLibraryStatus" class="presenter-hint" role="status"></p>
+        <div id="presenterLibrarySongs" class="presenter-list"></div>
+    </dialog>
+
     <div id="projectorOutput" class="projector-output hidden">
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="presenter.js?v=1.2.8"></script>
+    <script type="module" src="presenter.js?v=1.2.9"></script>
 </body>
 </html>

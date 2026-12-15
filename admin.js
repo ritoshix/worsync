@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.2.9', 'Host rooms in Presenter', [
+        'Start and end rooms from the laptop and share their room codes.',
+        'Manage the cloud setlist, key, tempo, Follow Mode, and Live Stage from Presenter.'
+    ]],
     ['v1.2.8', 'Service playlist', [
         'Build and reorder a running order of songs, Scripture, and announcements on the laptop.',
         'Previous and Next item prepare the cue for preview. Go live projects it.'

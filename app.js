@@ -1,3 +1,4 @@
+import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
 import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine } from './chart-music.js';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
@@ -220,7 +221,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.2.8');
+        const { openAdminDashboard } = await import('./admin.js?v=1.2.9');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -331,7 +332,6 @@ const PRESENCE_STALE_MS = 70000;         // counted as gone after 70 s without a
 const PRESENCE_PRUNE_MS = 10 * 60000;    // stale presence docs are deleted after 10 min
 const RECENT_LIMIT = 6;                  // "Recently added" reads only this many songs
 const CLOUD_CACHE_TTL_MS = 15 * 60000;   // full song library is re-downloaded at most every 15 min
-const ROOM_TTL_MS = 48 * 3600000;        // optional Firestore TTL field (see README / rules notes)
 let presenceDocs = [];
 let presenceCountTimer = null;
 let lastWrittenCount = -1;
@@ -1216,7 +1216,6 @@ function startVisualMetronome(bpm) {
 /* =====================================================================
    ROOMS
    ===================================================================== */
-const ROOM_CODE_RE = /^[A-Z0-9_-]{3,20}$/;
 
 window.createRoomAsHost = async () => {
     const code = $('hostCodeInput').value.trim().toUpperCase();
@@ -1230,30 +1229,7 @@ window.createRoomAsHost = async () => {
         if (!user) return toast("Couldn't sign in. Check your connection and try again.", 'error');
 
         const roomRef = doc(db, "jamRooms", code);
-        const data = await runTransaction(db, async (transaction) => {
-            const existing = await transaction.get(roomRef);
-            if (existing.exists() && existing.data().status !== 'ended') {
-                const activeRoom = existing.data();
-                return activeRoom.status !== 'deleting' && activeRoom.hostUid === user.uid ? activeRoom : null;
-            }
-
-            const newRoom = {
-                hostUid: user.uid,
-                status: "active",
-                activeCount: 1,
-                expireAt: new Date(Date.now() + ROOM_TTL_MS),
-                currentSongId: "",
-                activeSection: "",
-                hostForceFollow: true,
-                liveStageEnabled: false,
-                transposeOffset: 0,
-                songBpm: 120,
-                setlist: [],
-                updatedAt: Date.now()
-            };
-            transaction.set(roomRef, newRoom);
-            return newRoom;
-        });
+        const data = await openHostedRoom(runTransaction, db, roomRef, user.uid);
         if (!data) return toast("That room code is already in use. Please choose another code.", 'error');
         enterRoom(code, user, data);
     } catch (err) {

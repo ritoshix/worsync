@@ -1,3 +1,4 @@
+import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { importBibleTranslation, listBibleTranslations, lookupPassage, removeBibleTranslation } from './presenter-bible.js';
@@ -171,6 +172,7 @@ function bootPresenter() {
     let live = null;
     let blackout = false;
     let syncing = false;
+    let hostBusy = false;
     let connected = false;
     let controlsRoom = false;
     let viewerUid = null;
@@ -239,9 +241,10 @@ function bootPresenter() {
         const local = offlinePlayback || (fromPlaylist && !connected && !roomRef);
         const inRoom = !fromPlaylist || entries.some((entry) => entry.id === song?.id);
         const canShow = controlsRoom || (song?.id === room?.currentSongId && slide?.section === room?.activeSection);
-        $('takeLive').disabled = !slide || (!service && !local && (!connected || !inRoom || !canShow || syncing));
+        $('takeLive').disabled = !slide || (!service && !local && (!connected || !inRoom || !canShow || syncing || hostBusy));
         $('takeLive').textContent = service || controlsRoom || local ? 'Go live' : 'Show slide';
         $('playlistAdd').disabled = !slide;
+        updateHostControls();
         const cursorIndex = playlist.findIndex(({ id }) => id === playlistCursor);
         $('playlistPrevious').disabled = cursorIndex <= 0;
         $('playlistNext').disabled = cursorIndex >= playlist.length - 1;
@@ -361,6 +364,168 @@ function bootPresenter() {
         }
         return { ...snapshot.data(), id: entry.id };
     }
+
+    const roomIds = (data) => Array.isArray(data.setlist) ? data.setlist :
+        (Array.isArray(data.setlistSongs) ? data.setlistSongs.map(({ id }) => id) : []);
+
+    function updateHostControls() {
+        const showing = controlsRoom && !offlinePlayback && !!room;
+        $('presenterHostControls').classList.toggle('hidden', !showing);
+        if (!showing) return;
+        const ready = connected && !hostBusy && !syncing;
+        const active = room.currentSongId;
+        const playing = live && live.songId === active ? live.chart : entries.find(({ id }) => id === active);
+        const index = entries.findIndex(({ id }) => id === song?.id);
+        const bpm = $('presenterRoomBpm');
+        if (document.activeElement !== bpm) bpm.value = room.songBpm ?? 120;
+        $('presenterRoomKey').textContent = playing?.key ? shiftedKeyName(playing.key, Number(room.transposeOffset) || 0) : '—';
+        for (const id of ['presenterEndRoom', 'presenterFollow', 'presenterOpenLibrary', 'presenterSaveBpm']) $(id).disabled = !ready;
+        for (const id of ['presenterKeyDown', 'presenterKeyUp', 'presenterLiveStage']) $(id).disabled = !ready || !active;
+        $('presenterMoveUp').disabled = !ready || index <= 0;
+        $('presenterMoveDown').disabled = !ready || index < 0 || index === entries.length - 1;
+        $('presenterRemoveSong').disabled = !ready || index < 0;
+        const follow = room.hostForceFollow !== false;
+        $('presenterFollow').textContent = follow ? 'Follow on' : 'Follow off';
+        $('presenterFollow').setAttribute('aria-pressed', String(follow));
+        $('presenterLiveStage').textContent = room.liveStageEnabled ? 'Live Stage on' : 'Live Stage off';
+        $('presenterLiveStage').setAttribute('aria-pressed', String(!!room.liveStageEnabled));
+    }
+
+    async function updateHostedRoom(buildFields) {
+        if (!controlsRoom || !connected || offlinePlayback || hostBusy || syncing || !roomRef) return false;
+        const generation = roomGeneration;
+        const ref = roomRef;
+        hostBusy = true;
+        updatePreview();
+        try {
+            await firestore.runTransaction(db, async (transaction) => {
+                const snapshot = await transaction.get(ref);
+                const data = snapshot.data();
+                if (!data || data.hostUid !== auth.currentUser?.uid || ['ended', 'deleting'].includes(data.status)) {
+                    throw new Error('The room is no longer active.');
+                }
+                const fields = buildFields(data);
+                if (fields) transaction.update(ref, { ...fields, updatedAt: Date.now() });
+            });
+            return generation === roomGeneration;
+        } catch (error) {
+            if (generation === roomGeneration) status(error.message || 'Could not update the room.');
+            return false;
+        } finally {
+            if (generation === roomGeneration) {
+                hostBusy = false;
+                updatePreview();
+            }
+        }
+    }
+
+    $('copyPresenterRoom').onclick = async () => {
+        if (!roomRef) return;
+        const code = roomRef.id;
+        try {
+            await navigator.clipboard.writeText(code);
+            status(`Copied room code ${code}.`);
+        } catch {
+            status(`Share room code ${code} with the team.`);
+        }
+    };
+    $('presenterEndRoom').onclick = () => {
+        if (confirm('End this room for everyone?')) updateHostedRoom(() => ({ status: 'ended', liveStageEnabled: false }));
+    };
+    $('presenterFollow').onclick = () => updateHostedRoom((data) => ({ hostForceFollow: data.hostForceFollow === false }));
+    $('presenterLiveStage').onclick = () => updateHostedRoom((data) =>
+        data.currentSongId ? ({ liveStageEnabled: !data.liveStageEnabled }) : null);
+    $('presenterSaveBpm').onclick = () => {
+        const input = $('presenterRoomBpm');
+        const bpm = Number(input.value);
+        if (bpm < 30 || bpm > 300 || !Number.isInteger(bpm)) return status('Enter a BPM from 30 to 300.');
+        updateHostedRoom(() => ({ songBpm: bpm }));
+    };
+    function transposeHost(step) {
+        updateHostedRoom((data) => data.currentSongId
+            ? ({ transposeOffset: ((Number(data.transposeOffset) || 0) + step + 12) % 12 }) : null);
+    }
+    $('presenterKeyDown').onclick = () => transposeHost(-1);
+    $('presenterKeyUp').onclick = () => transposeHost(1);
+
+    function writeSetlist(ids, embedded) {
+        const byId = new Map((embedded || []).map((entry) => [entry.id, entry]));
+        return { setlist: ids, setlistSongs: ids.map((id) => byId.get(id)).filter(Boolean) };
+    }
+
+    function moveRoomSong(direction) {
+        const id = song?.id;
+        updateHostedRoom((data) => {
+            const ids = [...roomIds(data)];
+            const index = ids.indexOf(id), next = index + direction;
+            if (index < 0 || next < 0 || next >= ids.length) return null;
+            [ids[index], ids[next]] = [ids[next], ids[index]];
+            return writeSetlist(ids, data.setlistSongs);
+        });
+    }
+    $('presenterMoveUp').onclick = () => moveRoomSong(-1);
+    $('presenterMoveDown').onclick = () => moveRoomSong(1);
+    $('presenterRemoveSong').onclick = () => {
+        const id = song?.id;
+        if (!id || !confirm('Remove the selected song from the room setlist?')) return;
+        updateHostedRoom((data) => {
+            const fields = writeSetlist(roomIds(data).filter((entry) => entry !== id), data.setlistSongs);
+            if (data.currentSongId === id) Object.assign(fields, {
+                currentSongId: '', activeSection: '', transposeOffset: 0, liveStageEnabled: false
+            });
+            return fields;
+        });
+    };
+
+    const libraryDialog = $('presenterLibrary');
+    let librarySongs = [];
+    function renderHostLibrary() {
+        const search = $('presenterLibrarySearch').value.trim().toLowerCase();
+        const ids = new Set(entries.map(({ id }) => id));
+        const matches = librarySongs.filter(({ title, artist }) => `${title || ''} ${artist || ''}`.toLowerCase().includes(search));
+        $('presenterLibraryStatus').textContent = matches.length ? '' : 'No songs found.';
+        $('presenterLibrarySongs').replaceChildren(...matches.slice(0, 100).map((entry) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-ghost btn-sm';
+            button.textContent = `${entry.title || 'Untitled song'}${entry.artist ? ` · ${entry.artist}` : ''}`;
+            button.disabled = ids.has(entry.id);
+            button.onclick = async () => {
+                button.disabled = true;
+                const added = await updateHostedRoom((data) => {
+                    const ids = roomIds(data);
+                    if (ids.includes(entry.id)) return null;
+                    return writeSetlist([...ids, entry.id], [...(data.setlistSongs || []), entry]);
+                });
+                if (added) {
+                    libraryDialog.close();
+                    chooseSong(entry);
+                } else {
+                    $('presenterLibraryStatus').textContent = 'Could not add the song. Check the room connection.';
+                    button.disabled = false;
+                }
+            };
+            return button;
+        }));
+    }
+
+    $('presenterLibrarySearch').oninput = renderHostLibrary;
+    $('presenterOpenLibrary').onclick = async () => {
+        if (!controlsRoom || !connected || offlinePlayback) return;
+        libraryDialog.showModal();
+        $('presenterLibrarySongs').replaceChildren();
+        $('presenterLibraryStatus').textContent = 'Loading songs…';
+        try {
+            if (!librarySongs.length) {
+                const snapshot = await firestore.getDocsFromServer(firestore.collection(db, 'songsLibrary'));
+                librarySongs = snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id }))
+                    .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+            }
+            renderHostLibrary();
+        } catch {
+            $('presenterLibraryStatus').textContent = 'Could not load the cloud library.';
+        }
+    };
 
     function renderSongs() {
         $('presenterSongs').replaceChildren(...entries.map((entry) => {
@@ -699,6 +864,7 @@ function bootPresenter() {
         roomRef = null;
         connected = false;
         syncing = false;
+        hostBusy = false;
         controlsRoom = false;
         viewerUid = null;
         followRequest = '';
@@ -708,6 +874,7 @@ function bootPresenter() {
     function disconnect(message) {
         stopRoomConnection();
         offlinePlayback = false;
+        if (libraryDialog.open) libraryDialog.close();
         room = null;
         if (!song?.kind) {
             song = null;
@@ -774,18 +941,20 @@ function bootPresenter() {
     $('openOfflineSet').addEventListener('click', () => openSavedSet());
     window.addEventListener('offline', () => {
         $('presenterConnectButton').disabled = true;
+        $('presenterHostButton').disabled = true;
         if (roomRef && savedSet?.roomCode === roomRef.id) openSavedSet(true);
         else if (!offlinePlayback) status('Offline. Connect again when online or open a saved set.');
     });
     window.addEventListener('online', () => {
         $('presenterConnectButton').disabled = false;
+        $('presenterHostButton').disabled = false;
     });
 
-    async function connect() {
+    async function connect(host = false) {
         const roomCode = $('presenterRoomCode').value.trim().toUpperCase();
-        if (!/^[A-Z0-9_-]{3,20}$/.test(roomCode)) return status('Enter a valid WorSync room code.');
+        if (!ROOM_CODE_RE.test(roomCode)) return status('Enter a valid WorSync room code.');
         if (!navigator.onLine) return status('Offline. Open a saved set to run the projector.');
-        disconnect(`Connecting to ${roomCode}…`);
+        disconnect(host ? `Opening room ${roomCode}…` : `Connecting to ${roomCode}…`);
         const generation = roomGeneration;
         try {
             await startCloud();
@@ -807,8 +976,19 @@ function bootPresenter() {
         }
         if (generation !== roomGeneration) return;
         const uid = auth.currentUser?.uid;
+        const ref = firestore.doc(db, 'jamRooms', roomCode);
+        if (host) {
+            try {
+                const hosted = await openHostedRoom(firestore.runTransaction, db, ref, uid);
+                if (generation !== roomGeneration) return;
+                if (!hosted) return status('That room code is already in use. Choose another code.');
+            } catch (error) {
+                if (generation === roomGeneration) status(`Could not host room: ${error.message}`);
+                return;
+            }
+        }
         viewerUid = uid;
-        roomRef = firestore.doc(db, 'jamRooms', roomCode);
+        roomRef = ref;
         unsubscribe = firestore.onSnapshot(roomRef, { includeMetadataChanges: true }, (snapshot) => {
             if (generation !== roomGeneration) return;
             if (snapshot.metadata.fromCache) {
@@ -829,7 +1009,7 @@ function bootPresenter() {
             connected = true;
             room = data;
             const embedded = Array.isArray(data.setlistSongs) ? data.setlistSongs : [];
-            const ids = Array.isArray(data.setlist) ? data.setlist : embedded.map((entry) => entry.id);
+            const ids = roomIds(data);
             const signature = JSON.stringify([ids, embedded]);
             if (signature !== songListSignature) {
                 songListSignature = signature;
@@ -867,7 +1047,7 @@ function bootPresenter() {
             return;
         }
         const localPlaylist = fromPlaylist && !connected && !roomRef;
-        if ((!connected && !localPlaylist) || syncing) return;
+        if ((!connected && !localPlaylist) || syncing || hostBusy) return;
         if (connected && !offlinePlayback && fromPlaylist && !entries.some(({ id }) => id === song.id)) return;
         const { id, bpm } = song;
         const playlistSong = fromPlaylist;
@@ -932,6 +1112,18 @@ function bootPresenter() {
     }
 
     $('presenterConnectButton').disabled = !navigator.onLine;
+    $('presenterHostButton').disabled = !navigator.onLine;
+    $('presenterHostButton').onclick = async () => {
+        const input = $('presenterRoomCode');
+        const button = $('presenterHostButton');
+        if (!input.value.trim()) input.value = crypto.randomUUID().slice(0, 6).toUpperCase();
+        button.disabled = true;
+        try {
+            await connect(true);
+        } finally {
+            button.disabled = !navigator.onLine;
+        }
+    };
     $('roomConnect').addEventListener('submit', (event) => { event.preventDefault(); connect(); });
     const existing = params.get('room');
     if (existing) $('presenterRoomCode').value = existing;
