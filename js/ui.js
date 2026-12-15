@@ -1,0 +1,81 @@
+(function () {
+            var root = document.documentElement;
+            var $ = function (id) { return document.getElementById(id); };
+
+            function paintTheme() {
+                var light = root.getAttribute('data-theme') === 'light';
+                document.querySelectorAll('.theme-icon').forEach(function (el) { el.textContent = light ? '☀️' : '🌙'; });
+                var m = document.querySelector('meta[name="theme-color"]');
+                if (m) m.setAttribute('content', light ? '#f3f5fb' : '#0a0f1d');
+            }
+            window.toggleTheme = function () {
+                var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+                root.setAttribute('data-theme', next);
+                try { localStorage.setItem('worsync_theme', next); } catch (e) {}
+                paintTheme();
+            };
+            paintTheme();
+
+            // Home screen: Join / Host tabs (remembers the last one)
+            window.showSetupTab = function (name) {
+                var host = name === 'host';
+                $('hostPanel').classList.toggle('hidden', !host);
+                $('joinPanel').classList.toggle('hidden', host);
+                $('tabHost').classList.toggle('is-active', host);
+                $('tabJoin').classList.toggle('is-active', !host);
+                try { localStorage.setItem('worsync_setup_tab', name); } catch (e) {}
+            };
+            var savedTab = 'join';
+            try { savedTab = localStorage.getItem('worsync_setup_tab') || 'join'; } catch (e) {}
+            window.showSetupTab(savedTab === 'host' ? 'host' : 'join');
+
+            // Setlist: bottom sheet on phones
+            var drawer = $('setlistDrawer'), backdrop = $('setlistBackdrop'), closeBtn = $('drawerCloseBtn');
+            var phone = window.matchMedia('(max-width: 767px)');
+            function syncClose() { closeBtn.style.display = phone.matches ? 'inline-flex' : 'none'; }
+            syncClose();
+            (phone.addEventListener ? phone.addEventListener('change', syncClose) : phone.addListener(syncClose));
+            window.openSetlist = function () { drawer.classList.add('open'); backdrop.classList.remove('hidden'); };
+            window.closeSetlist = function () { drawer.classList.remove('open'); backdrop.classList.add('hidden'); };
+            $('songList').addEventListener('click', function (e) {
+                if (!e.target.closest('.setlist-item')) return;
+                if (phone.matches) window.closeSetlist();
+            });
+
+            // Lyrics text size (saved on this device)
+            var size = 15;
+            try { size = parseInt(localStorage.getItem('worsync_lyric_size'), 10) || 15; } catch (e) {}
+            function applySize() { root.style.setProperty('--lyric-size', size + 'px'); }
+            window.changeLyricSize = function (d) {
+                size = Math.min(26, Math.max(11, size + d));
+                applySize();
+                try { localStorage.setItem('worsync_lyric_size', String(size)); } catch (e) {}
+            };
+            applySize();
+
+            window.openWorSyncDashboard = function () {
+                if (!root.classList.contains('show-public-landing')) return;
+                root.classList.remove('show-public-landing');
+                try { localStorage.setItem('worsync_visited_app', '1'); } catch (e) {}
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                $('tabJoin').focus({ preventScroll: true });
+                window.dispatchEvent(new Event('worsync:open-dashboard'));
+            };
+            $('openWorSync').addEventListener('click', window.openWorSyncDashboard);
+
+            // Show release notes on the welcome screen once per version.
+            var releaseNotes = $('releaseNotes');
+            var releaseVersion = $('appVersion').textContent;
+            var releaseKey = 'worsync_seen_release';
+            $('releaseNotesButton').addEventListener('click', function () {
+                releaseNotes.showModal();
+            });
+            releaseNotes.addEventListener('close', function () {
+                try { localStorage.setItem(releaseKey, releaseVersion); } catch (e) {}
+            });
+            try {
+                if (!root.classList.contains('show-public-landing') && !sessionStorage.getItem('worsync_active_room') && localStorage.getItem(releaseKey) !== releaseVersion) {
+                    releaseNotes.showModal();
+                }
+            } catch (e) {}
+        })();

@@ -272,8 +272,8 @@ The current repository uses a lightweight web application structure.
 worsync/
 │
 ├── index.html       # Main application interface
-├── app.js           # Application logic
-├── style.css        # Application styles
+├── js/              # Application logic and shared modules
+├── css/             # Application and Presenter styles
 ├── manifest.json    # PWA configuration
 ├── sw.js            # Service worker
 └── README.md        # Project documentation
@@ -426,7 +426,7 @@ Deploying Updates
 
 Example Git commands:
 
-git add index.html app.js style.css
+git add index.html js/ css/ sw.js
 git commit -m "Update WorSync application"
 git push origin main
 
@@ -519,3 +519,5 @@ Hosting: Vercel
 Built to help worship teams prepare, coordinate, and serve together through technology.
 
 WorSync — One Team. One Song. One Direction.
+
+Application JavaScript modules are in `js/` and stylesheets in `css/`. Keep `sw.js` at the root for whole-site service-worker scope and server handlers in `api/` for Vercel routing. HTML entry points remain at the root.

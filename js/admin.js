@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.3.0', 'Organized application assets', [
+        'Application scripts now live in js/ and styles in css/.',
+        'Updated page links and offline caching for the new folders; Presenter and phone addresses stay the same.'
+    ]],
     ['v1.2.9', 'Host rooms in Presenter', [
         'Start and end rooms from the laptop and share their room codes.',
         'Manage the cloud setlist, key, tempo, Follow Mode, and Live Stage from Presenter.'

@@ -1,18 +1,18 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v38';
-const RELEASE = '1.2.9';
+const CACHE_VERSION = 'v39';
+const RELEASE = '1.3.0';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
 const SHELL_PAGES = new Set(['/index.html', '/presenter.html']);
-const VERSIONED_ASSETS = new Set(['style.css', 'app.js', 'presenter.css', 'presenter.js']
+const VERSIONED_ASSETS = new Set(['js/theme-init.js', 'js/ui.js', 'css/style.css', 'js/app.js', 'css/presenter.css', 'js/presenter.js']
     .map((file) => `/${file}?v=${RELEASE}`));
 const STATIC_ASSETS = new Set([
-    '/firebase-config.js',
-    '/chart-sections.js',
-    '/chart-music.js',
-    '/presenter-bible.js',
-    '/room-hosting.js',
+    '/js/firebase-config.js',
+    '/js/chart-sections.js',
+    '/js/chart-music.js',
+    '/js/presenter-bible.js',
+    '/js/room-hosting.js',
     '/manifest.json',
     '/icons/icon-192.png',
     '/icons/icon-512.png',
@@ -77,7 +77,7 @@ function networkFirstPage(event, page) {
         if (response.ok) {
             const store = await cache;
             // Retain the matching offline HTML installed with the versioned assets.
-            const script = page === '/presenter.html' ? 'presenter.js' : 'app.js';
+            const script = page === '/presenter.html' ? 'js/presenter.js' : 'js/app.js';
             const pageVersion = (await response.clone().text()).includes(`src="${script}?v=${RELEASE}"`);
             if (pageVersion) await store.put(page, response.clone()).catch(() => {});
         }
