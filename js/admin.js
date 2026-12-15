@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.3.2', 'Desktop installer builds', [
+        'Added Windows x64 and macOS Intel/Apple Silicon installer builds.',
+        'Persistent desktop storage, separate projector windows, and email/password sign-in.'
+    ]],
     ['v1.3.1', 'Presenter desktop workspace', [
         'Service playlist and room controls sit beside a central slide thumbnail grid.',
         'Dedicated preview and projector panels, selected and live indicators, and responsive collapsible tools.'

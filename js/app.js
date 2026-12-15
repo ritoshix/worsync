@@ -176,6 +176,10 @@ function initAccountDialog() {
     });
     dialog.addEventListener('close', () => form.reset());
     async function googleSignIn(user, linkGuest) {
+        if (window.worsyncDesktop) {
+            status.textContent = 'Desktop uses email/password sign-in. For an existing Google account, use Reset password with the same email to set a password. Google sign-in remains available in your web browser.';
+            return;
+        }
         status.textContent = 'Waiting for Google sign-in…';
         const hint = setTimeout(() => {
             status.textContent = 'If the Google window did not open, use email sign-in or open WorSync directly in Chrome or Safari.';
@@ -221,7 +225,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.3.1');
+        const { openAdminDashboard } = await import('./admin.js?v=1.3.2');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
