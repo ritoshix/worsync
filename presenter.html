@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.3.0">
-    <link rel="stylesheet" href="css/presenter.css?v=1.3.0">
+    <link rel="stylesheet" href="css/style.css?v=1.3.1">
+    <link rel="stylesheet" href="css/presenter.css?v=1.3.1">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
-        <a href="./" class="presenter-brand"><img src="icons/icon-192.png" width="36" height="36" alt=""><span>WorSync Presenter</span></a>
+        <a href="./" class="presenter-brand"><img src="icons/icon-192.png" width="36" height="36" alt=""><span>WorSync <small>Presenter</small></span></a>
         <form id="roomConnect" class="presenter-connect">
             <label for="presenterRoomCode">Room code</label>
             <input id="presenterRoomCode" class="field field-code" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="CODE" required>
@@ -22,7 +22,19 @@
 
     <main id="presenterWorkspace" class="presenter-workspace">
         <p class="presenter-status" id="presenterStatus" role="status">Enter a room code to follow its setlist and live song.</p>
-        <aside class="presenter-panel">
+        <aside class="presenter-sidebar">
+            <details class="presenter-panel service-panel" open>
+                <summary>Service playlist</summary>
+                <div class="presenter-actions">
+                    <button id="playlistAdd" class="btn btn-primary btn-sm" type="button" disabled>Add preview to playlist</button>
+                    <button id="playlistPrevious" class="btn btn-ghost btn-sm" type="button" disabled>Previous item</button>
+                    <button id="playlistNext" class="btn btn-ghost btn-sm" type="button" disabled>Next item</button>
+                </div>
+                <p id="playlistStatus" class="presenter-hint" role="status"></p>
+                <div id="presenterPlaylist" class="presenter-list"></div>
+            </details>
+        <details class="presenter-panel room-panel" open>
+            <summary>Room and host controls</summary>
             <h2 id="presenterSetlistTitle">Room setlist</h2>
             <div id="presenterHostControls" class="presenter-host-controls hidden">
                 <div class="presenter-actions">
@@ -57,21 +69,15 @@
             </div>
             <p id="savedSetInfo" class="presenter-hint"></p>
             <a class="presenter-link" href="./" target="_blank" rel="noopener">Manage songs in WorSync ↗</a>
+        </details>
         </aside>
         <section class="presenter-main">
-            <details class="presenter-panel service-panel" open>
-                <summary>Service playlist</summary>
-                <div class="presenter-actions">
-                    <button id="playlistAdd" class="btn btn-primary btn-sm" type="button" disabled>Add preview to playlist</button>
-                    <button id="playlistPrevious" class="btn btn-ghost btn-sm" type="button" disabled>Previous item</button>
-                    <button id="playlistNext" class="btn btn-ghost btn-sm" type="button" disabled>Next item</button>
-                </div>
-                <p id="playlistStatus" class="presenter-hint" role="status"></p>
-                <div id="presenterPlaylist" class="presenter-list"></div>
-            </details>
-            <div class="presenter-panel">
+
+            <div class="presenter-panel slide-browser">
+                <div class="workspace-heading"><span class="workspace-eyebrow">PRESENTATION</span><span class="workspace-legend">Blue · selected &nbsp; Green · live cue</span></div>
                 <h2 id="presenterChartTitle">Song slides</h2>
                 <div id="presenterSlides" class="presenter-slides"></div>
+                <p class="slide-empty presenter-hint">Connect to a room, open a saved set, or create a Scripture slide below to begin.</p>
             </div>
             <details class="presenter-panel service-panel">
                 <summary>Scripture and service slides</summary>
@@ -117,8 +123,8 @@
                 </form>
                 <div id="serviceCueList" class="service-cue-list"></div>
             </details>
-            <section class="presenter-panel">
-                <h2>Projector settings</h2>
+            <details class="presenter-panel output-settings" open>
+                <summary>Projector settings</summary>
                 <div class="background-controls">
                     <label>Output <select id="projectorView" class="select">
                         <option value="lyrics">Lyrics</option>
@@ -130,11 +136,11 @@
                     <label>Color 2 <input id="backgroundSecond" type="color" value="#351c52"></label>
                     <label>Cycle length <input id="backgroundSpeed" type="range" min="5" max="40" value="18"><output id="backgroundSpeedLabel">18 s</output></label>
                 </div>
-            </section>
+            </details>
         </section>
         <aside class="presenter-preview">
             <section class="presenter-panel">
-                <h2>Preview</h2>
+                <h2>Preview <span class="panel-label">SELECTED</span></h2>
                 <div id="slidePreview" class="presenter-frame" data-blank="true"><p id="slidePreviewLyrics"></p></div>
                 <div class="presenter-actions">
                     <button id="slidePrevious" class="btn btn-ghost btn-sm" type="button" disabled>← Previous</button>
@@ -147,7 +153,7 @@
                 <p class="presenter-hint">Arrow keys select a slide. Enter takes it live. B toggles blackout.</p>
             </section>
             <section class="presenter-panel">
-                <h2>On projector</h2>
+                <h2>On projector <span class="panel-label">OUTPUT</span></h2>
                 <div id="livePreview" class="presenter-frame" data-blank="true"><p id="livePreviewLyrics"></p></div>
                 <p class="presenter-hint">Move the projector window to your second display and select Fullscreen.</p>
             </section>
@@ -169,6 +175,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.3.0"></script>
+    <script type="module" src="js/presenter.js?v=1.3.1"></script>
 </body>
 </html>

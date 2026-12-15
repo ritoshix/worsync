@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.3.1', 'Presenter desktop workspace', [
+        'Service playlist and room controls sit beside a central slide thumbnail grid.',
+        'Dedicated preview and projector panels, selected and live indicators, and responsive collapsible tools.'
+    ]],
     ['v1.3.0', 'Organized application assets', [
         'Application scripts now live in js/ and styles in css/.',
         'Updated page links and offline caching for the new folders; Presenter and phone addresses stay the same.'
