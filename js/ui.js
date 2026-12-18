@@ -23,7 +23,7 @@
                     $(tab === 'rooms' ? 'roomsPanel' : tab + 'Panel').classList.toggle('hidden', !active);
                     var button = $('tab' + tab[0].toUpperCase() + tab.slice(1));
                     button.classList.toggle('is-active', active);
-                    button.setAttribute('aria-selected', String(active));
+                    button.setAttribute(tab === 'rooms' ? 'aria-pressed' : 'aria-selected', String(active));
                 });
                 window.dispatchEvent(new CustomEvent('worsync-setup-tab', { detail: name }));
                 try { localStorage.setItem('worsync_setup_tab', name); } catch (e) {}

@@ -732,6 +732,9 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 
 /* Saved room dashboard */
 #savedRoomsList { display: grid; gap: 16px; min-width: 0; }
-#savedRoomsList h3 { font-size: 14px; margin-bottom: 8px; }
+#roomsPanel h3 { font-size: 14px; font-weight: 700; line-height: 1.45; margin: 0 0 8px; }
 .saved-room { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 8px; overflow-wrap: anywhere; }
 .saved-room-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.setup-top { flex-wrap: wrap; }
+#tabRooms[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
