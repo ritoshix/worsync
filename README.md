@@ -521,3 +521,13 @@ Built to help worship teams prepare, coordinate, and serve together through tech
 WorSync — One Team. One Song. One Direction.
 
 Application JavaScript modules are in `js/` and stylesheets in `css/`. Keep `sw.js` at the root for whole-site service-worker scope and server handlers in `api/` for Vercel routing. HTML entry points remain at the root.
+
+### Public rooms and approval (v1.3.4)
+
+Deploy `firestore.rules` before using public discovery: `npx firebase-tools deploy --only firestore:rules --project worsync` (run `npx firebase-tools login --no-localhost` first if needed).
+
+Rooms stay private by default. Hosts on phones or Presenter can publish rooms with codes of at least eight characters. Generated codes now have eight characters. A public listing uses a random UUID and a masked label showing only the last two characters; its full code lives in a host-only `publicRoomLinks` document. Visitors submit their name to `publicRooms/{id}/requests/{uid}` and can read only their own request. The host approves by supplying the code to that request. Knowing the full code continues to grant direct entry. Making a room private removes discovery, but does not revoke codes previously shared or approved.
+
+Listings expire after two hours without heartbeat writes. To renew a listing, make it private then public again. Ended/replaced rooms cannot accept new approval requests; a stale listing can remain visible until expiration. Saved local room shortcuts still support direct rejoining. No public room code is included in directory results. These collections require no new composite indexes or Cloud Functions. Old listing/request documents are retained; expiration hides them but does not delete them.
+
+Security regression: start Firestore Emulator for `demo-worsync` on port 8089 using these rules, then run `node tests/public-room-rules.cjs`. This tests directory code secrecy, requester isolation, direct-code access, host-only approval, and private-room denial.

@@ -1,3 +1,5 @@
+import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
 import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine } from './chart-music.js';
@@ -227,7 +229,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.3.3');
+        const { openAdminDashboard } = await import('./admin.js?v=1.3.4');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -462,7 +464,7 @@ function initDashboard() {
 
 window.generateRoomCode = () => {
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no look-alike characters
-    const bytes = new Uint32Array(6);
+    const bytes = new Uint32Array(8);
     (self.crypto || window.crypto).getRandomValues(bytes);
     let code = '';
     bytes.forEach((b) => { code += chars[b % chars.length]; });
@@ -1274,6 +1276,7 @@ function enterRoom(code, user, data) {
     isHost = data.hostUid === user.uid;
     if (isHost && data.currentSongId) currentSong = null;
     saveActiveRoomSession();
+    lastRoomData = data;
     setupUI();
     handleRoomData(data);
     startListening();
@@ -1444,6 +1447,7 @@ window.leaveRoomAndRefresh = async () => {
 };
 
 function setupUI() {
+    roomDiscovery.setRoom(isHost ? currentRoomId : null, isHost ? auth.currentUser?.uid : null, lastRoomData);
     $('roomSetupScreen').classList.add('hidden');
     $('activeRoomDisplay').innerText = `Room: ${currentRoomId}`;
     $('roomPresenterLink').href = `presenter.html?room=${encodeURIComponent(currentRoomId)}`;
@@ -1558,6 +1562,7 @@ function hasCurrentEmbeddedSetlist({ setlist: ids, setlistSongs: songs }) {
 
 function handleRoomData(data) {
     lastRoomData = data;
+    roomDiscovery.setRoom(isHost ? currentRoomId : null, isHost ? auth.currentUser?.uid : null, data);
 
     liveStageEnabled = data.liveStageEnabled === true;
     updateLiveStageUI();
@@ -2085,3 +2090,8 @@ initRoomHistory({
         window.joinRoomAsParticipant();
     }
 });
+
+const roomDiscovery = publicRooms({ sdk: roomSdk, db, user: ensureAuth, hostElement: 'roomPrivacyControls', browserElement: 'publicRoomBrowser', join: async code => {
+    $('participantCodeInput').value = code;
+    await window.joinRoomAsParticipant();
+} });

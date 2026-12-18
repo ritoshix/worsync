@@ -1,3 +1,4 @@
+import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
 import { firebaseConfig } from './firebase-config.js';
@@ -332,6 +333,7 @@ function bootPresenter() {
         }
     });
 
+    let roomDiscovery = null;
     function startCloud() {
         if (!cloudStart) {
             cloudStart = (async () => {
@@ -345,6 +347,7 @@ function bootPresenter() {
                 const app = firebaseApp.initializeApp(firebaseConfig);
                 auth = firebaseAuth.getAuth(app);
                 db = firestore.getFirestore(app);
+                roomDiscovery = publicRooms({ sdk: firestore, db, user: async () => auth.currentUser, hostElement: 'presenterPrivacyControls' });
                 await auth.authStateReady();
                 firebaseAuth.onAuthStateChanged(auth, (user) => {
                     if (viewerUid && user?.uid !== viewerUid) disconnect('Your WorSync session changed. Connect again to continue.');
@@ -858,6 +861,7 @@ function bootPresenter() {
     renderServiceCues();
 
     function stopRoomConnection() {
+        roomDiscovery?.setRoom(null, null, null);
         ++roomGeneration;
         ++songRequest;
         if (unsubscribe) unsubscribe();
@@ -1002,6 +1006,7 @@ function bootPresenter() {
             if (!data || ['ended', 'deleting'].includes(data.status)) return disconnect('This room is closed or unavailable.');
             if (auth.currentUser?.uid !== uid) return disconnect('Your WorSync session changed. Connect again to continue.');
             controlsRoom = data.hostUid === uid;
+            roomDiscovery?.setRoom(controlsRoom ? roomCode : null, controlsRoom ? uid : null, data);
             if (!room) {
                 rememberRoom(uid, roomCode, data);
                 const url = new URL(location.href);
@@ -1118,7 +1123,7 @@ function bootPresenter() {
     $('presenterHostButton').onclick = async () => {
         const input = $('presenterRoomCode');
         const button = $('presenterHostButton');
-        if (!input.value.trim()) input.value = crypto.randomUUID().slice(0, 6).toUpperCase();
+        if (!input.value.trim()) input.value = crypto.randomUUID().slice(0, 8).toUpperCase();
         button.disabled = true;
         try {
             await connect(true);

@@ -24,6 +24,54 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Public discovery uses random IDs. Full codes live in a host-only mapping.
+    function listingOwner(id) {
+      return signedIn() && get(/databases/$(database)/documents/publicRoomLinks/$(id)).data.hostUid == request.auth.uid;
+    }
+    function activeListing(id) {
+      let listing = get(/databases/$(database)/documents/publicRooms/$(id)).data;
+      let link = get(/databases/$(database)/documents/publicRoomLinks/$(id)).data;
+      let room = get(/databases/$(database)/documents/jamRooms/$(link.roomCode)).data;
+      return listing.enabled && listing.expiresAt > request.time
+        && room.get('publicListingId', '') == id && room.hostUid == link.hostUid && !(room.get('status', '') in ['ended', 'deleting']);
+    }
+    match /publicRoomLinks/{id} {
+      allow read: if signedIn() && resource.data.hostUid == request.auth.uid;
+      allow create, update: if signedIn()
+        && id.matches('^[a-f0-9-]{36}$')
+        && request.resource.data.keys().hasOnly(['hostUid', 'roomCode'])
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.roomCode is string && request.resource.data.roomCode.size() >= 8
+        && get(/databases/$(database)/documents/jamRooms/$(request.resource.data.roomCode)).data.hostUid == request.auth.uid
+        && (!exists(/databases/$(database)/documents/publicRoomLinks/$(id)) || request.resource.data == resource.data);
+    }
+    match /publicRooms/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['hostUid','label','enabled','expiresAt'])
+        && request.resource.data.hostUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/publicRoomLinks/$(id)).data.hostUid == request.auth.uid
+        && request.resource.data.label is string
+        && request.resource.data.label.matches('^[*]{6,18}[A-Z0-9_-]{2}$')
+        && request.resource.data.enabled is bool
+        && request.resource.data.expiresAt is timestamp
+        && (!request.resource.data.enabled || request.resource.data.expiresAt > request.time)
+        && request.resource.data.expiresAt < request.time + duration.value(3, 'h');
+      match /requests/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || listingOwner(id));
+        allow create: if signedIn() && request.auth.uid == uid && activeListing(id)
+          && request.resource.data.keys().hasOnly(['name','status'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.status == 'pending';
+        allow update: if listingOwner(id) && activeListing(id) && resource.data.status == 'pending'
+          && request.resource.data.name == resource.data.name
+          && ((request.resource.data.status == 'rejected' && request.resource.data.keys().hasOnly(['name','status']))
+            || (request.resource.data.status == 'approved'
+              && request.resource.data.keys().hasOnly(['name','status','roomCode'])
+              && request.resource.data.roomCode == get(/databases/$(database)/documents/publicRoomLinks/$(id)).data.roomCode));
+      }
+    }
+
     // Jam rooms. These rules read the document being written (resource.data) instead of
     // using get(), so every host write costs one fewer document read on the free plan.
     match /jamRooms/{roomId} {
