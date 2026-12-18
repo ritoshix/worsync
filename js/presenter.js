@@ -1,3 +1,4 @@
+import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
@@ -1002,6 +1003,7 @@ function bootPresenter() {
             if (auth.currentUser?.uid !== uid) return disconnect('Your WorSync session changed. Connect again to continue.');
             controlsRoom = data.hostUid === uid;
             if (!room) {
+                rememberRoom(uid, roomCode, data);
                 const url = new URL(location.href);
                 url.searchParams.set('room', roomCode);
                 history.replaceState(null, '', url);

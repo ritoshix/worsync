@@ -18,16 +18,19 @@
 
             // Home screen: Join / Host tabs (remembers the last one)
             window.showSetupTab = function (name) {
-                var host = name === 'host';
-                $('hostPanel').classList.toggle('hidden', !host);
-                $('joinPanel').classList.toggle('hidden', host);
-                $('tabHost').classList.toggle('is-active', host);
-                $('tabJoin').classList.toggle('is-active', !host);
+                ['join', 'host', 'rooms'].forEach(function (tab) {
+                    var active = tab === name;
+                    $(tab === 'rooms' ? 'roomsPanel' : tab + 'Panel').classList.toggle('hidden', !active);
+                    var button = $('tab' + tab[0].toUpperCase() + tab.slice(1));
+                    button.classList.toggle('is-active', active);
+                    button.setAttribute('aria-selected', String(active));
+                });
+                window.dispatchEvent(new CustomEvent('worsync-setup-tab', { detail: name }));
                 try { localStorage.setItem('worsync_setup_tab', name); } catch (e) {}
             };
             var savedTab = 'join';
             try { savedTab = localStorage.getItem('worsync_setup_tab') || 'join'; } catch (e) {}
-            window.showSetupTab(savedTab === 'host' ? 'host' : 'join');
+            window.showSetupTab(['host', 'rooms'].includes(savedTab) ? savedTab : 'join');
 
             // Setlist: bottom sheet on phones
             var drawer = $('setlistDrawer'), backdrop = $('setlistBackdrop'), closeBtn = $('drawerCloseBtn');

@@ -1,3 +1,4 @@
+import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
 import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine } from './chart-music.js';
 import { firebaseConfig } from './firebase-config.js';
@@ -8,7 +9,7 @@ import {
     signInWithPopup, linkWithPopup, EmailAuthProvider, linkWithCredential,
     signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, reload, signOut
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocsFromServer, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getDocFromServer, getFirestore, collection, doc, setDoc, getDoc, getDocsFromServer, onSnapshot, updateDoc, deleteDoc, runTransaction, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -64,6 +65,7 @@ async function ensureAuth() {
 
 onAuthStateChanged(auth, (user) => {
     updateAccountButton(user);
+    window.dispatchEvent(new Event('worsync-account-change'));
     if (user && !user.isAnonymous) window.openWorSyncDashboard();
     if (user) {
         participantId = user.uid;
@@ -225,7 +227,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.3.2');
+        const { openAdminDashboard } = await import('./admin.js?v=1.3.3');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -1267,6 +1269,7 @@ window.joinRoomAsParticipant = async () => {
 };
 
 function enterRoom(code, user, data) {
+    rememberRoom(user.uid, code, data);
     currentRoomId = code;
     isHost = data.hostUid === user.uid;
     if (isHost && data.currentSongId) currentSong = null;
@@ -2073,3 +2076,12 @@ window.saveNewSongToCloud = async () => {
    ===================================================================== */
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', init);
 else init();
+
+initRoomHistory({
+    getUser: ensureAuth,
+    readRoom: code => getDocFromServer(doc(db, 'jamRooms', code)),
+    openRoom: code => {
+        $('participantCodeInput').value = code;
+        window.joinRoomAsParticipant();
+    }
+});
