@@ -251,7 +251,9 @@ function bootPresenter() {
 
     function updatePreview() {
         const slide = slides[selected];
-        paintFrame($('slidePreview'), $('slidePreviewLyrics'), { ...makeFrame(slide, song, !slide), design: designFor(song?.id) });
+        paintFrame($('slidePreview'), $('slidePreviewLyrics'), studioMode.checked
+            ? { ...makeFrame(slide, song, !slide), design: designFor(song?.id) }
+            : { blank: true });
         $('editChart').disabled = !song || !!song.kind;
         const service = !!song?.kind;
         const local = offlinePlayback || (fromPlaylist && !connected && !roomRef);
@@ -287,6 +289,31 @@ function bootPresenter() {
         }
     }
 
+    const studioMode = $('studioMode');
+    const previewHint = $('slideHint').textContent;
+    function showStudioMode() {
+        const preview = studioMode.checked;
+        $('studioPreview').classList.toggle('hidden', !preview);
+        $('studioState').textContent = preview ? 'Preview first' : 'Direct live';
+        $('slideHint').textContent = preview ? previewHint :
+            'Slide clicks and arrows go live immediately. B toggles blackout.';
+        updatePreview();
+    }
+    try { studioMode.checked = localStorage.getItem('worsync_studio_mode') !== 'off'; } catch {}
+    studioMode.onchange = () => {
+        try { localStorage.setItem('worsync_studio_mode', studioMode.checked ? 'on' : 'off'); } catch {}
+        showStudioMode();
+        studioMode.blur();
+    };
+
+    // Only explicit slide navigation can bypass preview. Loading a song or editing a cue stays safe.
+    function selectSlide(index) {
+        if (!slides[index]) return;
+        selected = index;
+        updatePreview();
+        if (!studioMode.checked) $('takeLive').click();
+    }
+
     const quickLive = $('quickLive');
     try { quickLive.checked = localStorage.getItem('worsync_quick_live') === 'true'; } catch {}
     quickLive.addEventListener('change', () => {
@@ -306,9 +333,11 @@ function bootPresenter() {
             body.dataset.slideLines = '';
             body.textContent = slide.text || 'Instrumental';
             button.append(title, body);
-            button.addEventListener('click', () => { selected = index; updatePreview(); });
+            button.addEventListener('click', event => {
+                if (studioMode.checked || event.detail < 2) selectSlide(index);
+            });
             button.addEventListener('dblclick', () => {
-                if (!quickLive.checked || slides[selected] !== slide || !button.isConnected) return;
+                if (!studioMode.checked || !quickLive.checked || slides[selected] !== slide || !button.isConnected) return;
                 $('takeLive').click();
             });
             return button;
@@ -337,8 +366,8 @@ function bootPresenter() {
         const opened = window.open(url, `worsync-projector-${code}`, 'popup,width=960,height=540');
         if (!opened) status('Allow popups for WorSync to open the projector window.');
     });
-    $('slidePrevious').addEventListener('click', () => { if (selected > 0) { selected--; updatePreview(); } });
-    $('slideNext').addEventListener('click', () => { if (selected < slides.length - 1) { selected++; updatePreview(); } });
+    $('slidePrevious').addEventListener('click', () => selectSlide(selected - 1));
+    $('slideNext').addEventListener('click', () => selectSlide(selected + 1));
     $('blankProjector').addEventListener('click', () => {
         if (!live) return;
         blackout = !blackout;
@@ -1188,6 +1217,7 @@ function bootPresenter() {
         }
     };
     $('roomConnect').addEventListener('submit', (event) => { event.preventDefault(); connect(); });
+    showStudioMode();
     const existing = params.get('room');
     if (existing) $('presenterRoomCode').value = existing;
     if (!navigator.onLine) {
