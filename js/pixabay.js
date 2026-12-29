@@ -71,7 +71,12 @@ export function initPixabay(store) {
                 button.append(image, hit.duration ? 'Loop · ' + hit.duration + ' s' : 'Use photo');
                 button.onclick = () => run(async signal => {
                     status.textContent = 'Downloading…';
-                    const blob = await loadMedia(hit.source, signal, status);
+                    let blob;
+                    try { blob = await loadMedia(hit.source, signal, status); }
+                    catch (error) {
+                        if (!hit.fallback || signal.aborted) throw error;
+                        blob = await loadMedia(hit.fallback, signal, status);
+                    }
                     if (signal.aborted) return;
                     await store(blob, () => !signal.aborted);
                     if (signal.aborted) return;

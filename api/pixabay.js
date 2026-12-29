@@ -26,6 +26,7 @@ async function download(req, res, key) {
     }
     const options = { redirect: 'manual', signal: AbortSignal.timeout(20000),
         headers: { Range: 'bytes=' + start + '-' + (start + chunkSize - 1) } };
+    if (new URL(media).pathname.startsWith('/get/')) delete options.headers;
     let file = await fetch(media, options);
     if (file.status >= 300 && file.status < 400 && file.headers.has('location')) {
         const next = new URL(file.headers.get('location'), media).href;
@@ -34,11 +35,19 @@ async function download(req, res, key) {
     }
     const type = file.headers.get('content-type')?.split(';')[0];
     const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(file.headers.get('content-range'));
-    const total = range ? Number(range[3]) : Number(file.headers.get('content-length'));
+    let total = range ? Number(range[3]) : Number(file.headers.get('content-length'));
     if (!file.ok || !['video/mp4','image/jpeg','image/png','image/webp'].includes(type) ||
-        !total || total > maxSize || (range ? Number(range[1]) !== start : start || total > chunkSize))
+        total > maxSize || (range ? Number(range[1]) !== start : start || total > chunkSize))
         return res.status(422).end();
-    const bytes = Buffer.from(await file.arrayBuffer());
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of file.body) {
+        length += chunk.length;
+        if (length > chunkSize) return res.status(422).end();
+        chunks.push(chunk);
+    }
+    const bytes = Buffer.concat(chunks);
+    if (!range) total = bytes.length;
     if (!bytes.length || bytes.length > chunkSize || bytes.length + start > total) return res.status(422).end();
     res.setHeader('Content-Type', type);
     res.setHeader('X-Media-Size', total);
@@ -70,9 +79,11 @@ module.exports = async (req, res) => {
             const media = video ? clip?.url : hit.largeImageURL || hit.webformatURL;
             const thumb = video ? clip?.thumbnail : hit.previewURL;
             if (!trusted(media) || !trusted(thumb) || !trusted(hit.pageURL)) return [];
-            const relay = new URLSearchParams({ media, expires, token: sign(key, media, expires) });
+            const relay = url => '/api/pixabay?' + new URLSearchParams({ media: url, expires, token: sign(key, url, expires) });
+            const fallback = !video && media !== hit.webformatURL && trusted(hit.webformatURL)
+                ? relay(hit.webformatURL) : null;
             return [{ thumb, page: hit.pageURL, author: hit.user, tags: hit.tags,
-                duration: video ? hit.duration : 0, source: '/api/pixabay?' + relay }];
+                duration: video ? hit.duration : 0, source: relay(media), fallback }];
         });
         res.setHeader('Cache-Control','public, max-age=86400, s-maxage=86400');
         return res.status(200).json({ hits });
