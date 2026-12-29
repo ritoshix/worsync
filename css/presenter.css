@@ -172,3 +172,9 @@
 .presenter-frame.styled-slide p { min-width: 0; }
 .presenter-frame.styled-slide .projector-caption { font-size: 3cqw; overflow-wrap: anywhere; }
 .presenter-frame.styled-slide { container-type: inline-size; }
+
+#presenterFooter { background: var(--surface); flex-shrink: 0; }
+.quick-live { display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 12px; color: var(--muted); }
+.quick-live input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+.quick-live:has(:checked) { color: var(--text); border-color: var(--accent); background: var(--surface-2); }
+.presenter-slide { touch-action: manipulation; }

@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.4.0"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.4.0">
+    <script src="js/theme-init.js?v=1.4.1"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.4.1">
 </head>
 <body id="appBody">
 
@@ -76,7 +76,7 @@ We lift our hearts in song</pre>
         </main>
 
         <footer class="public-footer public-container">
-            <span>WorSync · Created by Christian Javier</span>
+            <span data-app-credit></span>
             <span>Installable on supported browsers. Live room sync requires internet.</span>
         </footer>
     </div>
@@ -162,7 +162,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.4.0</span>
+                What's new <span id="appVersion">v1.4.1</span>
             </button>
         </footer>
     </div>
@@ -238,12 +238,13 @@ We lift our hearts in song</pre>
             <button id="adminPrevious" class="btn btn-ghost btn-sm" type="button" disabled>Previous</button>
             <button id="adminNext" class="btn btn-ghost btn-sm" type="button" disabled>Next</button>
         </div>
+        <footer class="app-credit" data-app-credit></footer>
     </dialog>
 
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Tap Personal settings in Live Stage to show or hide transpose, capo and lyric size. Your display keeps its settings when collapsed.</li>
+            <li>Presenter now offers Quick Live. Turn it on to double-click a slide and send it live. App footers show the current version.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -290,6 +291,7 @@ We lift our hearts in song</pre>
             </label>
             <p id="librarySummary" class="account-hint" role="status"></p>
             <div id="libraryResults"></div>
+            <footer class="app-credit" data-app-credit></footer>
         </div>
     </section>
 
@@ -528,6 +530,7 @@ We lift our hearts in song</pre>
                     <p>Use <b>Mine</b> to transpose chords on your device only, without changing the key shown to everyone else.</p>
                 </div>
             </div>
+            <footer class="app-credit" data-app-credit></footer>
         </section>
 
         <!-- Host section controller -->
@@ -572,6 +575,7 @@ We lift our hearts in song</pre>
                 </div>
             </div>
         </div>
+        <footer class="app-credit" data-app-credit></footer>
     </section>
 
     <!-- ===================== LIVE STAGE / HOST PREVIEW ===================== -->
@@ -613,13 +617,16 @@ We lift our hearts in song</pre>
             </div>
         </details>
         <div id="stageLyricsContainer" class="stage-lyrics"></div>
-        <div class="stage-foot">WorSync Smart Stage · Follows the host's song and key</div>
+        <footer class="stage-foot">
+            <span>Smart Stage · Follows the host’s song and key</span>
+            <span data-app-credit></span>
+        </footer>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.4.0"></script>
+    <script src="js/ui.js?v=1.4.1"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.4.0"></script>
+    <script type="module" src="js/app.js?v=1.4.1"></script>
 </body>
 </html>

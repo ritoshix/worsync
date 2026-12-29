@@ -769,3 +769,9 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 #libraryResults .info span { white-space: normal; overflow-wrap: anywhere; }
 #libraryResults .info .t { font-size: 16px; }
 #libraryResults .info .m { margin-top: 4px; }
+
+.app-credit { text-align: center; font-size: 11px; color: var(--muted); padding: 7px 10px; border-top: 1px solid var(--border); }
+.stage-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; color: var(--muted); padding: 4px 8px max(4px, env(safe-area-inset-bottom)); }
+#drummerDashboard { overflow-y: auto; padding-block: 80px 46px; justify-content: safe center; }
+#drummerDashboard .app-credit { width: 100%; margin-top: 12px; }
+#drummerDashboard > * { flex-shrink: 0; }

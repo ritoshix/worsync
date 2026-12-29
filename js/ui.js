@@ -69,6 +69,9 @@
             // Show release notes on the welcome screen once per version.
             var releaseNotes = $('releaseNotes');
             var releaseVersion = $('appVersion').textContent;
+            document.querySelectorAll('[data-app-credit]').forEach(function (el) {
+                el.textContent = '© 2026 WorSync ' + releaseVersion + ' · Christian Javier';
+            });
             var releaseKey = 'worsync_seen_release';
             $('releaseNotesButton').addEventListener('click', function () {
                 releaseNotes.showModal();

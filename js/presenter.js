@@ -139,6 +139,7 @@ function slidesFromServiceCue(cue) {
 
 function bootProjector(code) {
     $('presenterHeader').classList.add('hidden');
+    $('presenterFooter').classList.add('hidden');
     $('presenterWorkspace').classList.add('hidden');
     $('projectorOutput').classList.remove('hidden');
     document.title = 'WorSync Projector';
@@ -286,6 +287,12 @@ function bootPresenter() {
         }
     }
 
+    const quickLive = $('quickLive');
+    try { quickLive.checked = localStorage.getItem('worsync_quick_live') === 'true'; } catch {}
+    quickLive.addEventListener('change', () => {
+        try { localStorage.setItem('worsync_quick_live', String(quickLive.checked)); } catch {}
+    });
+
     function renderSlides() {
         $('presenterChartTitle').textContent = song?.title || 'Song slides';
         $('presenterSlides').replaceChildren(...slides.map((slide, index) => {
@@ -300,6 +307,10 @@ function bootPresenter() {
             body.textContent = slide.text || 'Instrumental';
             button.append(title, body);
             button.addEventListener('click', () => { selected = index; updatePreview(); });
+            button.addEventListener('dblclick', () => {
+                if (!quickLive.checked || slides[selected] !== slide || !button.isConnected) return;
+                $('takeLive').click();
+            });
             return button;
         }));
         updatePreview();
