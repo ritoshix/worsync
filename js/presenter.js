@@ -1,4 +1,4 @@
-import { latestVersion, renderReleaseHistory } from './releases.js?v=1.4.3';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.4';
 import { decorate, designFor, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
@@ -179,8 +179,7 @@ function initPresenterUpdates() {
     $('updatesBadge').hidden = !unread;
     function openNotes() {
         const list = $('presenterChanges');
-        if (!list.childElementCount) renderReleaseHistory(list);
-        list.firstElementChild.open = true;
+        if (!list.childElementCount) renderLatestRelease(list);
         dialog.showModal();
         list.scrollTop = 0;
     }

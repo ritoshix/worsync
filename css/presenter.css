@@ -185,4 +185,4 @@
 #showUpdates { min-height: 32px; font-size: 12px; }
 #updatesBadge { background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 2px 5px; }
 #presenterChanges { display: grid; gap: 8px; max-height: 55dvh; overflow-y: auto; margin-block: 14px; }
-#presenterChanges summary { cursor: pointer; }
+#presenterChanges h3 { margin: 0; font-size: 1rem; }

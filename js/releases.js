@@ -1,4 +1,7 @@
 const RELEASE_HISTORY = [
+    ['v1.4.4', 'Presenter release notes', [
+        'What’s new in Presenter now shows only the current release.'
+    ]],
     ['v1.4.3', 'What’s new in Presenter', [
         'Studio Mode and Quick Live now have On and Off buttons above the preview.',
         'Presenter shows the latest changes when you open it after an update.',
@@ -162,6 +165,23 @@ const RELEASE_HISTORY = [
 
 export const latestVersion = RELEASE_HISTORY[0][0];
 
+function buildNotes(notes) {
+    const changes = document.createElement('ul');
+    for (const note of notes) {
+        const change = document.createElement('li');
+        change.textContent = note;
+        changes.append(change);
+    }
+    return changes;
+}
+
+export function renderLatestRelease(list) {
+    const [version, heading, notes] = RELEASE_HISTORY[0];
+    const title = document.createElement('h3');
+    title.textContent = `${version} · ${heading}`;
+    list.replaceChildren(title, buildNotes(notes));
+}
+
 export function renderReleaseHistory(list) {
     for (const [version, heading, notes] of RELEASE_HISTORY) {
         const entry = document.createElement('details');
@@ -169,13 +189,7 @@ export function renderReleaseHistory(list) {
         entry.setAttribute('name', 'worsync-release-history');
         const summary = document.createElement('summary');
         summary.textContent = `${version} · ${heading}`;
-        const changes = document.createElement('ul');
-        for (const note of notes) {
-            const change = document.createElement('li');
-            change.textContent = note;
-            changes.append(change);
-        }
-        entry.append(summary, changes);
+        entry.append(summary, buildNotes(notes));
         list.append(entry);
     }
 }
