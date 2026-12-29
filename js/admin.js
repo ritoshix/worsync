@@ -7,6 +7,10 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.3.6', 'Presenter Studio', [
+        'Create and convert charts, preview breaks, and save songs to the library.',
+        'Design slides with local photos, looping videos, and reusable typography templates.'
+    ]],
     ['v1.3.5', 'Room navigation and typography', [
         'Moved Rooms beside the theme switch in the dashboard header.',
         'Matched the size and weight of My rooms, Recent rooms, and Public rooms headings.'

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.3.5">
-    <link rel="stylesheet" href="css/presenter.css?v=1.3.5">
+    <link rel="stylesheet" href="css/style.css?v=1.3.6">
+    <link rel="stylesheet" href="css/presenter.css?v=1.3.6">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -75,6 +75,11 @@
         <section class="presenter-main">
 
             <div class="presenter-panel slide-browser">
+                <div class="presenter-actions studio-actions">
+                    <button id="newChart" class="btn btn-primary btn-sm">+ Add song</button>
+                    <button id="editChart" class="btn btn-ghost btn-sm" disabled>Edit song</button>
+                    <button id="designSlide" class="btn btn-ghost btn-sm">Slide design</button>
+                </div>
                 <div class="workspace-heading"><span class="workspace-eyebrow">PRESENTATION</span><span class="workspace-legend">Blue · selected &nbsp; Green · live cue</span></div>
                 <h2 id="presenterChartTitle">Song slides</h2>
                 <div id="presenterSlides" class="presenter-slides"></div>
@@ -161,6 +166,54 @@
         </aside>
     </main>
 
+    <dialog id="chartDialog" class="presenter-panel presenter-library studio" aria-labelledby="chartHeading">
+        <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+        <h2 id="chartHeading">Song editor</h2>
+        <form id="chartForm" class="service-editor">
+            <label>Song title<input class="field" name="title" required maxlength="200"></label>
+            <label>Artist<input class="field" name="artist" required maxlength="200"></label>
+            <div class="studio-grid">
+                <label>Original key<input class="field" name="key" required placeholder="G" maxlength="4"></label>
+                <label>BPM<input class="field" name="bpm" required type="number" min="30" max="300" value="120"></label>
+            </div>
+            <label>Lyrics and chords<textarea class="field" name="text" rows="8" maxlength="30000" required placeholder="Paste a chord sheet or enter a WorSync chart"></textarea></label>
+            <p class="presenter-hint">Use a blank line for a slide break. Keep each chord line with its lyric.</p>
+            <div class="presenter-actions">
+                <button id="convertChart" type="button" class="btn btn-ghost btn-sm">Convert pasted sheet</button>
+                <button id="breakChart" type="button" class="btn btn-ghost btn-sm">Split at cursor</button>
+            </div>
+            <details><summary>Preview slides with chords</summary><div id="chartProof"></div></details>
+            <p id="chartNote" role="status"></p>
+            <button id="saveChart" class="btn btn-primary btn-sm">Save to cloud library</button>
+            <button id="replaceChart" class="btn btn-ghost btn-sm hidden">Update original in library</button>
+        </form>
+    </dialog>
+    <dialog id="designDialog" class="presenter-panel presenter-library studio" aria-labelledby="designHeading">
+        <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+        <h2 id="designHeading">Slide design</h2>
+        <div id="designPreview" class="presenter-frame"><p id="designText"></p></div>
+        <form id="designForm" class="service-editor">
+            <div class="studio-grid">
+                <label>Font<select name="font" class="select"><option value="system-ui">System</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>monospace</option></select></label>
+                <label>Alignment<select name="align" class="select"><option>center</option><option>left</option><option>right</option></select></label>
+                <label>Text size<input name="size" type="range" min="60" max="150" value="100"></label>
+                <label>Text color<input name="color" type="color" value="#ffffff"></label>
+                <label>Shadow<input name="shadow" type="range" min="0" max="12" value="4"></label>
+                <label>Outline<input name="outline" type="range" min="0" max="4" value="0"></label>
+            </div>
+            <p class="presenter-hint">Chord charts keep fixed spacing. Drummer mode keeps its beat display.</p>
+            <label>Local background · JPG, PNG, MP4 or WebM<input id="designFile" type="file" accept="image/jpeg,image/png,video/mp4,video/webm"></label>
+            <button id="clearMedia" class="btn btn-ghost btn-sm" type="button">Use motion colors</button>
+            <div class="studio-grid">
+                <label>Media brightness<input name="brightness" type="range" min="0" max="150" value="75"></label>
+                <label>Media opacity<input name="opacity" type="range" min="0" max="100" value="100"></label>
+            </div>
+            <label>Saved template<select id="templateList" class="select"></select></label>
+            <div class="presenter-actions"><input id="templateName" class="field" maxlength="50" placeholder="Template name" aria-label="Template name"><button type="button" id="saveTemplate" class="btn btn-ghost btn-sm">Save template</button></div>
+            <p id="designNote" role="status"></p>
+            <button class="btn btn-primary btn-sm">Apply to preview</button>
+        </form>
+    </dialog>
     <dialog id="presenterLibrary" class="presenter-panel presenter-library" aria-labelledby="presenterLibraryTitle">
         <div class="presenter-actions">
             <h2 id="presenterLibraryTitle">Cloud Songbook</h2>
@@ -176,6 +229,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.3.5"></script>
+    <script type="module" src="js/presenter.js?v=1.3.6"></script>
 </body>
 </html>

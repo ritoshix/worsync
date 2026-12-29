@@ -1,3 +1,4 @@
+import { decorate, designFor, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -30,7 +31,7 @@ function readSavedSet() {
     return null;
 }
 
-function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null, caption = '' } = {}) {
+function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null, caption = '', design = null } = {}) {
     frame.dataset.blank = String(blank);
     frame.dataset.mode = mode;
     frame.dataset.motion = ['drift', 'pulse', 'still'].includes(background.motion) ? background.motion : 'still';
@@ -45,6 +46,7 @@ function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, backgr
         frame.append(reference);
     }
     if (reference) reference.textContent = caption;
+    decorate(frame, lyrics, design, mode, blank);
     if (!drummer || mode !== 'drummer') return;
 
     let panel = frame.querySelector('.projector-drummer');
@@ -81,7 +83,10 @@ function slidesFromChart(text) {
             raw = [];
         }
         for (const line of section.text.split('\n')) {
-            if (!line.trim()) continue;
+            if (!line.trim()) {
+                if (lyrics.length) addSlide();
+                continue;
+            }
             if (lyrics.length >= 4) addSlide();
             raw.push(line);
             if (line.trimStart().startsWith('>')) continue;
@@ -138,8 +143,15 @@ function bootProjector(code) {
     $('projectorOutput').classList.remove('hidden');
     document.title = 'WorSync Projector';
     const channel = new BroadcastChannel(`worsync-projector-${code}`);
+    let currentFrame;
+    window.addEventListener('resize', () => {
+        if (currentFrame) paintFrame($('projectorFrame'), $('projectorLyrics'), currentFrame);
+    });
     channel.onmessage = ({ data }) => {
-        if (data?.type === 'frame') paintFrame($('projectorFrame'), $('projectorLyrics'), data);
+        if (data?.type === 'frame') {
+            currentFrame = data;
+            paintFrame($('projectorFrame'), $('projectorLyrics'), data);
+        }
     };
     channel.postMessage({ type: 'ready' });
     $('projectorFullscreen').addEventListener('click', async () => {
@@ -224,7 +236,7 @@ function bootPresenter() {
     }
 
     const sendOutput = () => {
-        const frame = makeFrame(live, live?.chart, blackout);
+        const frame = { ...makeFrame(live, live?.chart, blackout), design: live?.design };
         paintFrame($('livePreview'), $('livePreviewLyrics'), frame);
         channel.postMessage(frame);
     };
@@ -238,7 +250,8 @@ function bootPresenter() {
 
     function updatePreview() {
         const slide = slides[selected];
-        paintFrame($('slidePreview'), $('slidePreviewLyrics'), makeFrame(slide, song, !slide));
+        paintFrame($('slidePreview'), $('slidePreviewLyrics'), { ...makeFrame(slide, song, !slide), design: designFor(song?.id) });
+        $('editChart').disabled = !song || !!song.kind;
         const service = !!song?.kind;
         const local = offlinePlayback || (fromPlaylist && !connected && !roomRef);
         const inRoom = !fromPlaylist || entries.some((entry) => entry.id === song?.id);
@@ -324,6 +337,7 @@ function bootPresenter() {
     document.addEventListener('keydown', (event) => {
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
             event.target.closest?.('input, select, textarea')) return;
+        if (document.querySelector('dialog[open]')) return;
         if (event.key === 'Enter' && event.target.closest?.('button, a')) return;
         const keys = { arrowleft: 'slidePrevious', arrowright: 'slideNext', enter: 'takeLive', b: 'blankProjector' };
         const action = keys[event.key.toLowerCase()];
@@ -483,6 +497,37 @@ function bootPresenter() {
 
     const libraryDialog = $('presenterLibrary');
     let librarySongs = [];
+    initStudio({
+        current: () => song,
+        slides: slidesFromChart,
+        repaint: updatePreview,
+        preview: design => {
+            const frame = song && slides[selected] ? makeFrame(slides[selected], song, false)
+                : { text: 'WorSync Presenter', blank: false, background };
+            paintFrame($('designPreview'), $('designText'), { ...frame, design });
+        },
+        isAdmin: async () => {
+            try { return (await auth?.currentUser?.getIdTokenResult())?.claims.admin === true; }
+            catch { return false; }
+        },
+        upload: async (data, original) => {
+            if (!navigator.onLine) throw new Error('Connect to the internet before saving.');
+            await startCloud();
+            if (!auth.currentUser) await firebaseAuth.signInAnonymously(auth);
+            const id = original?.id || crypto.randomUUID();
+            const ref = firestore.doc(db, 'songsLibrary', id);
+            await firestore.runTransaction(db, async tx => {
+                if (!original) return tx.set(ref, { ...data, id, createdAt: Date.now() });
+                const latest = (await tx.get(ref)).data();
+                if (!latest || Object.keys(data).some(key => latest[key] !== original[key]))
+                    throw new Error('The cloud chart has changed. Reload it or save a new copy.');
+                tx.update(ref, data);
+            });
+            librarySongs = [];
+            $('presenterLibrarySearch').value = data.title;
+            status('Saved to Cloud Songbook. Hosts can select Add from library to add it to the setlist.');
+        }
+    });
     function renderHostLibrary() {
         const search = $('presenterLibrarySearch').value.trim().toLowerCase();
         const ids = new Set(entries.map(({ id }) => id));
@@ -564,7 +609,7 @@ function bootPresenter() {
     }
 
     function projectSelected() {
-        live = { ...slides[selected], songId: song.id, chart: song, index: selected };
+        live = { ...slides[selected], songId: song.id, chart: song, design: designFor(song.id), index: selected };
         sendOutput();
         updatePreview();
     }

@@ -143,3 +143,15 @@
 .presenter-page .btn-primary { background: #3b82f6; color: #fff; border-color: #4b91ff; box-shadow: none; }
 .presenter-page .btn-primary:hover { background: #2563eb; }
 .presenter-page .btn:disabled { opacity: .45; }
+
+.studio-actions { margin: 0 0 14px; }
+.studio form[method=dialog] { float: right; }
+.studio h2 { padding-block: 8px; }
+.studio-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.studio :is(input,select,textarea) { max-width: 100%; min-width: 0; }
+.studio textarea, #chartProof pre { font: 14px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#chartProof pre { padding: 10px; background: var(--bg); }
+.studio [role=status] { font-size: 13px; color: var(--accent); }
+#designPreview { margin-bottom: 14px; }
+.presenter-frame .slide-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.presenter-frame[data-blank=true] .slide-media { display: none; }
