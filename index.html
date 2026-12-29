@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.4.6"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.4.6">
+    <script src="js/theme-init.js?v=1.4.7"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.4.7">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -22,8 +22,7 @@
     <div id="publicLanding">
         <header class="public-header public-container">
             <a class="public-brand" href="#publicLanding">
-                <img src="icons/icon-192.png" alt="" width="38" height="38">
-                <span>WorSync</span>
+                <img class="wordmark" src="icons/worsync-dark.svg" alt="WorSync">
             </a>
             <time class="local-clock" title="Local time"></time>
             <nav class="public-nav" aria-label="WorSync information">
@@ -96,8 +95,7 @@ We lift our hearts in song</pre>
 
         <div class="setup-inner">
             <div class="hero">
-                <img class="logo-mark" src="icons/icon-192.png" alt="WorSync logo" width="72" height="72">
-                <h1 class="brand-text hero-title">WorSync</h1>
+                <h1 class="hero-title"><img class="wordmark" src="icons/worsync-dark.svg" alt="WorSync"></h1>
                 <p class="hero-sub">Chords and lyrics, in sync with your whole team.</p>
                 <div class="feature-row">
                     <span class="chip">🎚️ Live key sync</span>
@@ -165,7 +163,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.4.6</span>
+                What's new <span id="appVersion">v1.4.7</span>
             </button>
         </footer>
     </div>
@@ -247,7 +245,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Local clocks are available in WorSync and Presenter. Presenter also adds saved service plans, lower thirds and an on-screen countdown.</li>
+            <li>Meet the new WorSync logo and a full-screen Presenter editor with slide navigation, styling tools and private notes.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -379,7 +377,7 @@ We lift our hearts in song</pre>
     <!-- ===================== TOP BAR ===================== -->
     <header id="appHeader" class="topbar">
         <div class="topbar-row">
-            <div class="brand"><img src="icons/icon-192.png" alt="" width="28" height="28"><span class="brand-text">WorSync</span></div>
+            <div class="brand"><img class="wordmark" src="icons/worsync-dark.svg" alt="WorSync"></div>
             <span id="roleBadge" class="chip">Mode: -</span>
             <div class="spacer">
                 <button class="icon-btn theme-toggle" onclick="toggleTheme()" aria-label="Switch light or dark theme"><span class="theme-icon">🌙</span></button>
@@ -630,9 +628,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.4.6"></script>
+    <script src="js/ui.js?v=1.4.7"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.4.6"></script>
+    <script type="module" src="js/app.js?v=1.4.7"></script>
 </body>
 </html>

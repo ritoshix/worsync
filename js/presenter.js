@@ -1,7 +1,7 @@
 import { initPlans, initCountdown, timerLabel, remaining } from './service-tools.js';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.6';
-import { decorate, designFor, initStudio } from './studio.js';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.7';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -307,17 +307,20 @@ function bootPresenter() {
     channel.onmessage = ({ data }) => { if (data?.type === 'ready') sendOutput(); };
     window.addEventListener('pagehide', () => channel.postMessage({ type: 'frame', blank: true, background }));
 
-    function slideDesign(slide) {
+    const currentDesign = () => planDesign === undefined ? designFor(song?.id) : planDesign;
+    function slideDesign(slide, saved = currentDesign()) {
         // Edited lyrics can exceed the line count used by the chart parser.
-        return (planDesign === undefined ? designFor(song?.id) : planDesign) || (slide?.edited ? {
+        return resolveDesign(saved, slide) || (slide?.edited ? {
             font: 'system-ui', align: 'center', color: '#ffffff', shadow: 6, outline: 0
         } : null);
     }
 
     function updatePreview() {
         const slide = slides[selected];
+        const saved = currentDesign();
+        $('operatorNotes').textContent = saved?.notes?.[designSlideKey(slide)] || '';
         paintFrame($('slidePreview'), $('slidePreviewLyrics'), studioEnabled
-            ? { ...makeFrame(slide, song, !slide), design: slideDesign(slide) }
+            ? { ...makeFrame(slide, song, !slide), design: slideDesign(slide, saved) }
             : { blank: true });
         $('organizeSlides').disabled = !slide;
         $('clearText').disabled = !!countdown || !live || (!live.chart.kind && view.value === 'drummer');
@@ -644,8 +647,9 @@ function bootPresenter() {
         slides: slidesFromChart,
         designFor: id => planDesign === undefined ? designFor(id) : planDesign,
         repaint: () => { planDesign = undefined; updatePreview(); },
-        preview: design => {
-            const frame = song && slides[selected] ? makeFrame(slides[selected], song, false)
+        presentation: () => ({ slides, selected }),
+        preview: (design, slide, chart) => {
+            const frame = chart && slide ? makeFrame(slide, chart, false)
                 : { text: 'WorSync Presenter', blank: false, background };
             paintFrame($('designPreview'), $('designText'), { ...frame, design });
         },
@@ -896,7 +900,7 @@ function bootPresenter() {
     initPlans(() => playlist.map(item => ({
         ...item,
         design: item.id === playlistCursor && item.chart.id === song?.id && fromPlaylist
-            ? slideDesign(slides[selected]) : 'design' in item ? item.design : designFor(item.chart.id)
+            ? currentDesign() : 'design' in item ? item.design : designFor(item.chart.id)
     })), items => {
         if (!savePlaylist(items)) return false;
         playlistCursor = null;

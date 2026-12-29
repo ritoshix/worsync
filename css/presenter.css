@@ -208,3 +208,109 @@
 .presenter-frame[data-mode="lower"][data-blank="false"] .projector-caption:not(:empty) { display: block; font-size: 1.8cqw; text-shadow: 0 1px 4px black; overflow-wrap: anywhere; }
 .presenter-frame[data-keyed="true"][data-blank="false"] { background: #00ff00; }
 .presenter-frame[data-keyed="true"]::before { display: none; }
+
+/* Full-screen slide design workspace */
+#designDialog {
+    --edge: #2b2c31; --panel: #17181c; --mint: #18d6a0;
+    width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
+    border: 0; background: #101114; color: #f0f1f3; color-scheme: dark;
+    font: 13px/1.4 system-ui, sans-serif; overflow: hidden;
+}
+#designDialog[open] {
+    display: grid; grid-template-columns: 242px minmax(0,1fr) 204px; grid-template-rows: 58px minmax(0,1fr) 54px;
+    grid-template-areas: "head head head" "tools canvas deck" "foot foot foot";
+}
+#designDialog [hidden] { display: none; }
+#designDialog :is(button,select,input,textarea) { min-width: 0; font: inherit; color: inherit; border-radius: 5px; accent-color: var(--mint); }
+#designDialog :is(select,textarea,input:not([type=range])) { width: 100%; background: #25262c; border: 1px solid #323339; padding: 6px; }
+#designDialog button { padding: 6px 10px; font-weight: 550; background: #24252a; border: 1px solid transparent; cursor: pointer; }
+#designDialog button:hover:not(:disabled) { border-color: var(--mint); }
+#designDialog button:disabled { cursor: default; opacity: .4; }
+#designDialog button[aria-pressed=true], #designDialog #applyDesign { background: var(--mint); color: #082b23; }
+#designDialog :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.edit-head,.edit-footer,.edit-toolbar,.edit-pair,.edit-tray,.edit-row { display: flex; gap: 8px; align-items: center; }
+.edit-head,.edit-footer { padding: 0 16px; background: #1d1e22; }
+.edit-head { grid-area: head; border-bottom: 1px solid var(--edge); }
+.edit-head h2,.edit-toolbar strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: auto; }
+.edit-head h2 { font-size: 16px; }
+.edit-icon { color: var(--mint); font-size: 23px; }
+#editKey:not(:empty),#editArtist:not(:empty) { padding: 5px 10px; border-radius: 5px; background: #101114; color: #bdc2cb; }
+#designDialog .edit-head button { font-size: 22px; background: transparent; }
+.edit-footer { grid-area: foot; border-top: 1px solid var(--edge); }
+.edit-footer p { margin-right: auto; font-size: 12px; color: #bcc0ca; }
+#designDialog #applyDesign { min-width: 88px; }
+.edit-inspector,.edit-deck { overflow-y: auto; padding: 12px; background: var(--panel); scrollbar-width: thin; min-width: 0; }
+.edit-inspector { grid-area: tools; border-right: 1px solid var(--edge); }
+.edit-deck { grid-area: deck; border-left: 1px solid var(--edge); }
+.edit-tabs,.edit-group { display: flex; padding: 3px; background: #25262a; border-radius: 6px; gap: 2px; }
+.edit-tabs { position: sticky; top: 0; z-index: 1; }
+#designDialog :is(.edit-tabs,.edit-group) button { flex: 1; font-size: 12px; padding: 4px 6px; color: #c2c6cf; }
+#designDialog .edit-tabs button[aria-pressed=true] { background: white; color: #18191c; }
+.edit-pair { justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--edge); }
+.edit-pair .edit-group { flex: 1; }
+#horizontal button { font-size: 0 !important; }
+#horizontal button::before { content: ''; display: inline-block; width: 14px; height: 10px; background: linear-gradient(currentColor,currentColor) top/100% 2px,linear-gradient(currentColor,currentColor) center/65% 2px,linear-gradient(currentColor,currentColor) bottom/100% 2px; background-repeat: no-repeat; }
+#horizontal button:first-child::before { background-position: top,left center,bottom; }
+#horizontal button:last-child::before { background-position: top,right center,bottom; }
+#designDialog h3 { font-size: 13px; margin: 12px 0 8px; }
+#designDialog .edit-deck h3 { margin-top: 0; text-transform: uppercase; font-size: 11px; color: #adb2bd; letter-spacing: .1em; }
+.edit-inspector label,.edit-row { display: grid; align-items: center; grid-template-columns: 58px minmax(0,1fr) auto; gap: 5px; margin: 8px 0; color: #c5c7cf; font-size: 12px; }
+.edit-row .edit-group { grid-column: 2 / -1; }
+#designDialog .edit-row button { padding-inline: 2px; font-size: 11px; }
+#designDialog #typeStyle button:first-child { text-decoration: underline; }
+#designDialog #typeStyle button:nth-child(2) { font-weight: 900; }
+#designDialog #typeStyle button:last-child { font-style: italic; }
+#designDialog input[type=color] { width: 46px; height: 29px; padding: 2px; }
+.edit-inspector output { min-width: 33px; text-align: right; font-variant-numeric: tabular-nums; }
+#swatches { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 14px; }
+#designDialog #swatches button { padding: 0; width: 19px; height: 19px; border-radius: 4px; }
+#swatches [aria-pressed=true] { outline: 2px solid var(--mint); outline-offset: 2px; }
+.edit-inspector details { border-top: 1px solid var(--edge); margin-top: 10px; padding-top: 10px; }
+.edit-inspector summary { cursor: pointer; font-weight: 600; list-style: none; }
+.edit-inspector summary::after { content: '+'; color: var(--mint); float: right; }
+.edit-inspector details[open] > summary::after { content: '−'; }
+.edit-inspector p { color: #999fac; margin-top: 12px; font-size: 12px; }
+#mediaTools label { display: grid; grid-template-columns: 1fr; margin-block: 14px; }
+#mediaTools input { max-width: 100%; }
+#designDialog #goldRays { width: 100%; background: linear-gradient(118deg,#201307,#a57336,#2a190b,#805629); padding-block: 20px; text-shadow: 0 1px 4px black; }
+#designDialog #pixPanel { padding: 10px; }
+#pixPanel .studio-grid,#pixResults { grid-template-columns: 1fr; }
+.edit-center { grid-area: canvas; display: grid; grid-template-rows: 52px minmax(0,1fr) auto; padding-inline: clamp(12px,2vw,42px); }
+.edit-toolbar strong::before,#editSlides button::before { content: ''; background: var(--tag,var(--mint)); display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 2px; }
+#editPosition { color: #b5b7bf; font-variant-numeric: tabular-nums; }
+#designDialog .edit-toolbar button { font-size: 20px; padding: 0 10px 3px; }
+.edit-canvas { container-type: size; display: grid; place-items: center; min-height: 0; }
+#designPreview { width: min(100cqw, 177.777cqh); margin: 0; border-radius: 5px; box-shadow: 0 0 0 1px #303138; }
+.edit-tray { position: relative; justify-self: center; flex-wrap: wrap; justify-content: center; margin: 14px 0; padding: 5px; border-radius: 9px; background: #1b1c20; border: 1px solid var(--edge); }
+.edit-tray label { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: #b9bfca; }
+#templateTools { position: absolute; bottom: 110%; right: 0; width: min(280px,100%); display: grid; gap: 8px; padding: 12px; border: 1px solid #363840; background: #18191e; box-shadow: 0 6px 26px #0008; border-radius: 8px; }
+#editArrange { width: 100%; margin-bottom: 12px; }
+#designDialog #editSlides button { display: block; width: 100%; text-align: left; padding: 10px; background: transparent; overflow-wrap: anywhere; }
+#designDialog #editSlides button[aria-pressed=true] { color: white; border-color: var(--mint); background: #19322f; }
+#operatorNotes { white-space: pre-wrap; overflow-wrap: anywhere; }
+#operatorNotes:empty { display: none; }
+.lyric-band { box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: .02em .22em; }
+.presenter-frame.gold-rays::before {
+    background: repeating-linear-gradient(113deg,transparent 0 7%,#ffdb9230 8%,transparent 10% 16%),
+        linear-gradient(112deg,#140e09 20%,#805020 25%,#2b190c 29%,#d09b55 32%,#372313 36%,#140c06 44%,#6c451e 52%,#ecc182 54%,#492712 57%,#160d07 61%,#996431 69%,#24180f 74%);
+    filter: blur(3px); animation: presenter-drift 22s ease-in-out infinite alternate;
+}
+@media(max-width:1000px) {
+    #designDialog[open] { grid-template-columns: 222px minmax(0,1fr); grid-template-areas: "head head" "tools canvas" "tools deck" "foot foot"; grid-template-rows: 48px minmax(0,1fr) 70px 54px; }
+    .edit-deck,#editSlides { display: flex; align-items: center; overflow-x: auto; gap: 5px; }
+    .edit-deck h3 { display:none; }
+    #designDialog #editSlides button,#editArrange { width: auto; flex: none; margin: 0; }
+    #editSlides { flex: 1; }
+}
+@media(max-width:720px) {
+    #designDialog[open] { grid-template-columns: minmax(0,1fr); grid-template-rows: 42px minmax(150px,39dvh) 50px minmax(105px,1fr) 58px; grid-template-areas: "head" "canvas" "deck" "tools" "foot"; overflow-y: auto; }
+    .edit-center { grid-template-rows: 36px minmax(0,1fr) auto; }
+    .edit-tray { margin: 4px 0; gap: 4px; font-size: 11px; }
+    .edit-tray label { font-size: 0; gap: 0; }
+    #designDialog .edit-tray :is(select,button) { padding-inline: 5px; font-size: 11px; }
+    .edit-head,.edit-footer { padding-inline: 8px; }
+    .edit-footer p { font-size: 10px; }
+    #editArtist { display: none; }
+    .edit-deck { padding: 5px; }
+}
+.presenter-brand img.wordmark { width: 125px; height: auto; border-radius: 0; }

@@ -9,6 +9,15 @@ function read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
     catch { return fallback; }
 }
+export const designSlideKey = slide => JSON.stringify([slide?.uid, slide?.section]);
+export function resolveDesign(saved, slide) {
+    if (!saved) return null;
+    const { overrides, notes, scopedOnly, ...base } = saved;
+    const custom = overrides?.[designSlideKey(slide)];
+    if (scopedOnly && !custom) return null;
+    return { ...base, ...custom };
+}
+
 export const designFor = id => read(designKey(id), null);
 
 // Follow the playback clock so a stalled or restarted video stays in sync.
@@ -54,6 +63,8 @@ function fitText(frame, lyrics, design, mode) {
 
 export async function decorate(frame, lyrics, design, mode, blank) {
     lyrics.removeAttribute('style');
+    frame.style.alignContent = ['lyrics', 'service'].includes(mode) ? design?.vertical || '' : '';
+    frame.classList.toggle('gold-rays', !!design?.gold && frame.dataset.keyed !== 'true');
     frame.classList.toggle('styled-slide', !!design && mode !== 'drummer' && mode !== 'countdown');
     if (design && mode !== 'drummer' && mode !== 'countdown') {
         const chart = mode === 'chords';
@@ -65,6 +76,23 @@ export async function decorate(frame, lyrics, design, mode, blank) {
             textShadow: +design.shadow ? '0 2px ' + design.shadow + 'px black' : 'none',
             webkitTextStroke: design.outline / 40 + 'em black', paintOrder: 'stroke fill'
         });
+        if (!chart) {
+            Object.assign(lyrics.style, {
+                fontStyle: design.italic ? 'italic' : '',
+                textDecoration: design.underline ? 'underline' : '',
+                letterSpacing: (design.tracking || 0) / 100 + 'em',
+                textTransform: design.casing || 'none'
+            });
+            if (+design.glow) lyrics.style.textShadow = '0 0 ' + design.glow + 'px currentColor' +
+                (+design.shadow ? ', ' + lyrics.style.textShadow : '');
+            if (+design.backAlpha && lyrics.textContent) {
+                const line = document.createElement('span');
+                line.className = 'lyric-band';
+                line.style.backgroundColor = design.backColor + Math.round(design.backAlpha * 255 / 100).toString(16).padStart(2, '0');
+                line.textContent = lyrics.textContent;
+                lyrics.replaceChildren(line);
+            }
+        }
         if (!blank) fitText(frame, lyrics, design, mode);
     }
     const key = blank ? '' : design?.media || '';
@@ -107,7 +135,7 @@ export async function decorate(frame, lyrics, design, mode, blank) {
     }
 }
 
-export function initStudio({ current, preview, repaint, upload, slides, isAdmin, designFor }) {
+export function initStudio({ presentation, current, preview, repaint, upload, slides, isAdmin, designFor }) {
     const form = $('chartForm'), fields = form.elements;
     const note = $('chartNote');
     let source;
@@ -167,36 +195,177 @@ export function initStudio({ current, preview, repaint, upload, slides, isAdmin,
         finally { $('replaceChart').disabled = $('saveChart').disabled = false; }
     };
 
-    const design = $('designForm'), message = $('designNote');
+    const design = $('designForm'), message = $('designNote'), dialog = $('designDialog');
     const templates = new Map(read('worsync_templates', []));
-    let target, media;
-    const draft = () => ({ ...Object.fromEntries(new FormData(design)), media });
+    let target, deck, index, base, overrides, notes, working, media, scopedOnly;
+    const controls = [];
+    const slideKey = () => designSlideKey(deck[index]);
+    const draft = () => ({ ...working, ...Object.fromEntries(new FormData(design)), media });
     const refresh = () => {
-        $('spacingValue').textContent = design.elements.spacing.value + '%';
-        $('sizeValue').textContent = design.elements.size.value + '%';
-        preview(draft());
+        for (const key of ['size', 'spacing', 'tracking', 'backAlpha'])
+            $(key + 'Value').textContent = design.elements[key].value + '%';
+        for (const [button, active] of controls) button.setAttribute('aria-pressed', String(active()));
+        preview(draft(), deck[index], target);
     };
     function fill(value) {
         design.reset();
-        for (const key of ['font','align','weight','spacing','color','size','shadow','outline','brightness','opacity','fade'])
-            if (value?.[key] != null) design.elements[key].value = value[key];
-        media = value?.media || '';
+        working = { align: 'center', vertical: 'center', casing: 'none', italic: false, underline: false, gold: false, ...value };
+        for (const field of design.elements)
+            if (field.name && working[field.name] != null) field.value = working[field.name];
+        media = working.media || '';
         refresh();
     }
+    function change(patch) {
+        Object.assign(working, patch);
+        if ($('editScope').value === 'one' && deck.length) {
+            overrides[slideKey()] = { ...overrides[slideKey()], ...patch };
+        } else {
+            scopedOnly = false;
+            Object.assign(base, patch);
+            for (const entry of Object.values(overrides))
+                for (const key of Object.keys(patch)) delete entry[key];
+        }
+        refresh();
+    }
+    function tool(group, label, title, active, action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.title = title;
+        button.setAttribute('aria-label', title);
+        button.onclick = action;
+        $(group).append(button);
+        controls.push([button, active]);
+        return button;
+    }
+    function choices(group, key, options) {
+        for (const [value, label, title] of options) {
+            const button = tool(group, label, title, () => working[key] === value, () => change({ [key]: value }));
+            if (key === 'align') button.style.textAlign = value;
+        }
+    }
+    choices('horizontal', 'align', [['left','☰','Align left'],['center','☰','Center text'],['right','☰','Align right']]);
+    choices('vertical', 'vertical', [['start','↑','Align top'],['center','↕','Align middle'],['end','↓','Align bottom']]);
+    choices('typeCase', 'casing', [['uppercase','ABC','Uppercase'],['capitalize','Abc','Capitalize words'],['none','Aa','Original case'],['lowercase','abc','Lowercase']]);
+    tool('typeStyle','U','Underline', () => working.underline, () => change({ underline: !working.underline }));
+    tool('typeStyle','B','Bold', () => +design.elements.weight.value >= 700, () => {
+        const field = design.elements.weight;
+        field.value = +field.value >= 700 ? '400' : '750';
+        change({ weight: field.value });
+    });
+    tool('typeStyle','I','Italic', () => working.italic, () => change({ italic: !working.italic }));
+    for (const hex of ['ffffff','000000','cbd5e1','fff59d','ffda27','ff9c20','fa5252','4ade80','00d4bf','24cff9','4395ff','9955ff','fb76ba']) {
+        const color = '#' + hex;
+        const button = tool('swatches', '', color, () => design.elements.color.value === color, () => {
+            design.elements.color.value = color;
+            change({ color });
+        });
+        button.style.background = color;
+    }
+    function panel(id) {
+        for (const button of dialog.querySelectorAll('[data-panel]')) {
+            const active = button.dataset.panel === id;
+            button.setAttribute('aria-pressed', String(active));
+            $(button.dataset.panel).hidden = !active;
+        }
+    }
+    for (const button of dialog.querySelectorAll('[data-panel]')) button.onclick = () => panel(button.dataset.panel);
+    for (const button of dialog.querySelectorAll('[data-dismiss]')) button.onclick = () => dialog.close();
+    $('openMedia').onclick = () => panel('mediaTools');
+    $('toggleTemplates').onclick = () => {
+        const box = $('templateTools');
+        box.hidden = !box.hidden;
+        $('toggleTemplates').setAttribute('aria-expanded', String(!box.hidden));
+    };
     function options() {
         $('templateList').replaceChildren(new Option('Choose a template',''), ...Array.from(templates.keys(), name => new Option(name,name)));
     }
-    $('designSlide').onclick = () => {
-        target = current()?.id;
-        options();
-        message.textContent = target ? 'Saved on this device for the selected song or cue. Go live to project.' : 'Select a song or cue to apply a design. You can save a template now.';
-        $('designDialog').showModal();
-        fill(designFor(target));
+    function showSlide(i) {
+        cancelSearch();
+        $('designFile').value = '';
+        index = i;
+        $('editPosition').textContent = deck.length ? (i + 1) + ' of ' + deck.length : 'Sample';
+        $('editSection').style.setProperty('--tag', 'hsl(' + (140 + i * 83) % 360 + ' 65% 57%)');
+        $('editSection').textContent = deck[i]?.section || 'Slide design';
+        $('editPrev').disabled = i <= 0;
+        $('editNext').disabled = i >= deck.length - 1;
+        $('editNotes').disabled = !deck.length;
+        $('editNotes').value = notes[slideKey()] || '';
+        for (const [j, row] of Array.from($('editSlides').children).entries())
+            row.setAttribute('aria-pressed', String(i === j));
+        $('editSlides').children[i]?.scrollIntoView({ block: 'nearest' });
+        fill({ ...base, ...overrides[slideKey()] });
+    }
+    function buildDeck() {
+        const state = presentation();
+        deck = state.slides;
+        $('editSlides').replaceChildren(...deck.map((slide, i) => {
+            const button = document.createElement('button');
+            button.textContent = (i + 1) + '. ' + slide.section;
+            button.title = slide.text || 'Instrumental';
+            button.style.setProperty('--tag', 'hsl(' + (140 + i * 83) % 360 + ' 65% 57%)');
+            button.onclick = () => showSlide(i);
+            return button;
+        }));
+        $('editArrange').disabled = !deck.length;
+        $('editScope').disabled = !deck.length;
+        showSlide(state.selected || 0);
+    }
+    $('editArrange').onclick = () => {
+        if (!target || current() !== target) return message.textContent = 'Song changed. Reopen Slide design.';
+        $('slideOrganizer').addEventListener('close', () => {
+            if (current() === target) buildDeck();
+        }, { once: true });
+        $('organizeSlides').click();
     };
-    design.oninput = event => { if (event.target.name) refresh(); };
+    $('editPrev').onclick = () => showSlide(index - 1);
+    $('editNext').onclick = () => showSlide(index + 1);
+    $('editNotes').oninput = event => { notes[slideKey()] = event.target.value; };
+    $('designSlide').onclick = () => {
+        target = current();
+        const saved = designFor(target?.id);
+        const { overrides: custom = {}, notes: savedNotes = {}, scopedOnly: scoped, ...defaults } = saved || {};
+        scopedOnly = !saved || !!scoped;
+        design.reset();
+        base = { ...Object.fromEntries(new FormData(design)), align: 'center', ...defaults };
+        overrides = structuredClone(custom);
+        notes = { ...savedNotes };
+        $('designHeading').textContent = target?.title || 'Slide design';
+        $('editArtist').textContent = target?.artist || '';
+        $('editKey').textContent = target?.key ? 'Key ' + target.key : '';
+        $('editScope').value = 'all';
+        $('templateTools').hidden = true;
+        $('toggleTemplates').setAttribute('aria-expanded', 'false');
+        $('pixPanel').open = false;
+        panel('styleTools');
+        options();
+        message.textContent = target ? 'Save on this device, then go live to project changes.' : 'Select a song to apply a design, or save a template.';
+        dialog.showModal();
+        buildDeck();
+    };
+    new ResizeObserver(() => { if (dialog.open && deck) refresh(); }).observe($('designPreview'));
+    dialog.oninput = event => {
+        const field = event.target;
+        if (field.form === design && field.name) change({ [field.name]: field.value });
+    };
     const cancelSearch = initPixabay(storeMedia);
-    $('templateList').onchange = event => { cancelSearch(); if (templates.has(event.target.value)) fill(templates.get(event.target.value)); };
-    $('clearMedia').onclick = () => { cancelSearch(); media = ''; $('designFile').value = ''; refresh(); };
+    $('templateList').onchange = event => {
+        cancelSearch();
+        const template = templates.get(event.target.value);
+        if (template) {
+            fill(template);
+            change(draft());
+            $('toggleTemplates').click();
+        }
+    };
+    function backdrop(gold) {
+        cancelSearch();
+        media = '';
+        $('designFile').value = '';
+        change({ media, gold });
+    }
+    $('clearMedia').onclick = () => backdrop(false);
+    $('goldRays').onclick = () => backdrop(true);
     $('designFile').onchange = async event => {
         cancelSearch();
         const file = event.target.files[0];
@@ -206,15 +375,16 @@ export function initStudio({ current, preview, repaint, upload, slides, isAdmin,
     };
     async function storeMedia(file, valid) {
         const id = crypto.randomUUID();
-        const submit = design.querySelector('button:not([type])');
+        const submit = $('applyDesign');
+        const destination = slideKey();
         submit.disabled = $('saveTemplate').disabled = true;
         try {
             const cache = await caches.open(mediaCache);
             await cache.put('/studio-media/' + id, new Response(file));
-            if (!valid()) return cache.delete('/studio-media/' + id);
+            if (!dialog.open || destination !== slideKey() || !valid()) return cache.delete('/studio-media/' + id);
             media = id;
             message.textContent = 'Stored locally. Videos loop without audio.';
-            refresh();
+            change({ media, gold: false });
         } catch { message.textContent = 'Could not store this file. Check available disk space.'; }
         finally { submit.disabled = $('saveTemplate').disabled = false; }
     };
@@ -231,11 +401,15 @@ export function initStudio({ current, preview, repaint, upload, slides, isAdmin,
     design.onsubmit = event => {
         cancelSearch();
         event.preventDefault();
-        if (!target || target !== current()?.id) return message.textContent = 'Select a song or cue and reopen Slide design.';
-        try { localStorage.setItem(designKey(target), JSON.stringify(draft())); }
+        if (!target || target !== current()) return message.textContent = 'Select a song or cue and reopen Slide design.';
+        try { localStorage.setItem(designKey(target.id), JSON.stringify({ ...base, scopedOnly, overrides, notes })); }
         catch { return message.textContent = 'Unable to save design.'; }
         $('designDialog').close();
         repaint();
     };
-    $('designDialog').onclose = () => decorate($('designPreview'), $('designText'), null, 'lyrics', true);
+    dialog.onclose = () => {
+        cancelSearch();
+        $('designFile').value = '';
+        decorate($('designPreview'), $('designText'), null, 'lyrics', true);
+    };
 }

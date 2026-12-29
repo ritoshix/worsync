@@ -1,6 +1,6 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v56';
-const RELEASE = '1.4.6';
+const CACHE_VERSION = 'v57';
+const RELEASE = '1.4.7';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
@@ -22,6 +22,8 @@ const STATIC_ASSETS = new Set([
     '/js/room-history.js',
     '/js/public-rooms.js',
     '/manifest.json',
+    '/icons/worsync.svg',
+    '/icons/worsync-dark.svg',
     '/icons/icon-192.png',
     '/icons/icon-512.png',
     '/icons/icon-maskable-512.png',

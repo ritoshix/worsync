@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="125 288 1095 240" width="1095" height="240" fill="none" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+  <title>WorSync</title>
+  <g stroke="#f5f6f8">
+    <path d="M152 320 192 436 241 320 289 436 329 320"/>
+    <ellipse cx="430.5" cy="378" rx="56.5" ry="60"/>
+    <path d="M547 320V436M547 383Q548 318 601 318"/>
+  </g>
+  <g stroke="#f17642">
+    <path d="M720 325C698 310 650 316 650 345C650 387 725 365 725 408C725 443 673 447 647 429"/>
+    <g id="link">
+      <path d="M781 320V392C781 454 850 449 892 407C921 379 951 314 992 316Q1040 316 1040 363V436"/>
+      <path d="M876 417V445C876 492 832 512 788 492"/>
+      <path fill="#f17642" stroke="none" d="M858 397V320A18 18 0 0 1 894 320V358Q875 384 858 397M926 402Q944 375 962 358V436A18 18 0 0 1 926 436Z"/>
+    </g>
+    <path d="M1191 330C1158 300 1098 322 1098 378S1158 458 1192 426"/>
+  </g>
+</svg>

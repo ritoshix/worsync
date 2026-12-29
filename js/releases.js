@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.4.7', 'A new look for WorSync and Slide Design', [
+        'WorSync has a new wordmark and app icon.',
+        'Browse slides beside a large preview. Apply changes to one slide or the whole song.',
+        'Try text backgrounds, glow, alignment and Golden light. Add private notes for the Presenter operator.'
+    ]],
     ['v1.4.6', 'Service planning and timing', [
         'Save and reload named service playlists with songs, Scripture, announcements and local background designs.',
         'Select Lower third in Projector settings for lyrics or speaker slides, with an optional green screen for streaming.',

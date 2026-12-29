@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.4.6">
-    <link rel="stylesheet" href="css/presenter.css?v=1.4.6">
+    <link rel="stylesheet" href="css/style.css?v=1.4.7">
+    <link rel="stylesheet" href="css/presenter.css?v=1.4.7">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
-        <a href="./" class="presenter-brand"><img src="icons/icon-192.png" width="36" height="36" alt=""><span>WorSync <small>Presenter</small></span></a>
+        <a href="./" class="presenter-brand"><img class="wordmark" src="icons/worsync-dark.svg" alt="WorSync"><small>Presenter</small></a>
         <time class="local-clock" title="Local time"></time>
         <form id="roomConnect" class="presenter-connect">
             <label for="presenterRoomCode">Room code</label>
@@ -191,6 +191,7 @@
                     <h2>Preview <span class="panel-label">SELECTED</span></h2>
                     <div id="slidePreview" class="presenter-frame" data-blank="true"><p id="slidePreviewLyrics"></p></div>
                 </div>
+                <p id="operatorNotes" class="presenter-hint"></p>
                 <div class="presenter-actions">
                     <button id="slidePrevious" class="btn btn-ghost btn-sm" type="button" disabled>← Previous</button>
                     <button id="slideNext" class="btn btn-ghost btn-sm" type="button" disabled>Next →</button>
@@ -261,10 +262,63 @@
             <button id="replaceChart" class="btn btn-ghost btn-sm hidden">Update original in library</button>
         </form>
     </dialog>
-    <dialog id="designDialog" class="presenter-panel presenter-library studio" aria-labelledby="designHeading">
-        <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
-        <h2 id="designHeading">Slide design</h2>
-        <div id="designPreview" class="presenter-frame"><p id="designText"></p></div>
+    <dialog id="designDialog" aria-labelledby="designHeading">
+        <header class="edit-head">
+            <span class="edit-icon" aria-hidden="true">♫</span>
+            <h2 id="designHeading">Slide design</h2>
+            <span id="editArtist"></span>
+            <span id="editKey"></span>
+            <button type="button" data-dismiss aria-label="Close slide design">×</button>
+        </header>
+        <aside class="edit-inspector">
+            <nav class="edit-tabs" aria-label="Design tools">
+                <button data-panel="styleTools">Style</button>
+                <button data-panel="mediaTools">Motion</button>
+                <button data-panel="noteTools">Notes</button>
+            </nav>
+            <form id="designForm">
+                <section id="styleTools">
+                    <div class="edit-pair">
+                        <div id="horizontal" class="edit-group" role="group" aria-label="Text alignment"></div>
+                        <div id="vertical" class="edit-group" role="group" aria-label="Vertical position"></div>
+                    </div>
+                    <h3>Text styling</h3>
+                    <label>Font<select name="font"><option value="system-ui">System</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>monospace</option></select></label>
+                    <label>Color<input name="color" type="color" value="#ffffff"></label>
+                    <div id="swatches" aria-label="Color presets"></div>
+                    <label>Size<input name="size" type="range" min="40" max="200" value="100"><output id="sizeValue"></output></label>
+                    <label>Tracking<input name="tracking" type="range" min="-4" max="16" value="0"><output id="trackingValue"></output></label>
+                    <label>Line<input name="spacing" type="range" min="100" max="200" step="2" value="122"><output id="spacingValue"></output></label>
+                    <label>Weight<select name="weight"><option value="400">Regular</option><option value="600">Semibold</option><option value="750" selected>Bold</option><option value="900">Heavy</option></select></label>
+                    <div class="edit-row">Style<div id="typeStyle" class="edit-group"></div></div>
+                    <div class="edit-row">Case<div id="typeCase" class="edit-group"></div></div>
+                    <details open><summary>Shadow</summary><label>Strength<input type="range" name="shadow" min="0" max="16" value="4"></label></details>
+                    <details><summary>Text glow</summary><label>Radius<input type="range" name="glow" min="0" max="24" value="0"></label></details>
+                    <details><summary>Outline</summary><label>Width<input type="range" name="outline" min="0" max="4" value="0"></label></details>
+                    <details open><summary>Text background</summary>
+                        <label>Color<input type="color" name="backColor" value="#000000"></label>
+                        <label>Opacity<input type="range" name="backAlpha" min="0" max="100" value="0"><output id="backAlphaValue"></output></label>
+                    </details>
+                    <p>Chord charts keep fixed spacing. Drummer mode keeps its beat display.</p>
+                </section>
+            </form>
+            <section id="mediaTools" hidden>
+                <h3>Background</h3>
+                <button id="goldRays" type="button">Golden light</button>
+            <label>Local background · JPG, PNG, MP4 or WebM<input id="designFile" type="file" accept="image/jpeg,image/png,video/mp4,video/webm"></label>
+            <button id="clearMedia" class="btn btn-ghost btn-sm" type="button">Use motion colors</button>
+            <div class="studio-grid">
+                <label>Media brightness<input form="designForm" name="brightness" type="range" min="0" max="150" value="75"></label>
+                <label>Media opacity<input form="designForm" name="opacity" type="range" min="0" max="100" value="100"></label>
+            </div>
+            <label>Video loop fade
+                <select form="designForm" name="fade" class="select">
+                    <option value="0">Off</option>
+                    <option value="0.3">Quick · 0.3 s</option>
+                    <option value="0.65" selected>Soft · 0.65 s</option>
+                    <option value="1.5">Slow · 1.5 s</option>
+                </select>
+            </label>
         <details id="pixPanel">
             <summary>Search Pixabay backgrounds</summary>
             <form id="pixSearch" class="service-editor">
@@ -278,37 +332,45 @@
             <p id="pixStatus" role="status"></p>
             <div id="pixResults"></div>
         </details>
-        <form id="designForm" class="service-editor">
-            <div class="studio-grid">
-                <label>Font<select name="font" class="select"><option value="system-ui">System</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>monospace</option></select></label>
-                <label>Alignment<select name="align" class="select"><option>center</option><option>left</option><option>right</option></select></label>
-                <label><span>Text size <output id="sizeValue">100%</output></span><input name="size" type="range" min="60" max="200" value="100"></label>
-                <label>Text color<input name="color" type="color" value="#ffffff"></label>
-                <label><span>Line spacing <output id="spacingValue"></output></span><input name="spacing" type="range" min="100" max="180" step="2" value="122"></label>
-                <label>Font weight<select name="weight" class="select"><option value="400">Regular</option><option value="600">Semibold</option><option value="750" selected>Bold</option><option value="900">Heavy</option></select></label>
-                <label>Shadow<input name="shadow" type="range" min="0" max="12" value="4"></label>
-                <label>Outline<input name="outline" type="range" min="0" max="4" value="0"></label>
+
+            </section>
+            <section id="noteTools" hidden>
+                <h3>Presenter notes</h3>
+                <textarea id="editNotes" maxlength="3000" rows="9" aria-label="Presenter notes" placeholder="Add a reminder for this slide…"></textarea>
+                <p>Private to this device. Notes appear below the operator preview.</p>
+            </section>
+        </aside>
+        <section class="edit-center">
+            <div class="edit-toolbar">
+                <strong id="editSection"></strong>
+                <span id="editPosition"></span>
+                <button id="editPrev" aria-label="Previous design slide">‹</button>
+                <button id="editNext" aria-label="Next design slide">›</button>
             </div>
-            <p class="presenter-hint">Chord charts keep fixed spacing. Drummer mode keeps its beat display.</p>
-            <label>Local background · JPG, PNG, MP4 or WebM<input id="designFile" type="file" accept="image/jpeg,image/png,video/mp4,video/webm"></label>
-            <button id="clearMedia" class="btn btn-ghost btn-sm" type="button">Use motion colors</button>
-            <div class="studio-grid">
-                <label>Media brightness<input name="brightness" type="range" min="0" max="150" value="75"></label>
-                <label>Media opacity<input name="opacity" type="range" min="0" max="100" value="100"></label>
+            <div class="edit-canvas">
+                <div id="designPreview" class="presenter-frame"><p id="designText"></p></div>
             </div>
-            <label>Video loop fade
-                <select name="fade" class="select">
-                    <option value="0">Off</option>
-                    <option value="0.3">Quick · 0.3 s</option>
-                    <option value="0.65" selected>Soft · 0.65 s</option>
-                    <option value="1.5">Slow · 1.5 s</option>
-                </select>
-            </label>
-            <label>Saved template<select id="templateList" class="select"></select></label>
-            <div class="presenter-actions"><input id="templateName" class="field" maxlength="50" placeholder="Template name" aria-label="Template name"><button type="button" id="saveTemplate" class="btn btn-ghost btn-sm">Save template</button></div>
+            <div class="edit-tray">
+                <button id="openMedia">▧ &nbsp; Background</button>
+                <label>Applies to <select id="editScope"><option value="all">All slides</option><option value="one">This slide</option></select></label>
+                <button id="toggleTemplates" aria-expanded="false">◇ &nbsp; Templates</button>
+                <div id="templateTools" hidden>
+                    <select id="templateList" aria-label="Saved template"></select>
+                    <input id="templateName" maxlength="50" placeholder="Template name" aria-label="Template name">
+                    <button id="saveTemplate" type="button">Save template</button>
+                </div>
+            </div>
+        </section>
+        <aside class="edit-deck">
+            <h3>Slides</h3>
+            <button id="editArrange">Organize slides</button>
+            <div id="editSlides"></div>
+        </aside>
+        <footer class="edit-footer">
             <p id="designNote" role="status"></p>
-            <button class="btn btn-primary btn-sm">Apply to preview</button>
-        </form>
+            <button type="button" data-dismiss>Cancel</button>
+            <button id="applyDesign" form="designForm" type="submit">Save</button>
+        </footer>
     </dialog>
     <dialog id="presenterLibrary" class="presenter-panel presenter-library" aria-labelledby="presenterLibraryTitle">
         <div class="presenter-actions">
@@ -325,6 +387,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.4.6"></script>
+    <script type="module" src="js/presenter.js?v=1.4.7"></script>
 </body>
 </html>

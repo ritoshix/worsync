@@ -784,3 +784,11 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
     .setup-top .btn { padding-inline: 7px; }
     .setup-top .local-clock { font-size: 12px; }
 }
+
+html[data-theme="light"] img.wordmark { content: url("../icons/worsync.svg"); }
+body img.wordmark { width: 128px; height: auto; border-radius: 0; display: block; }
+.hero-title .wordmark { width: min(240px,65vw); }
+.brand img.wordmark { width: clamp(76px,24vw,108px); }
+@media (max-width: 600px) {
+    .public-header { padding-block: max(12px, env(safe-area-inset-top)) 12px; }
+}
