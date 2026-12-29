@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.3.7">
-    <link rel="stylesheet" href="css/presenter.css?v=1.3.7">
+    <link rel="stylesheet" href="css/style.css?v=1.3.8">
+    <link rel="stylesheet" href="css/presenter.css?v=1.3.8">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -193,6 +193,19 @@
         <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
         <h2 id="designHeading">Slide design</h2>
         <div id="designPreview" class="presenter-frame"><p id="designText"></p></div>
+        <details id="pixPanel">
+            <summary>Search Pixabay backgrounds</summary>
+            <form id="pixSearch" class="service-editor">
+                <input id="pixQuery" type="search" class="field" placeholder="Mountains, clouds, soft light…" aria-label="Search Pixabay" maxlength="100" required>
+                <div class="studio-grid">
+                    <select id="pixKind" aria-label="Background type" class="select"><option value="image">Photos</option><option value="video">Video loops</option></select>
+                    <button class="btn btn-primary btn-sm">Search</button>
+                </div>
+            </form>
+            <p class="presenter-hint">Powered by <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> · <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Content license</a></p>
+            <p id="pixStatus" role="status"></p>
+            <div id="pixResults"></div>
+        </details>
         <form id="designForm" class="service-editor">
             <div class="studio-grid">
                 <label>Font<select name="font" class="select"><option value="system-ui">System</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>monospace</option></select></label>
@@ -230,6 +243,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.3.7"></script>
+    <script type="module" src="js/presenter.js?v=1.3.8"></script>
 </body>
 </html>

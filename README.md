@@ -531,3 +531,9 @@ Rooms stay private by default. Hosts on phones or Presenter can publish rooms wi
 Listings expire after two hours without heartbeat writes. To renew a listing, make it private then public again. Ended/replaced rooms cannot accept new approval requests; a stale listing can remain visible until expiration. Saved local room shortcuts still support direct rejoining. No public room code is included in directory results. These collections require no new composite indexes or Cloud Functions. Old listing/request documents are retained; expiration hides them but does not delete them.
 
 Security regression: start Firestore Emulator for `demo-worsync` on port 8089 using these rules, then run `node tests/public-room-rules.cjs`. This tests directory code secrecy, requester isolation, direct-code access, host-only approval, and private-room denial.
+
+### Pixabay search in Presenter
+
+Get an API key from https://pixabay.com/api/docs/ while logged in. Set `PIXABAY_API_KEY` in the Vercel project's production environment variables and redeploy. Keep the key server-side. No Firestore changes are needed.
+
+Open Slide design → Search Pixabay backgrounds. Search for photos or video loops, select one to store locally, then apply the preview and go live. Search results are cached for 24 hours. Selected media stays in the browser or desktop app storage. If a large video cannot be downloaded in parts, use its creator link and import the file locally. Review the [Pixabay Content License](https://pixabay.com/service/license-summary/) for usage terms.

@@ -1,3 +1,4 @@
+import { initPixabay } from './pixabay.js';
 import { convertPastedChart } from './chart-import.js';
 import { readSongKey } from './chart-music.js';
 
@@ -141,19 +142,24 @@ export function initStudio({ current, preview, repaint, upload, slides, isAdmin 
         fill(designFor(target));
     };
     design.oninput = event => { if (event.target.name) refresh(); };
-    $('templateList').onchange = event => { if (templates.has(event.target.value)) fill(templates.get(event.target.value)); };
-    $('clearMedia').onclick = () => { media = ''; $('designFile').value = ''; refresh(); };
+    const cancelSearch = initPixabay(storeMedia);
+    $('templateList').onchange = event => { cancelSearch(); if (templates.has(event.target.value)) fill(templates.get(event.target.value)); };
+    $('clearMedia').onclick = () => { cancelSearch(); media = ''; $('designFile').value = ''; refresh(); };
     $('designFile').onchange = async event => {
+        cancelSearch();
         const file = event.target.files[0];
         if (!file) return;
         if (!['image/jpeg','image/png','video/webm','video/mp4'].includes(file.type)) return message.textContent = 'Choose JPG, PNG, WebM or MP4.';
+        await storeMedia(file, () => event.target.files[0] === file);
+    };
+    async function storeMedia(file, valid) {
         const id = crypto.randomUUID();
         const submit = design.querySelector('button:not([type])');
         submit.disabled = $('saveTemplate').disabled = true;
         try {
             const cache = await caches.open(mediaCache);
             await cache.put('/studio-media/' + id, new Response(file));
-            if (event.target.files[0] !== file) return;
+            if (!valid()) return cache.delete('/studio-media/' + id);
             media = id;
             message.textContent = 'Stored locally. Videos loop without audio.';
             refresh();
@@ -171,6 +177,7 @@ export function initStudio({ current, preview, repaint, upload, slides, isAdmin 
         } catch { message.textContent = 'Unable to save template on this device.'; }
     };
     design.onsubmit = event => {
+        cancelSearch();
         event.preventDefault();
         if (!target || target !== current()?.id) return message.textContent = 'Select a song or cue and reopen Slide design.';
         try { localStorage.setItem(designKey(target), JSON.stringify(draft())); }
