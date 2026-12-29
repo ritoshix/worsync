@@ -1,0 +1,181 @@
+const RELEASE_HISTORY = [
+    ['v1.4.3', 'What’s new in Presenter', [
+        'Studio Mode and Quick Live now have On and Off buttons above the preview.',
+        'Presenter shows the latest changes when you open it after an update.',
+        'Open What’s new in the footer to review this version or earlier releases.',
+        'Opening a room link or starting offline keeps the update notice in the footer.'
+    ]],
+    ['v1.4.2', 'Presenter Studio Mode', ['Choose preview or direct live slide navigation. The setting is saved on this device.']],
+    ['v1.4.1', 'Quick Live and app footers', ['Double-click a slide to take it live when Quick Live is enabled. Version and creator credits appear across the app.']],
+    ['v1.4.0', 'Live Stage personal settings', ['Collapse personal controls to give lyrics more space. Transpose and capo values stay visible.']],
+    ['v1.3.9', 'Smoother loops and larger text', ['Choose a loop fade and scale styled slide text up to 200%.']],
+    ['v1.3.8', 'Pixabay backgrounds', ['Search photos and video loops in Presenter and save selected backgrounds for offline use.']],
+    ['v1.3.7', 'Song Library', [
+        'Search and preview charts, see recent additions, upload songs and build personal or hosted setlists.'
+    ]],
+    ['v1.3.6', 'Presenter Studio', [
+        'Create and convert charts, preview breaks, and save songs to the library.',
+        'Design slides with local photos, looping videos, and reusable typography templates.'
+    ]],
+    ['v1.3.5', 'Room navigation and typography', [
+        'Moved Rooms beside the theme switch in the dashboard header.',
+        'Matched the size and weight of My rooms, Recent rooms, and Public rooms headings.'
+    ]],
+    ['v1.3.4', 'Public rooms and host approval', [
+        'Hosts can publish rooms with masked codes and approve directory join requests.',
+        'Full-code entry joins directly. Public listings expire after two hours; updated Firestore rules are required.'
+    ]],
+    ['v1.3.3', 'Saved rooms dashboard', [
+        'Rooms tab groups account-specific rooms saved on this browser into My rooms and Recent rooms.',
+        'Checks room status on demand; resume hosting, rejoin, or forget a saved shortcut.'
+    ]],
+    ['v1.3.2', 'Desktop installer builds', [
+        'Added Windows x64 and macOS Intel/Apple Silicon installer builds.',
+        'Persistent desktop storage, separate projector windows, and email/password sign-in.'
+    ]],
+    ['v1.3.1', 'Presenter desktop workspace', [
+        'Service playlist and room controls sit beside a central slide thumbnail grid.',
+        'Dedicated preview and projector panels, selected and live indicators, and responsive collapsible tools.'
+    ]],
+    ['v1.3.0', 'Organized application assets', [
+        'Application scripts now live in js/ and styles in css/.',
+        'Updated page links and offline caching for the new folders; Presenter and phone addresses stay the same.'
+    ]],
+    ['v1.2.9', 'Host rooms in Presenter', [
+        'Start and end rooms from the laptop and share their room codes.',
+        'Manage the cloud setlist, key, tempo, Follow Mode, and Live Stage from Presenter.'
+    ]],
+    ['v1.2.8', 'Service playlist', [
+        'Build and reorder a running order of songs, Scripture, and announcements on the laptop.',
+        'Previous and Next item prepare the cue for preview. Go live projects it.'
+    ]],
+    ['v1.2.7', 'Tagalog Bible and translation imports', [
+        'Added Tagalog ULB with Tagalog book names and references.',
+        'Custom Bible TXT and XML files can be imported for offline use on the laptop.'
+    ]],
+    ['v1.2.6', 'Bible and service slides', [
+        'Added World English Bible passage lookup and editable Scripture and announcement slides.',
+        'The projector can show service slides while phones stay on the room song.'
+    ]],
+    ['v1.2.5', 'Offline Presenter sets', [
+        'Presenter can save a room setlist and run it on the projector offline.',
+        'Saved sets open after a reload, and projector modes and backgrounds work locally.'
+    ]],
+    ['v1.2.4', 'Presenter follow and output modes', [
+        'Presenter follows rooms hosted from a phone and preserves desktop host controls.',
+        'Projector output can show lyrics, shared chords, or a drummer dashboard.'
+    ]],
+    ['v1.2.3', 'WorSync Presenter', [
+        'Added a desktop operator workspace and a separate fullscreen lyric output.',
+        'Live song and section changes sync with phones in the same room.',
+        'Editable projector backgrounds stay on the desktop.'
+    ]],
+    ['v1.2.2', 'Setlist order and navigation', [
+        'The setlist displays songs in their playing order.',
+        'Hosts can move songs up or down without switching the active chart.',
+        'Previous and Next song buttons follow the setlist order.'
+    ]],
+    ['v1.2.1', 'Live-session usability', [
+        'Participants can leave even when live sync is unavailable.',
+        'Drummer Mode shows the next section in the current chart.',
+        'Live Stage has lyric-size controls that remember the device preference.'
+    ]],
+    ['v1.2.0', 'Offline startup and PWA updates', [
+        'Caches the application and its pinned Firebase modules on the first online visit.',
+        'Shows when the dashboard is offline and keeps its cached app version consistent during upgrades.'
+    ]],
+    ['v1.1.9', 'Songbook previews', [
+        'Welcome-screen Browse all shows song previews without setlist buttons.',
+        'Song titles also open a preview inside a host room, where the Add button remains available.'
+    ]],
+    ['v1.1.8', 'Library sync and cache refresh', [
+        'Cloud sync now updates edited songs and removes deleted entries from Browse all and the welcome screen.',
+        'Overlapping refreshes share one request, and the Songbook shows sync status.'
+    ]],
+    ['v1.1.7', 'Songbook upload shortcut', [
+        'Added an Add song button to the Cloud Songbook that opens the chord-sheet converter.'
+    ]],
+    ['v1.1.6', 'Chord-sheet converter', [
+        'Converts pasted Ultimate Guitar-style chord sheets into editable WorSync charts.',
+        'Added a chart preview before saving to the library.'
+    ]],
+    ['v1.1.5', 'Release history and room reconnect', [
+        'Added an expandable release history to the admin dashboard.',
+        'Rooms show connection problems, retry temporary failures, and keep the last chart during a signal loss.'
+    ]],
+    ['v1.1.4', 'Login restoration', [
+        'Waits for Firebase to restore an existing login before starting a guest session.',
+        'The Account panel refreshes the Firebase token and shows the current admin role.'
+    ]],
+    ['v1.1.3', 'Admin dashboard', [
+        'Added room browsing, an active-room filter, session ending, and cleanup of room and participant records.',
+        'Added Firebase user browsing and editing or deleting shared library songs for admins.'
+    ]],
+    ['v1.1.2', 'Email verification', [
+        'Added email verification and a way to check verification from the Account panel.',
+        'Added feedback for stalled or blocked Google sign-in windows.'
+    ]],
+    ['v1.1.1', 'First-visit landing page', [
+        'Added a public introduction for new visitors. Returning browsers and signed-in users open the existing dashboard.'
+    ]],
+    ['v1.1.0', 'Google and email accounts', [
+        'Added Google and email/password sign-in, account creation, and password reset.',
+        'New accounts can link to the guest identity to preserve room ownership.'
+    ]],
+    ['v1.0.9', 'Song previews', [
+        'Tapping a welcome card opens a lyrics and chords preview.',
+        'Added right-to-left scrolling with Pause and reduced-motion support.'
+    ]],
+    ['v1.0.8', 'Song cards and chart fixes', [
+        'Removed setlist buttons from welcome cards. Adding songs remains available in Browse all.',
+        'Validates new song keys, preserves the original spelling at zero transpose, and makes repeated section names distinct.'
+    ]],
+    ['v1.0.7', 'Older library songs', [
+        'The welcome list fills available slots with older songs, including songs without creation dates.',
+        'The host form explains how to reopen an active room using its code.'
+    ]],
+    ['v1.0.6', 'Empty setlists for new rooms', [
+        'Fresh rooms start empty. Reopening an active room restores its shared setlist.'
+    ]],
+    ['v1.0.5', 'Compact music controls', [
+        'Reduced the height of the room key, personal transpose, and capo controls.'
+    ]],
+    ['v1.0.4', 'Collapsible Song tools', [
+        'Grouped host and personal settings under a single toggle so the lyrics have more room.'
+    ]],
+    ['v1.0.3', 'Host section picker', [
+        'Moved the host section picker to a collapsible right-side panel with an active-section highlight.'
+    ]],
+    ['v1.0.2', 'Room recovery', [
+        'Preserves the active song, key, BPM, and shared setlist when the host reopens a room.',
+        'Keeps personal and shared setlists separate and writes related song and setlist changes together.'
+    ]],
+    ['v1.0.1', 'Capo, library, and drummer improvements', [
+        'Separated physical capo from personal transpose and added clearer welcome library states.',
+        'Fixed the Drummer Mode indicator so it dims between beats.'
+    ]],
+    ['v1.0.0', 'First numbered release', [
+        'Added the welcome footer version and the What’s new dialog.',
+        'Included room sync fixes for stale setlists, clearing a chart, and following the host during Live Stage.'
+    ]]
+];
+
+export const latestVersion = RELEASE_HISTORY[0][0];
+
+export function renderReleaseHistory(list) {
+    for (const [version, heading, notes] of RELEASE_HISTORY) {
+        const entry = document.createElement('details');
+        entry.className = 'admin-item admin-release';
+        entry.setAttribute('name', 'worsync-release-history');
+        const summary = document.createElement('summary');
+        summary.textContent = `${version} · ${heading}`;
+        const changes = document.createElement('ul');
+        for (const note of notes) {
+            const change = document.createElement('li');
+            change.textContent = note;
+            changes.append(change);
+        }
+        entry.append(summary, changes);
+        list.append(entry);
+    }
+}

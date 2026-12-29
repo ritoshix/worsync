@@ -1,3 +1,4 @@
+import { latestVersion, renderReleaseHistory } from './releases.js?v=1.4.3';
 import { decorate, designFor, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
@@ -168,6 +169,29 @@ function bootProjector(code) {
     });
 }
 
+function initPresenterUpdates() {
+    const dialog = $('presenterUpdates');
+    const button = $('showUpdates');
+    const key = 'worsync_presenter_seen_release';
+    let unread = true;
+    try { unread = localStorage.getItem(key) !== latestVersion; } catch {}
+    $('presenterVersion').textContent = latestVersion;
+    $('updatesBadge').hidden = !unread;
+    function openNotes() {
+        const list = $('presenterChanges');
+        if (!list.childElementCount) renderReleaseHistory(list);
+        list.firstElementChild.open = true;
+        dialog.showModal();
+        list.scrollTop = 0;
+    }
+    button.onclick = openNotes;
+    dialog.onclose = () => {
+        $('updatesBadge').hidden = true;
+        try { localStorage.setItem(key, latestVersion); } catch {}
+    };
+    if (unread && !params.get('room') && navigator.onLine) openNotes();
+}
+
 function bootPresenter() {
     const background = readBackground();
     let code = crypto.randomUUID();
@@ -251,7 +275,7 @@ function bootPresenter() {
 
     function updatePreview() {
         const slide = slides[selected];
-        paintFrame($('slidePreview'), $('slidePreviewLyrics'), studioMode.checked
+        paintFrame($('slidePreview'), $('slidePreviewLyrics'), studioEnabled
             ? { ...makeFrame(slide, song, !slide), design: designFor(song?.id) }
             : { blank: true });
         $('editChart').disabled = !song || !!song.kind;
@@ -289,21 +313,28 @@ function bootPresenter() {
         }
     }
 
+    let studioEnabled = true, quickEnabled = false;
     const studioMode = $('studioMode');
     const previewHint = $('slideHint').textContent;
     function showStudioMode() {
-        const preview = studioMode.checked;
+        const preview = studioEnabled;
         $('studioPreview').classList.toggle('hidden', !preview);
-        $('studioState').textContent = preview ? 'Preview first' : 'Direct live';
+        studioMode.setAttribute('aria-pressed', String(preview));
+        studioMode.textContent = preview ? 'Studio Mode · On' : 'Studio Mode · Off';
+        quickLive.disabled = !preview;
+        quickLive.setAttribute('aria-pressed', String(preview && quickEnabled));
+        quickLive.textContent = preview && quickEnabled ? 'Quick Live · On' : 'Quick Live · Off';
+        $('studioState').textContent = !preview ? 'Direct live · One click goes live.'
+            : quickEnabled ? 'Click to preview. Double-click to go live.' : 'Preview first. Select Go live to project.';
         $('slideHint').textContent = preview ? previewHint :
             'Slide clicks and arrows go live immediately. B toggles blackout.';
         updatePreview();
     }
-    try { studioMode.checked = localStorage.getItem('worsync_studio_mode') !== 'off'; } catch {}
-    studioMode.onchange = () => {
-        try { localStorage.setItem('worsync_studio_mode', studioMode.checked ? 'on' : 'off'); } catch {}
+    try { studioEnabled = localStorage.getItem('worsync_studio_mode') !== 'off'; } catch {}
+    studioMode.onclick = () => {
+        studioEnabled = !studioEnabled;
+        try { localStorage.setItem('worsync_studio_mode', studioEnabled ? 'on' : 'off'); } catch {}
         showStudioMode();
-        studioMode.blur();
     };
 
     // Only explicit slide navigation can bypass preview. Loading a song or editing a cue stays safe.
@@ -311,13 +342,15 @@ function bootPresenter() {
         if (!slides[index]) return;
         selected = index;
         updatePreview();
-        if (!studioMode.checked) $('takeLive').click();
+        if (!studioEnabled) $('takeLive').click();
     }
 
     const quickLive = $('quickLive');
-    try { quickLive.checked = localStorage.getItem('worsync_quick_live') === 'true'; } catch {}
-    quickLive.addEventListener('change', () => {
-        try { localStorage.setItem('worsync_quick_live', String(quickLive.checked)); } catch {}
+    try { quickEnabled = localStorage.getItem('worsync_quick_live') === 'true'; } catch {}
+    quickLive.addEventListener('click', () => {
+        quickEnabled = !quickEnabled;
+        showStudioMode();
+        try { localStorage.setItem('worsync_quick_live', String(quickEnabled)); } catch {}
     });
 
     function renderSlides() {
@@ -334,10 +367,10 @@ function bootPresenter() {
             body.textContent = slide.text || 'Instrumental';
             button.append(title, body);
             button.addEventListener('click', event => {
-                if (studioMode.checked || event.detail < 2) selectSlide(index);
+                if (studioEnabled || event.detail < 2) selectSlide(index);
             });
             button.addEventListener('dblclick', () => {
-                if (!studioMode.checked || !quickLive.checked || slides[selected] !== slide || !button.isConnected) return;
+                if (!studioEnabled || !quickEnabled || slides[selected] !== slide || !button.isConnected) return;
                 $('takeLive').click();
             });
             return button;
@@ -1234,4 +1267,5 @@ if (/^[0-9a-f-]{36}$/i.test(output || '')) bootProjector(output);
 else {
     if ('serviceWorker' in navigator && navigator.onLine) navigator.serviceWorker.register('./sw.js').catch(() => {});
     bootPresenter();
+    initPresenterUpdates();
 }

@@ -1,11 +1,11 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v52';
-const RELEASE = '1.4.2';
+const CACHE_VERSION = 'v53';
+const RELEASE = '1.4.3';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
 const SHELL_PAGES = new Set(['/index.html', '/presenter.html']);
-const VERSIONED_ASSETS = new Set(['js/theme-init.js', 'js/ui.js', 'css/style.css', 'js/app.js', 'css/presenter.css', 'js/presenter.js']
+const VERSIONED_ASSETS = new Set(['js/releases.js', 'js/theme-init.js', 'js/ui.js', 'css/style.css', 'js/app.js', 'css/presenter.css', 'js/presenter.js']
     .map((file) => `/${file}?v=${RELEASE}`));
 const STATIC_ASSETS = new Set([
     '/js/firebase-config.js',

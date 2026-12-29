@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.4.2">
-    <link rel="stylesheet" href="css/presenter.css?v=1.4.2">
+    <link rel="stylesheet" href="css/style.css?v=1.4.3">
+    <link rel="stylesheet" href="css/presenter.css?v=1.4.3">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -147,15 +147,14 @@
         </section>
         <aside class="presenter-preview">
             <section class="presenter-panel">
-                <label class="quick-live"><input id="studioMode" type="checkbox" autocomplete="off" checked aria-controls="studioPreview">
-                    <span><strong>Studio Mode</strong> · <span id="studioState">Preview first</span></span>
-                </label>
+                <div class="live-modes">
+                    <button type="button" id="studioMode" class="btn btn-ghost btn-sm" aria-pressed="true" aria-controls="studioPreview">Studio Mode · On</button>
+                    <button type="button" id="quickLive" class="btn btn-ghost btn-sm" aria-pressed="false">Quick Live · Off</button>
+                </div>
+                <p class="presenter-hint" id="studioState" role="status"></p>
                 <div id="studioPreview">
-                <label class="quick-live"><input id="quickLive" type="checkbox" autocomplete="off">
-                    <span><strong>Quick Live</strong> · Double-click a slide to go live</span>
-                </label>
-                <h2>Preview <span class="panel-label">SELECTED</span></h2>
-                <div id="slidePreview" class="presenter-frame" data-blank="true"><p id="slidePreviewLyrics"></p></div>
+                    <h2>Preview <span class="panel-label">SELECTED</span></h2>
+                    <div id="slidePreview" class="presenter-frame" data-blank="true"><p id="slidePreviewLyrics"></p></div>
                 </div>
                 <div class="presenter-actions">
                     <button id="slidePrevious" class="btn btn-ghost btn-sm" type="button" disabled>← Previous</button>
@@ -174,7 +173,15 @@
             </section>
         </aside>
     </main>
-    <footer id="presenterFooter" class="app-credit">© 2026 WorSync Presenter v1.4.2 · Christian Javier</footer>
+    <footer id="presenterFooter" class="app-credit">
+        <span>© 2026 WorSync Presenter <span id="presenterVersion"></span> · Christian Javier</span>
+        <button id="showUpdates" class="link-btn" aria-haspopup="dialog">What’s new <span id="updatesBadge" hidden>New</span></button>
+    </footer>
+    <dialog id="presenterUpdates" class="release-notes card" aria-labelledby="updatesTitle">
+        <h2 id="updatesTitle">What’s new in WorSync</h2>
+        <div id="presenterChanges"></div>
+        <form method="dialog"><button class="btn btn-primary btn-sm" autofocus>Got it</button></form>
+    </dialog>
 
     <dialog id="chartDialog" class="presenter-panel presenter-library studio" aria-labelledby="chartHeading">
         <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
@@ -260,6 +267,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.4.2"></script>
+    <script type="module" src="js/presenter.js?v=1.4.3"></script>
 </body>
 </html>
