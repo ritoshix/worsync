@@ -1,5 +1,6 @@
+import { initPlans, initCountdown, timerLabel, remaining } from './service-tools.js';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.5';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.6';
 import { decorate, designFor, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
@@ -33,7 +34,15 @@ function readSavedSet() {
     return null;
 }
 
-function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null, caption = '', design = null } = {}) {
+function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null, caption = '', design = null, countdown = null } = {}) {
+    clearInterval(frame.clockInterval);
+    const keyed = mode === 'green';
+    frame.dataset.keyed = String(keyed);
+    if (keyed) mode = 'lower';
+    if (mode === 'lower') {
+        design = { font: 'system-ui', align: 'center', color: '#ffffff', shadow: 6, outline: 1, ...design };
+        if (keyed) design.media = '';
+    }
     frame.dataset.blank = String(blank);
     frame.dataset.mode = mode;
     frame.dataset.motion = ['drift', 'pulse', 'still'].includes(background.motion) ? background.motion : 'still';
@@ -41,6 +50,15 @@ function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, backgr
     frame.style.setProperty('--background-second', background.second);
     frame.style.setProperty('--motion-duration', `${background.speed}s`);
     lyrics.textContent = mode === 'chords' ? chart : text;
+    if (countdown && !blank) {
+        const tick = () => {
+            const seconds = remaining(countdown);
+            lyrics.textContent = timerLabel(seconds);
+            if (!seconds) clearInterval(frame.clockInterval);
+        };
+        if (countdown.end) frame.clockInterval = setInterval(tick, 250);
+        tick();
+    }
     let reference = frame.querySelector('.projector-caption');
     if (caption && !reference) {
         reference = document.createElement('div');
@@ -230,6 +248,8 @@ function bootPresenter() {
     let playlist = [];
     let playlistCursor = null;
     let fromPlaylist = false;
+    let planDesign;
+    let countdown = null;
     try {
         const saved = JSON.parse(localStorage.getItem(PLAYLIST_KEY));
         if (Array.isArray(saved)) playlist = saved.filter((item) =>
@@ -240,14 +260,14 @@ function bootPresenter() {
     const view = $('projectorView');
     try {
         const saved = localStorage.getItem('worsync_projector_view');
-        if (['lyrics', 'chords', 'drummer'].includes(saved)) view.value = saved;
+        if (['lyrics', 'chords', 'drummer', 'lower', 'green'].includes(saved)) view.value = saved;
     } catch {}
 
     function makeFrame(slide, chart, blank) {
         if (!slide || !chart) return { type: 'frame', blank: true, background };
         if (chart.kind) {
             return {
-                type: 'frame', text: slide.text, mode: 'service', blank, background,
+                type: 'frame', text: slide.text, mode: ['lower', 'green'].includes(view.value) ? view.value : 'service', blank, background,
                 caption: chart.translation ? `${chart.title} · ${chart.translation}` : chart.title
             };
         }
@@ -262,11 +282,23 @@ function bootPresenter() {
     }
 
     const sendOutput = () => {
-        const frame = { ...makeFrame(live, live?.chart, blackout), design: live?.design };
-        if (textCleared && frame.mode !== 'drummer') frame.text = frame.chart = frame.caption = '';
+        const frame = countdown ? {
+            type: 'frame', mode: 'countdown', countdown, caption: countdown.title,
+            blank: blackout, background, design: countdown.design
+        } : { ...makeFrame(live, live?.chart, blackout), design: live?.design };
+        if (!countdown && textCleared && frame.mode !== 'drummer') frame.text = frame.chart = frame.caption = '';
         paintFrame($('livePreview'), $('livePreviewLyrics'), frame);
         channel.postMessage(frame);
     };
+    const stopCountdown = initCountdown(next => {
+        if (next && !countdown) {
+            next.design = live?.design;
+            blackout = false;
+        }
+        countdown = next;
+        sendOutput();
+        updatePreview();
+    });
     view.addEventListener('change', () => {
         try { localStorage.setItem('worsync_projector_view', view.value); } catch {}
         updatePreview();
@@ -277,7 +309,7 @@ function bootPresenter() {
 
     function slideDesign(slide) {
         // Edited lyrics can exceed the line count used by the chart parser.
-        return designFor(song?.id) || (slide?.edited ? {
+        return (planDesign === undefined ? designFor(song?.id) : planDesign) || (slide?.edited ? {
             font: 'system-ui', align: 'center', color: '#ffffff', shadow: 6, outline: 0
         } : null);
     }
@@ -288,7 +320,7 @@ function bootPresenter() {
             ? { ...makeFrame(slide, song, !slide), design: slideDesign(slide) }
             : { blank: true });
         $('organizeSlides').disabled = !slide;
-        $('clearText').disabled = !live || (!live.chart.kind && view.value === 'drummer');
+        $('clearText').disabled = !!countdown || !live || (!live.chart.kind && view.value === 'drummer');
         $('clearText').textContent = textCleared ? 'Restore text' : 'Clear text';
         $('clearText').setAttribute('aria-pressed', String(textCleared));
         $('editChart').disabled = !song || !!song.kind;
@@ -315,7 +347,7 @@ function bootPresenter() {
             ? `Saved room ${savedSet.roomCode} · ${savedSet.songs.length} songs · ${offlineStatus}` : '';
         $('slidePrevious').disabled = !slide || selected === 0;
         $('slideNext').disabled = !slide || selected >= slides.length - 1;
-        $('blankProjector').disabled = !live;
+        $('blankProjector').disabled = !live && !countdown;
         $('blankProjector').textContent = blackout ? 'Show projector' : 'Blackout';
         $('blankProjector').setAttribute('aria-pressed', String(blackout));
         for (const button of $('presenterSlides').children) {
@@ -430,7 +462,7 @@ function bootPresenter() {
     $('slidePrevious').addEventListener('click', () => selectSlide(selected - 1));
     $('slideNext').addEventListener('click', () => selectSlide(selected + 1));
     $('blankProjector').addEventListener('click', () => {
-        if (!live) return;
+        if (!live && !countdown) return;
         blackout = !blackout;
         sendOutput();
         updatePreview();
@@ -610,7 +642,8 @@ function bootPresenter() {
     initStudio({
         current: () => song,
         slides: slidesFromChart,
-        repaint: updatePreview,
+        designFor: id => planDesign === undefined ? designFor(id) : planDesign,
+        repaint: () => { planDesign = undefined; updatePreview(); },
         preview: design => {
             const frame = song && slides[selected] ? makeFrame(slides[selected], song, false)
                 : { text: 'WorSync Presenter', blank: false, background };
@@ -710,6 +743,7 @@ function bootPresenter() {
         if (request !== songRequest) return false;
         song = chart;
         fromPlaylist = playlistItem;
+        planDesign = undefined;
         slides = arrangedSlides(chart, originalSlides(chart));
         const requestedSection = followSection ?? (room?.currentSongId === song.id ? room.activeSection : '');
         selected = Math.max(0, slides.findIndex(({ section }) => section === requestedSection));
@@ -718,9 +752,10 @@ function bootPresenter() {
         return true;
     }
 
-    function projectSelected(slide = slides[selected]) {
+    function projectSelected(slide = slides[selected], manual = false) {
         textCleared = false;
         live = { ...slide, songId: song.id, chart: song, design: slideDesign(slide) };
+        if (manual && countdown) return stopCountdown();
         sendOutput();
         updatePreview();
     }
@@ -767,6 +802,7 @@ function bootPresenter() {
         ++songRequest;
         song = cue;
         fromPlaylist = playlistItem;
+        planDesign = undefined;
         selected = 0;
         slides = arrangedSlides(cue, originalSlides(cue));
         renderSongs();
@@ -790,12 +826,13 @@ function bootPresenter() {
 
     async function choosePlaylistItem(item) {
         if (item.chart.kind) {
-            const latest = serviceCues.find(({ id }) => id === item.chart.id);
+            const latest = !('design' in item) && serviceCues.find(({ id }) => id === item.chart.id);
             chooseServiceCue(latest || item.chart, true);
         } else {
             const chart = entries.find(({ id }) => id === item.chart.id);
             if (!await chooseSong(chart || item.chart, '', true)) return;
         }
+        planDesign = item.design;
         playlistCursor = item.id;
         playlistStatus(!item.chart.kind && connected && !offlinePlayback &&
             !entries.some(({ id }) => id === item.chart.id) ? 'Add this song to the connected room before going live.' : '');
@@ -856,6 +893,17 @@ function bootPresenter() {
         updatePreview();
         playlistStatus('Added to the playlist on this laptop.');
     };
+    initPlans(() => playlist.map(item => ({
+        ...item,
+        design: item.id === playlistCursor && item.chart.id === song?.id && fromPlaylist
+            ? slideDesign(slides[selected]) : 'design' in item ? item.design : designFor(item.chart.id)
+    })), items => {
+        if (!savePlaylist(items)) return false;
+        playlistCursor = null;
+        updatePreview();
+        return true;
+    }, playlistStatus);
+
     function stepPlaylist(offset) {
         const index = playlist.findIndex(({ id }) => id === playlistCursor);
         const item = playlist[index + offset];
@@ -1212,7 +1260,7 @@ function bootPresenter() {
         if (!slide || !song) return;
         if (song.kind) {
             blackout = false;
-            projectSelected();
+            projectSelected(slide, true);
             showServiceStatus('On projector.');
             return;
         }
@@ -1231,14 +1279,14 @@ function bootPresenter() {
             }
             if (room) room.activeSection = slide.section;
             blackout = false;
-            projectSelected();
+            projectSelected(slide, true);
             status(`Offline playback · ${slide.section} on projector. Phones aren’t synced.`);
             return;
         }
         const sameSection = room.currentSongId === id && room.activeSection === slide.section;
         if (!controlsRoom && !sameSection) return;
         blackout = false;
-        projectSelected();
+        projectSelected(slide, true);
         if (sameSection) return;
 
         syncing = true;

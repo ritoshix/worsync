@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.4.6', 'Service planning and timing', [
+        'Save and reload named service playlists with songs, Scripture, announcements and local background designs.',
+        'Select Lower third in Projector settings for lyrics or speaker slides, with an optional green screen for streaming.',
+        'Start, pause or stop a pre-service countdown. Local clocks now appear in Presenter and WorSync.'
+    ]],
     ['v1.4.5', 'Presenter controls and slide editing', [
         'Press C to clear or restore text while the background keeps playing. G takes the selected slide live.',
         'Organize slides on this device. Drag to reorder, edit projected text, duplicate or delete slides.',

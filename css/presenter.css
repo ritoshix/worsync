@@ -194,3 +194,17 @@
 #slideOrganizer label { display: grid; gap: 6px; margin-top: 14px; }
 #arrangementText { width: 100%; }
 #clearText[aria-pressed="true"] { color: #ffbd60; }
+
+.presenter-header .local-clock { font-size: 18px; color: #e2edff; }
+.service-tools { min-width: 0; }
+.service-tools .field, .service-tools .select { width: 100%; min-width: 0; max-width: 100%; }
+.service-tools .service-editor { margin-top: 10px; }
+.service-tools .btn { font-size: 12px; }
+#countValue { font-variant-numeric: tabular-nums; font-size: 16px; color: #93c5fd; }
+.presenter-frame[data-mode="countdown"] { container-type: inline-size; align-content: center; gap: 3%; }
+.presenter-frame[data-mode="countdown"] p { font-size: min(19cqw, 32vh); font-variant-numeric: tabular-nums; line-height: 1; }
+.presenter-frame[data-mode="countdown"][data-blank="false"] .projector-caption { display: block; font-size: min(5cqw, 8vh); text-shadow: 0 2px 6px #000; overflow-wrap: anywhere; }
+.presenter-frame[data-mode="lower"] { container-type: inline-size; align-content: end; padding: 0 6% 3%; gap: 1%; grid-template-columns: minmax(0, 1fr); }
+.presenter-frame[data-mode="lower"][data-blank="false"] .projector-caption:not(:empty) { display: block; font-size: 1.8cqw; text-shadow: 0 1px 4px black; overflow-wrap: anywhere; }
+.presenter-frame[data-keyed="true"][data-blank="false"] { background: #00ff00; }
+.presenter-frame[data-keyed="true"]::before { display: none; }

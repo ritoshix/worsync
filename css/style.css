@@ -775,3 +775,12 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 #drummerDashboard { overflow-y: auto; padding-block: 80px 46px; justify-content: safe center; }
 #drummerDashboard .app-credit { width: 100%; margin-top: 12px; }
 #drummerDashboard > * { flex-shrink: 0; }
+
+.local-clock { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; letter-spacing: normal; }
+.setup-top .local-clock { margin-right: auto; }
+.drummer-top .local-clock { display: block; margin-top: 3px; }
+@media (max-width: 410px) {
+    .setup-top { gap: 4px; }
+    .setup-top .btn { padding-inline: 7px; }
+    .setup-top .local-clock { font-size: 12px; }
+}

@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.4.5">
-    <link rel="stylesheet" href="css/presenter.css?v=1.4.5">
+    <link rel="stylesheet" href="css/style.css?v=1.4.6">
+    <link rel="stylesheet" href="css/presenter.css?v=1.4.6">
+    <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
         <a href="./" class="presenter-brand"><img src="icons/icon-192.png" width="36" height="36" alt=""><span>WorSync <small>Presenter</small></span></a>
+        <time class="local-clock" title="Local time"></time>
         <form id="roomConnect" class="presenter-connect">
             <label for="presenterRoomCode">Room code</label>
             <input id="presenterRoomCode" class="field field-code" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="CODE" required>
@@ -30,6 +32,20 @@
                     <button id="playlistPrevious" class="btn btn-ghost btn-sm" type="button" disabled>Previous item</button>
                     <button id="playlistNext" class="btn btn-ghost btn-sm" type="button" disabled>Next item</button>
                 </div>
+                <details class="service-tools">
+                    <summary>Saved service plans</summary>
+                    <div class="service-editor">
+                        <label>Service name<input id="planName" class="field" maxlength="70" placeholder="Sunday morning"></label>
+                        <button class="btn btn-primary btn-sm" id="savePlan">Save playlist as plan</button>
+                        <button class="btn btn-ghost btn-sm" id="newPlan">New playlist</button>
+                        <select class="select" id="savedPlans" aria-label="Saved services"></select>
+                        <div class="presenter-actions">
+                            <button id="loadPlan" class="btn btn-ghost btn-sm" disabled>Load plan</button>
+                            <button id="deletePlan" class="btn btn-ghost btn-sm" disabled>Delete plan</button>
+                        </div>
+                        <p class="presenter-hint">Saved on this device. Media stays in local storage. Loading leaves the projector unchanged.</p>
+                    </div>
+                </details>
                 <p id="playlistStatus" class="presenter-hint" role="status"></p>
                 <div id="presenterPlaylist" class="presenter-list"></div>
             </details>
@@ -136,6 +152,8 @@
                 <div class="background-controls">
                     <label>Output <select id="projectorView" class="select">
                         <option value="lyrics">Lyrics</option>
+                        <option value="lower">Lower third</option>
+                        <option value="green">Lower third · green screen</option>
                         <option value="chords">Lyrics + chords</option>
                         <option value="drummer">Drummer</option>
                     </select></label>
@@ -147,6 +165,22 @@
             </details>
         </section>
         <aside class="presenter-preview">
+            <details class="presenter-panel service-panel service-tools" id="countPanel">
+                <summary>Countdown · <span id="countValue">Ready</span></summary>
+                <form id="countForm" class="service-editor">
+                    <label>Message<input id="countTitle" class="field" maxlength="42" value="Service starts in"></label>
+                    <div class="studio-grid">
+                        <label>Minutes<input id="countMinutes" class="field" type="number" min="0" max="99" required value="5"></label>
+                        <label>Seconds<input id="countSeconds" class="field" type="number" min="0" max="59" required value="0"></label>
+                    </div>
+                    <div class="presenter-actions">
+                        <button id="startCount" class="btn btn-primary btn-sm">Start on projector</button>
+                        <button id="pauseCount" type="button" class="btn btn-ghost btn-sm" disabled>Pause</button>
+                        <button id="stopCount" type="button" class="btn btn-ghost btn-sm" disabled>Stop</button>
+                    </div>
+                    <p class="presenter-hint">Uses the live background. Holds at zero until you stop it or take a slide live. Stop returns to the current output.</p>
+                </form>
+            </details>
             <section class="presenter-panel">
                 <div class="live-modes">
                     <button type="button" id="studioMode" class="btn btn-ghost btn-sm" aria-pressed="true" aria-controls="studioPreview">Studio Mode · On</button>
@@ -291,6 +325,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.4.5"></script>
+    <script type="module" src="js/presenter.js?v=1.4.6"></script>
 </body>
 </html>

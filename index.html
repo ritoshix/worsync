@@ -13,8 +13,9 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.4.5"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.4.5">
+    <script src="js/theme-init.js?v=1.4.6"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.4.6">
+    <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
 
@@ -24,6 +25,7 @@
                 <img src="icons/icon-192.png" alt="" width="38" height="38">
                 <span>WorSync</span>
             </a>
+            <time class="local-clock" title="Local time"></time>
             <nav class="public-nav" aria-label="WorSync information">
                 <a class="btn btn-ghost btn-sm library-link" href="#library">Library</a>
                 <a href="#how-it-works">How it works</a>
@@ -84,6 +86,7 @@ We lift our hearts in song</pre>
     <!-- ===================== HOME / ROOM SETUP ===================== -->
     <div id="roomSetupScreen" class="setup">
         <div class="setup-top">
+            <time class="local-clock" title="Local time"></time>
             <a class="btn btn-ghost btn-sm desktop-presenter" href="presenter.html">Presenter</a>
             <a href="#library" class="btn btn-ghost btn-sm library-link">Library</a>
                 <button id="accountButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog" disabled>Sign in</button>
@@ -162,7 +165,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.4.5</span>
+                What's new <span id="appVersion">v1.4.6</span>
             </button>
         </footer>
     </div>
@@ -244,7 +247,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Presenter adds a slide organizer, clear text and go live shortcuts, line spacing and font weight controls.</li>
+            <li>Local clocks are available in WorSync and Presenter. Presenter also adds saved service plans, lower thirds and an on-screen countdown.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -268,6 +271,7 @@ We lift our hearts in song</pre>
         <div class="library-shell">
             <header>
                 <button id="libraryBack" class="btn btn-ghost btn-sm">← Back</button>
+                <time class="local-clock" title="Local time"></time>
                 <button id="libraryUpdates" class="link-btn">App updates</button>
             </header>
             <div class="library-heading">
@@ -385,6 +389,7 @@ We lift our hearts in song</pre>
         <div class="topbar-row no-scrollbar">
             <span id="activeRoomDisplay" class="chip chip-room shrink-0" onclick="showRoomQR()" title="Tap to show the QR code">Room: --</span>
             <a id="roomPresenterLink" class="btn btn-ghost btn-sm host-only desktop-presenter" href="presenter.html" target="_blank" rel="noopener">Presenter</a>
+            <time class="local-clock" title="Local time"></time>
             <span id="roomParticipantCount" class="chip chip-green shrink-0" title="Active participants">👥 1</span>
 
             <div id="participantStatusBadge" class="chip chip-green shrink-0">
@@ -553,7 +558,7 @@ We lift our hearts in song</pre>
     <!-- ===================== DRUMMER DASHBOARD ===================== -->
     <section id="drummerDashboard" class="force-dark hidden">
         <div class="drummer-top">
-            <span class="label" style="color:var(--green);letter-spacing:.22em">WorSync · Drummer Mode</span>
+            <span class="label" style="color:var(--green);letter-spacing:.22em">WorSync · Drummer Mode<time class="local-clock" title="Local time"></time></span>
             <button onclick="toggleDrummerMode()" class="btn btn-ghost btn-sm">✕ Exit</button>
         </div>
         <div class="drummer-body">
@@ -588,6 +593,7 @@ We lift our hearts in song</pre>
             </div>
             <div style="display:flex;align-items:center;gap:12px;flex:none">
                 <div style="text-align:right">
+                    <time class="local-clock" title="Local time"></time>
                     <div id="stageSongKey" style="font-size:18px;font-weight:850;color:var(--accent)">KEY C</div>
                     <div id="stageSongBpm" class="stage-sub">120 BPM</div>
                 </div>
@@ -624,9 +630,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.4.5"></script>
+    <script src="js/ui.js?v=1.4.6"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.4.5"></script>
+    <script type="module" src="js/app.js?v=1.4.6"></script>
 </body>
 </html>

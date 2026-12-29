@@ -34,8 +34,9 @@ function fitText(frame, lyrics, design, mode) {
     const width = frame.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
     let height = frame.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     if (width <= 0 || height <= 0) return;
-    const scale = mode === 'chords' ? .045 : mode === 'service' ? .066 : .078;
-    const requested = Math.min(width, height * 16 / 9) * scale * Number(design.size || 100) / 100;
+    if (mode === 'lower') height = height * .33 - (frame.querySelector('.projector-caption')?.offsetHeight || 0);
+    const scale = mode === 'lower' ? .054 : mode === 'chords' ? .045 : mode === 'service' ? .066 : .078;
+    const requested = (mode === 'lower' ? width : Math.min(width, height * 16 / 9)) * scale * Number(design.size || 100) / 100;
     if (mode === 'service') height = height * .93 - (frame.querySelector('.projector-caption')?.offsetHeight || 0);
     function fits(size) {
         lyrics.style.fontSize = size + 'px';
@@ -53,8 +54,8 @@ function fitText(frame, lyrics, design, mode) {
 
 export async function decorate(frame, lyrics, design, mode, blank) {
     lyrics.removeAttribute('style');
-    frame.classList.toggle('styled-slide', !!design && mode !== 'drummer');
-    if (design && mode !== 'drummer') {
+    frame.classList.toggle('styled-slide', !!design && mode !== 'drummer' && mode !== 'countdown');
+    if (design && mode !== 'drummer' && mode !== 'countdown') {
         const chart = mode === 'chords';
         Object.assign(lyrics.style, {
             fontFamily: chart ? 'monospace' : design.font, color: design.color,
@@ -106,7 +107,7 @@ export async function decorate(frame, lyrics, design, mode, blank) {
     }
 }
 
-export function initStudio({ current, preview, repaint, upload, slides, isAdmin }) {
+export function initStudio({ current, preview, repaint, upload, slides, isAdmin, designFor }) {
     const form = $('chartForm'), fields = form.elements;
     const note = $('chartNote');
     let source;
