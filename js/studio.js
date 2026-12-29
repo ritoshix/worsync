@@ -58,6 +58,8 @@ export async function decorate(frame, lyrics, design, mode, blank) {
         const chart = mode === 'chords';
         Object.assign(lyrics.style, {
             fontFamily: chart ? 'monospace' : design.font, color: design.color,
+            lineHeight: chart ? '' : String((design.spacing || 122) / 100),
+            fontWeight: chart ? '' : design.weight || '750',
             textAlign: chart ? 'left' : design.align, width: '100%',
             textShadow: +design.shadow ? '0 2px ' + design.shadow + 'px black' : 'none',
             webkitTextStroke: design.outline / 40 + 'em black', paintOrder: 'stroke fill'
@@ -169,12 +171,13 @@ export function initStudio({ current, preview, repaint, upload, slides, isAdmin 
     let target, media;
     const draft = () => ({ ...Object.fromEntries(new FormData(design)), media });
     const refresh = () => {
+        $('spacingValue').textContent = design.elements.spacing.value + '%';
         $('sizeValue').textContent = design.elements.size.value + '%';
         preview(draft());
     };
     function fill(value) {
         design.reset();
-        for (const key of ['font','align','color','size','shadow','outline','brightness','opacity','fade'])
+        for (const key of ['font','align','weight','spacing','color','size','shadow','outline','brightness','opacity','fade'])
             if (value?.[key] != null) design.elements[key].value = value[key];
         media = value?.media || '';
         refresh();

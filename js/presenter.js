@@ -1,4 +1,5 @@
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.4';
+import { arrangedSlides, organizeSlides } from './slide-organizer.js';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.5';
 import { decorate, designFor, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
@@ -209,6 +210,7 @@ function bootPresenter() {
     let selected = 0;
     let live = null;
     let blackout = false;
+    let textCleared = false;
     let syncing = false;
     let hostBusy = false;
     let connected = false;
@@ -261,6 +263,7 @@ function bootPresenter() {
 
     const sendOutput = () => {
         const frame = { ...makeFrame(live, live?.chart, blackout), design: live?.design };
+        if (textCleared && frame.mode !== 'drummer') frame.text = frame.chart = frame.caption = '';
         paintFrame($('livePreview'), $('livePreviewLyrics'), frame);
         channel.postMessage(frame);
     };
@@ -272,11 +275,22 @@ function bootPresenter() {
     channel.onmessage = ({ data }) => { if (data?.type === 'ready') sendOutput(); };
     window.addEventListener('pagehide', () => channel.postMessage({ type: 'frame', blank: true, background }));
 
+    function slideDesign(slide) {
+        // Edited lyrics can exceed the line count used by the chart parser.
+        return designFor(song?.id) || (slide?.edited ? {
+            font: 'system-ui', align: 'center', color: '#ffffff', shadow: 6, outline: 0
+        } : null);
+    }
+
     function updatePreview() {
         const slide = slides[selected];
         paintFrame($('slidePreview'), $('slidePreviewLyrics'), studioEnabled
-            ? { ...makeFrame(slide, song, !slide), design: designFor(song?.id) }
+            ? { ...makeFrame(slide, song, !slide), design: slideDesign(slide) }
             : { blank: true });
+        $('organizeSlides').disabled = !slide;
+        $('clearText').disabled = !live || (!live.chart.kind && view.value === 'drummer');
+        $('clearText').textContent = textCleared ? 'Restore text' : 'Clear text';
+        $('clearText').setAttribute('aria-pressed', String(textCleared));
         $('editChart').disabled = !song || !!song.kind;
         const service = !!song?.kind;
         const local = offlinePlayback || (fromPlaylist && !connected && !roomRef);
@@ -307,7 +321,7 @@ function bootPresenter() {
         for (const button of $('presenterSlides').children) {
             const index = Number(button.dataset.slideIndex);
             button.setAttribute('aria-pressed', String(index === selected));
-            if (live?.songId === song?.id && live?.index === index) button.setAttribute('aria-current', 'true');
+            if (live?.songId === song?.id && live?.uid === slides[index].uid && live.text === slides[index].text) button.setAttribute('aria-current', 'true');
             else button.removeAttribute('aria-current');
         }
     }
@@ -326,7 +340,7 @@ function bootPresenter() {
         $('studioState').textContent = !preview ? 'Direct live · One click goes live.'
             : quickEnabled ? 'Click to preview. Double-click to go live.' : 'Preview first. Select Go live to project.';
         $('slideHint').textContent = preview ? previewHint :
-            'Slide clicks and arrows go live immediately. B toggles blackout.';
+            'Slide clicks and arrows go live immediately.';
         updatePreview();
     }
     try { studioEnabled = localStorage.getItem('worsync_studio_mode') !== 'off'; } catch {}
@@ -351,6 +365,21 @@ function bootPresenter() {
         showStudioMode();
         try { localStorage.setItem('worsync_quick_live', String(quickEnabled)); } catch {}
     });
+
+    function originalSlides(chart) {
+        return chart.kind ? slidesFromServiceCue(chart) : slidesFromChart(chart.text);
+    }
+
+    $('organizeSlides').onclick = () => {
+        const current = song;
+        organizeSlides(song, slides, selected, originalSlides(song), (draft, index) => {
+            // Room follow may have switched songs while the dialog was open.
+            if (song !== current) return;
+            slides = draft;
+            selected = index;
+            renderSlides();
+        });
+    };
 
     function renderSlides() {
         $('presenterChartTitle').textContent = song?.title || 'Song slides';
@@ -406,12 +435,21 @@ function bootPresenter() {
         sendOutput();
         updatePreview();
     });
+    $('clearText').onclick = () => {
+        textCleared = !textCleared;
+        sendOutput();
+        updatePreview();
+    };
     document.addEventListener('keydown', (event) => {
-        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
-            event.target.closest?.('input, select, textarea')) return;
+        if (event.defaultPrevented || event.isComposing || event.shiftKey || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+            event.target.isContentEditable || event.target.closest?.('input, select, textarea')) return;
         if (document.querySelector('dialog[open]')) return;
-        if (event.key === 'Enter' && event.target.closest?.('button, a')) return;
-        const keys = { arrowleft: 'slidePrevious', arrowright: 'slideNext', enter: 'takeLive', b: 'blankProjector' };
+        if (event.key === 'Enter' && event.target.closest?.('button, a, summary')) return;
+        const keys = {
+            arrowleft: 'slidePrevious', pageup: 'slidePrevious',
+            arrowright: 'slideNext', pagedown: 'slideNext',
+            enter: 'takeLive', g: 'takeLive', b: 'blankProjector', c: 'clearText'
+        };
         const action = keys[event.key.toLowerCase()];
         if (action) {
             event.preventDefault();
@@ -672,7 +710,7 @@ function bootPresenter() {
         if (request !== songRequest) return false;
         song = chart;
         fromPlaylist = playlistItem;
-        slides = slidesFromChart(chart.text);
+        slides = arrangedSlides(chart, originalSlides(chart));
         const requestedSection = followSection ?? (room?.currentSongId === song.id ? room.activeSection : '');
         selected = Math.max(0, slides.findIndex(({ section }) => section === requestedSection));
         renderSongs();
@@ -680,8 +718,9 @@ function bootPresenter() {
         return true;
     }
 
-    function projectSelected() {
-        live = { ...slides[selected], songId: song.id, chart: song, design: designFor(song.id), index: selected };
+    function projectSelected(slide = slides[selected]) {
+        textCleared = false;
+        live = { ...slide, songId: song.id, chart: song, design: slideDesign(slide) };
         sendOutput();
         updatePreview();
     }
@@ -711,7 +750,13 @@ function bootPresenter() {
                 if (!await chooseSong(entry, activeSection)) return;
             }
             if (followRequest !== cue || room?.currentSongId !== activeSongId || room.activeSection !== activeSection) return;
-            selected = Math.max(0, slides.findIndex(({ section }) => section === activeSection));
+            const match = slides.findIndex(({ section }) => section === activeSection);
+            // A host cue takes priority over a locally removed section.
+            if (match < 0 && activeSection) {
+                const original = originalSlides(song).find(slide => slide.section === activeSection);
+                if (original) return projectSelected(original);
+            }
+            selected = Math.max(0, match);
             if (slides[selected]) projectSelected();
         } finally {
             if (followRequest === cue) followRequest = '';
@@ -723,7 +768,7 @@ function bootPresenter() {
         song = cue;
         fromPlaylist = playlistItem;
         selected = 0;
-        slides = slidesFromServiceCue(cue);
+        slides = arrangedSlides(cue, originalSlides(cue));
         renderSongs();
         renderSlides();
     }
@@ -1027,7 +1072,8 @@ function bootPresenter() {
         if (showing?.chart.kind) chooseServiceCue(showing.chart);
         else await chooseSong(entry, showing?.section);
         if (showing) {
-            selected = Math.min(showing.index, slides.length - 1);
+            const index = slides.findIndex(slide => slide.uid === showing.uid);
+            if (index >= 0) selected = index;
         }
         status(`Offline playback · ${savedSet.roomCode}. Projector only; phones aren’t synced.`);
         sendOutput();

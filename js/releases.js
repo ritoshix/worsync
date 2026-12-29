@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.4.5', 'Presenter controls and slide editing', [
+        'Press C to clear or restore text while the background keeps playing. G takes the selected slide live.',
+        'Organize slides on this device. Drag to reorder, edit projected text, duplicate or delete slides.',
+        'Adjust line spacing and font weight in Slide design and save them in templates.'
+    ]],
     ['v1.4.4', 'Presenter release notes', [
         'What’s new in Presenter now shows only the current release.'
     ]],
