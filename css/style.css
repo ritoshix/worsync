@@ -546,6 +546,16 @@ body.is-participant .host-ctl { opacity: .35; pointer-events: none; }
 .stage-top .t { font-size: 22px; font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-label { font-size: 10px; font-weight: 800; letter-spacing: .22em; color: var(--green); }
 .stage-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-settings { flex: none; background: var(--bg-soft); }
+.stage-settings summary { cursor: pointer; padding: 12px; min-height: 44px; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--border); }
+#stageSettingsValues { float: right; color: var(--indigo); font-size: 12px; }
+.stage-settings .stage-mine { max-height: 40dvh; overflow-y: auto; }
+@media (max-width: 375px) {
+    .stage-settings summary { padding-inline: 8px; font-size: 12px; }
+    #stageSettingsValues { font-size: 11px; }
+    .stage-settings .stage-mine { gap: 6px; padding-inline: 10px; }
+    .stage-mine .controls-inline { gap: 6px; }
+}
 .stage-mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: var(--bg-soft); border-bottom: 1px solid var(--border); }
 .stage-mine .controls-inline { display: flex; align-items: center; gap: 10px; }
 .stage-lyrics { flex: 1; overflow-y: auto; padding: 18px 14px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }

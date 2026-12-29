@@ -7,6 +7,7 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.4.0', 'Live Stage personal settings', ['Collapse personal controls to give lyrics more space. Transpose and capo values stay visible.']],
     ['v1.3.9', 'Smoother loops and larger text', ['Choose a loop fade and scale styled slide text up to 200%.']],
     ['v1.3.8', 'Pixabay backgrounds', ['Search photos and video loops in Presenter and save selected backgrounds for offline use.']],
     ['v1.3.7', 'Song Library', [

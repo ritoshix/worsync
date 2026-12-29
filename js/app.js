@@ -230,7 +230,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.3.9');
+        const { openAdminDashboard } = await import('./admin.js?v=1.4.0');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -1030,12 +1030,19 @@ async function updateRoomSetlist(list, fields = {}) {
 /* =====================================================================
    PERSONAL TRANSPOSE ("Mine") + SHARED ROOM KEY
    ===================================================================== */
+const stageSettings = $('stageSettings');
+try { stageSettings.open = localStorage.getItem('worsync_stage_settings_open') === 'true'; } catch {}
+stageSettings.addEventListener('toggle', () => {
+    try { localStorage.setItem('worsync_stage_settings_open', String(stageSettings.open)); } catch {}
+});
+
 function renderPersonalSettings() {
     const transpose = personalTranspose > 0 ? `+${personalTranspose}` : String(personalTranspose);
     $('personalTransposeDisplay').textContent = transpose;
     $('stageTransposeDisplay').textContent = transpose;
     $('capoDisplay').textContent = capoFret;
     $('stageCapoValue').textContent = capoFret;
+    $('stageSettingsValues').textContent = `Transpose ${transpose} · Capo ${capoFret}`;
 }
 
 window.adjustCapo = (direction) => {
