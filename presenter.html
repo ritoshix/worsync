@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.3.8">
-    <link rel="stylesheet" href="css/presenter.css?v=1.3.8">
+    <link rel="stylesheet" href="css/style.css?v=1.3.9">
+    <link rel="stylesheet" href="css/presenter.css?v=1.3.9">
 </head>
 <body class="presenter-page">
     <header id="presenterHeader" class="presenter-header">
@@ -210,7 +210,7 @@
             <div class="studio-grid">
                 <label>Font<select name="font" class="select"><option value="system-ui">System</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>monospace</option></select></label>
                 <label>Alignment<select name="align" class="select"><option>center</option><option>left</option><option>right</option></select></label>
-                <label>Text size<input name="size" type="range" min="60" max="150" value="100"></label>
+                <label><span>Text size <output id="sizeValue">100%</output></span><input name="size" type="range" min="60" max="200" value="100"></label>
                 <label>Text color<input name="color" type="color" value="#ffffff"></label>
                 <label>Shadow<input name="shadow" type="range" min="0" max="12" value="4"></label>
                 <label>Outline<input name="outline" type="range" min="0" max="4" value="0"></label>
@@ -222,6 +222,14 @@
                 <label>Media brightness<input name="brightness" type="range" min="0" max="150" value="75"></label>
                 <label>Media opacity<input name="opacity" type="range" min="0" max="100" value="100"></label>
             </div>
+            <label>Video loop fade
+                <select name="fade" class="select">
+                    <option value="0">Off</option>
+                    <option value="0.3">Quick · 0.3 s</option>
+                    <option value="0.65" selected>Soft · 0.65 s</option>
+                    <option value="1.5">Slow · 1.5 s</option>
+                </select>
+            </label>
             <label>Saved template<select id="templateList" class="select"></select></label>
             <div class="presenter-actions"><input id="templateName" class="field" maxlength="50" placeholder="Template name" aria-label="Template name"><button type="button" id="saveTemplate" class="btn btn-ghost btn-sm">Save template</button></div>
             <p id="designNote" role="status"></p>
@@ -243,6 +251,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.3.8"></script>
+    <script type="module" src="js/presenter.js?v=1.3.9"></script>
 </body>
 </html>

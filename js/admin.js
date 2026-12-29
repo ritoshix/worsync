@@ -7,6 +7,7 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.3.9', 'Smoother loops and larger text', ['Choose a loop fade and scale styled slide text up to 200%.']],
     ['v1.3.8', 'Pixabay backgrounds', ['Search photos and video loops in Presenter and save selected backgrounds for offline use.']],
     ['v1.3.7', 'Song Library', [
         'Search and preview charts, see recent additions, upload songs and build personal or hosted setlists.'

@@ -11,29 +11,73 @@ function read(key, fallback) {
 }
 export const designFor = id => read(designKey(id), null);
 
+// Follow the playback clock so a stalled or restarted video stays in sync.
+function animateLoop(video) {
+    function tick() {
+        if (!video.isConnected) return;
+        const duration = video.duration;
+        const fade = Math.min(Number(video.dataset.fade), duration / 4);
+        const edge = Math.min(video.currentTime, duration - video.currentTime);
+        const level = fade > 0 && Number.isFinite(duration) ? Math.max(0, Math.min(1, edge / fade)) : 1;
+        video.style.opacity = video.dataset.opacity * level * level * (3 - 2 * level);
+        if (!video.paused) video.animation = requestAnimationFrame(tick);
+    }
+    video.onplaying = () => {
+        cancelAnimationFrame(video.animation);
+        tick();
+    };
+}
+
+function fitText(frame, lyrics, design, mode) {
+    // Only measure visible text. The animated backdrop extends well beyond the frame.
+    const style = getComputedStyle(frame);
+    const width = frame.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+    let height = frame.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    if (width <= 0 || height <= 0) return;
+    const scale = mode === 'chords' ? .045 : mode === 'service' ? .066 : .078;
+    const requested = Math.min(width, height * 16 / 9) * scale * Number(design.size || 100) / 100;
+    if (mode === 'service') height = height * .93 - (frame.querySelector('.projector-caption')?.offsetHeight || 0);
+    function fits(size) {
+        lyrics.style.fontSize = size + 'px';
+        return lyrics.offsetHeight <= height + 1 && lyrics.scrollWidth <= width + 1;
+    }
+    if (fits(requested)) return;
+    let low = 1, high = requested;
+    while (high - low > .25) {
+        const mid = (low + high) / 2;
+        if (fits(mid)) low = mid;
+        else high = mid;
+    }
+    lyrics.style.fontSize = low + 'px';
+}
+
 export async function decorate(frame, lyrics, design, mode, blank) {
     lyrics.removeAttribute('style');
+    frame.classList.toggle('styled-slide', !!design && mode !== 'drummer');
     if (design && mode !== 'drummer') {
-        const size = parseFloat(getComputedStyle(lyrics).fontSize);
         const chart = mode === 'chords';
         Object.assign(lyrics.style, {
             fontFamily: chart ? 'monospace' : design.font, color: design.color,
             textAlign: chart ? 'left' : design.align, width: '100%',
-            fontSize: size * design.size / 100 + 'px',
             textShadow: +design.shadow ? '0 2px ' + design.shadow + 'px black' : 'none',
             webkitTextStroke: design.outline / 40 + 'em black', paintOrder: 'stroke fill'
         });
-        for (let i = 0; !blank && i < 20 && (frame.scrollHeight > frame.clientHeight + 1 || lyrics.scrollWidth > lyrics.clientWidth + 1); i++)
-            lyrics.style.fontSize = parseFloat(lyrics.style.fontSize) * .93 + 'px';
+        if (!blank) fitText(frame, lyrics, design, mode);
     }
     const key = blank ? '' : design?.media || '';
     const previous = frame.querySelector('.slide-media');
     const adjust = node => {
-        node.style.opacity = design.opacity / 100;
+        node.dataset.opacity = design.opacity / 100;
+        node.dataset.fade = design.fade ?? '0.65';
+        if (node.tagName !== 'VIDEO' || node.paused) node.style.opacity = node.dataset.opacity;
         node.style.filter = 'brightness(' + design.brightness + '%)';
     };
     if (previous && frame.dataset.media === key) return adjust(previous);
-    if (previous) { URL.revokeObjectURL(previous.src); previous.remove(); }
+    if (previous) {
+        if (previous.tagName === 'VIDEO') previous.pause();
+        URL.revokeObjectURL(previous.src);
+        previous.remove();
+    }
     frame.dataset.media = key;
     if (!key) return;
     try {
@@ -53,6 +97,7 @@ export async function decorate(frame, lyrics, design, mode, blank) {
         };
         node.src = URL.createObjectURL(blob);
         adjust(node);
+        if (video) animateLoop(node);
         frame.prepend(node);
     } catch {
         if (frame.id === 'designPreview') $('designNote').textContent = 'Media unavailable. Choose the file again.';
@@ -123,10 +168,13 @@ export function initStudio({ current, preview, repaint, upload, slides, isAdmin 
     const templates = new Map(read('worsync_templates', []));
     let target, media;
     const draft = () => ({ ...Object.fromEntries(new FormData(design)), media });
-    const refresh = () => preview(draft());
+    const refresh = () => {
+        $('sizeValue').textContent = design.elements.size.value + '%';
+        preview(draft());
+    };
     function fill(value) {
         design.reset();
-        for (const key of ['font','align','color','size','shadow','outline','brightness','opacity'])
+        for (const key of ['font','align','color','size','shadow','outline','brightness','opacity','fade'])
             if (value?.[key] != null) design.elements[key].value = value[key];
         media = value?.media || '';
         refresh();

@@ -162,3 +162,13 @@
 #pixResults button { display: block; width: 100%; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); padding: 5px; font-size: 12px; }
 #pixResults button:hover { border-color: var(--accent); }
 #pixResults img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 5px; }
+
+.presenter-frame.styled-slide {
+    padding: 4%;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    contain: size;
+}
+.presenter-frame.styled-slide p { min-width: 0; }
+.presenter-frame.styled-slide .projector-caption { font-size: 3cqw; overflow-wrap: anywhere; }
+.presenter-frame.styled-slide { container-type: inline-size; }
