@@ -314,3 +314,15 @@
     .edit-deck { padding: 5px; }
 }
 .presenter-brand img.wordmark { width: 125px; height: auto; border-radius: 0; }
+
+#designDialog .edit-tabs button { padding-inline: 2px; }
+#libraryTools > :is(button,input,select) { width: 100%; margin-top: 9px; }
+#designDialog #findMedia { color: var(--mint); font-size: 12px; }
+#mediaGrid { display: grid; gap: 10px; margin-top: 10px; }
+#designDialog #mediaGrid button { text-align: left; padding: 6px; min-width: 0; }
+#designDialog #mediaGrid button[aria-pressed=true] { background: #19322f; color: white; border-color: var(--mint); }
+#mediaGrid span { display: grid; place-items: center; aspect-ratio: 16/9; border-radius: 4px; overflow: hidden; background: #111216; }
+#mediaGrid :is(img,video) { width: 100%; height: 100%; object-fit: cover; }
+#mediaGrid :is(strong,small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 4px; }
+#mediaGrid small { color: #bdc2cb; }
+@media(max-width:720px) { #mediaGrid { grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); } }

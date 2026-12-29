@@ -1,9 +1,10 @@
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js';
 import { initPixabay } from './pixabay.js';
 import { convertPastedChart } from './chart-import.js';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);
-const mediaCache = 'worsync-studio-media';
+
 const designKey = id => 'worsync_design_' + id;
 function read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -205,6 +206,7 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
         for (const key of ['size', 'spacing', 'tracking', 'backAlpha'])
             $(key + 'Value').textContent = design.elements[key].value + '%';
         for (const [button, active] of controls) button.setAttribute('aria-pressed', String(active()));
+        library.highlight();
         preview(draft(), deck[index], target);
     };
     function fill(value) {
@@ -262,7 +264,17 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
         });
         button.style.background = color;
     }
+    const library = initMediaLibrary(id => {
+        cancelSearch();
+        $('designFile').value = '';
+        media = id;
+        change({ media, gold: false });
+        message.textContent = target ? 'Previewing saved media. Save to apply.' : 'Choose a song or save a template to keep this design.';
+    }, () => media);
     function panel(id) {
+        if (id === 'libraryTools') library.open();
+        else library.close();
+        dialog.querySelector('.edit-inspector').scrollTop = 0;
         for (const button of dialog.querySelectorAll('[data-panel]')) {
             const active = button.dataset.panel === id;
             button.setAttribute('aria-pressed', String(active));
@@ -271,6 +283,14 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
     }
     for (const button of dialog.querySelectorAll('[data-panel]')) button.onclick = () => panel(button.dataset.panel);
     for (const button of dialog.querySelectorAll('[data-dismiss]')) button.onclick = () => dialog.close();
+    $('browseMedia').onclick = () => {
+        $('designSlide').click();
+        panel('libraryTools');
+    };
+    $('findMedia').onclick = () => {
+        panel('mediaTools');
+        $('pixPanel').open = true;
+    };
     $('openMedia').onclick = () => panel('mediaTools');
     $('toggleTemplates').onclick = () => {
         const box = $('templateTools');
@@ -373,17 +393,18 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
         if (!['image/jpeg','image/png','video/webm','video/mp4'].includes(file.type)) return message.textContent = 'Choose JPG, PNG, WebM or MP4.';
         await storeMedia(file, () => event.target.files[0] === file);
     };
-    async function storeMedia(file, valid) {
+    async function storeMedia(file, valid, hit) {
         const id = crypto.randomUUID();
         const submit = $('applyDesign');
         const destination = slideKey();
         submit.disabled = $('saveTemplate').disabled = true;
         try {
             const cache = await caches.open(mediaCache);
-            await cache.put('/studio-media/' + id, new Response(file));
+            await cache.put('/studio-media/' + id, mediaResponse(file, hit));
             if (!dialog.open || destination !== slideKey() || !valid()) return cache.delete('/studio-media/' + id);
             media = id;
-            message.textContent = 'Stored locally. Videos loop without audio.';
+            message.textContent = 'Saved in Media on this device. Videos loop without audio.';
+            if (!$('libraryTools').hidden) library.open();
             change({ media, gold: false });
         } catch { message.textContent = 'Could not store this file. Check available disk space.'; }
         finally { submit.disabled = $('saveTemplate').disabled = false; }
@@ -408,6 +429,7 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
         repaint();
     };
     dialog.onclose = () => {
+        library.close();
         cancelSearch();
         $('designFile').value = '';
         decorate($('designPreview'), $('designText'), null, 'lyrics', true);

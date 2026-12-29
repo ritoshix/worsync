@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.4.7">
-    <link rel="stylesheet" href="css/presenter.css?v=1.4.7">
+    <link rel="stylesheet" href="css/style.css?v=1.4.8">
+    <link rel="stylesheet" href="css/presenter.css?v=1.4.8">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -96,6 +96,7 @@
                     <button id="newChart" class="btn btn-primary btn-sm">+ Add song</button>
                     <button id="editChart" class="btn btn-ghost btn-sm" disabled>Edit song</button>
                     <button id="designSlide" class="btn btn-ghost btn-sm">Slide design</button>
+                    <button id="browseMedia" class="btn btn-ghost btn-sm">Media</button>
                     <button id="organizeSlides" class="btn btn-ghost btn-sm" disabled>Organize slides</button>
                 </div>
                 <div class="workspace-heading"><span class="workspace-eyebrow">PRESENTATION</span><span class="workspace-legend">Blue · selected &nbsp; Green · live cue</span></div>
@@ -274,6 +275,7 @@
             <nav class="edit-tabs" aria-label="Design tools">
                 <button data-panel="styleTools">Style</button>
                 <button data-panel="mediaTools">Motion</button>
+                <button data-panel="libraryTools">Media</button>
                 <button data-panel="noteTools">Notes</button>
             </nav>
             <form id="designForm">
@@ -311,6 +313,7 @@
                 <label>Media brightness<input form="designForm" name="brightness" type="range" min="0" max="150" value="75"></label>
                 <label>Media opacity<input form="designForm" name="opacity" type="range" min="0" max="100" value="100"></label>
             </div>
+            <p>Fade out and back in at each video loop. Applies to local and Pixabay videos.</p>
             <label>Video loop fade
                 <select form="designForm" name="fade" class="select">
                     <option value="0">Off</option>
@@ -333,6 +336,19 @@
             <div id="pixResults"></div>
         </details>
 
+            </section>
+            <section id="libraryTools" hidden>
+                <h3>Saved media</h3>
+                <p>Select a background to preview. Files stay in this browser on this device.</p>
+                <button id="findMedia">+ Add local or Pixabay media</button>
+                <input type="search" id="mediaQuery" placeholder="Search saved media" aria-label="Search saved media">
+                <select id="mediaFilter" aria-label="Filter saved media">
+                    <option value="">All media</option>
+                    <option value="image">Images</option>
+                    <option value="video">Videos</option>
+                </select>
+                <p id="mediaStatus" role="status"></p>
+                <div id="mediaGrid"></div>
             </section>
             <section id="noteTools" hidden>
                 <h3>Presenter notes</h3>
@@ -387,6 +403,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.4.7"></script>
+    <script type="module" src="js/presenter.js?v=1.4.8"></script>
 </body>
 </html>

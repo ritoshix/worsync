@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.4.8', 'Saved media in Presenter', [
+        'Open Media from the Presenter toolbar or Slide design to reuse downloaded photos and videos.',
+        'Search saved backgrounds or filter by image and video. Older files appear as earlier downloads.',
+        'Media stays in this browser for offline use. Adjust video loop fades under Motion.'
+    ]],
     ['v1.4.7', 'A new look for WorSync and Slide Design', [
         'WorSync has a new wordmark and app icon.',
         'Browse slides beside a large preview. Apply changes to one slide or the whole song.',

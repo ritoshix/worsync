@@ -1,6 +1,6 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v57';
-const RELEASE = '1.4.7';
+const CACHE_VERSION = 'v58';
+const RELEASE = '1.4.8';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
@@ -13,6 +13,7 @@ const STATIC_ASSETS = new Set([
     '/js/chart-music.js',
     '/js/chart-import.js',
     '/js/studio.js',
+    '/js/media-library.js',
     '/js/clock.js',
     '/js/service-tools.js',
     '/js/slide-organizer.js',

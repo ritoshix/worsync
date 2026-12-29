@@ -1,6 +1,6 @@
 import { initPlans, initCountdown, timerLabel, remaining } from './service-tools.js';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.7';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.8';
 import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';

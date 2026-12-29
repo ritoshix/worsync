@@ -78,7 +78,7 @@ export function initPixabay(store) {
                         blob = await loadMedia(hit.fallback, signal, status);
                     }
                     if (signal.aborted) return;
-                    await store(blob, () => !signal.aborted);
+                    await store(blob, () => !signal.aborted, hit);
                     if (signal.aborted) return;
                     status.textContent = '';
                     $('pixPanel').open = false;
