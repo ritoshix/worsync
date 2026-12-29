@@ -7,6 +7,9 @@ const PAGE_SIZE = 25;
 const $ = (id) => document.getElementById(id);
 
 const RELEASE_HISTORY = [
+    ['v1.3.7', 'Song Library', [
+        'Search and preview charts, see recent additions, upload songs and build personal or hosted setlists.'
+    ]],
     ['v1.3.6', 'Presenter Studio', [
         'Create and convert charts, preview breaks, and save songs to the library.',
         'Design slides with local photos, looping videos, and reusable typography templates.'

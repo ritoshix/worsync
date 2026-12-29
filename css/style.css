@@ -738,3 +738,24 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 
 .setup-top { flex-wrap: wrap; }
 #tabRooms[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Dedicated Song Library route */
+.library-link { text-decoration: none; }
+.public-header, .public-nav, .drawer-head .tools { flex-wrap: wrap; }
+.drawer-head .tools { justify-content: flex-end; }
+.library-open { overflow: hidden; }
+.library-open :is(#roomSetupScreen, #publicLanding, #appHeader, .layout, #bottomNav, #floatingHostController) { display: none !important; }
+#libraryPage { position: fixed; inset: 0; z-index: 65; overflow-y: auto; background: var(--bg); }
+.library-shell { width: min(920px, 100%); margin: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
+.library-shell :is(header,.library-heading,.library-target) { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.library-heading h1 { font-size: clamp(21px, 5vw, 30px); letter-spacing: -.04em; }
+.library-views { display: grid; grid-template-columns: repeat(3,1fr); background: var(--surface); padding: 4px; border-radius: 14px; }
+.library-views button { border: 0; padding: 6px 2px; min-height: 44px; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; border-radius: 10px; }
+.library-views [aria-pressed=true] { background: var(--surface-3); color: var(--text); }
+.library-target { color: var(--muted); font-size: 13px; }
+.library-target select { max-width: 100%; }
+#libraryResults { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(360px,100%),1fr)); gap: 10px; }
+#libraryResults .cloud-item { min-width: 0; background: var(--surface); }
+#libraryResults .info span { white-space: normal; overflow-wrap: anywhere; }
+#libraryResults .info .t { font-size: 16px; }
+#libraryResults .info .m { margin-top: 4px; }

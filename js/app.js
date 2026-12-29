@@ -230,7 +230,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.3.6');
+        const { openAdminDashboard } = await import('./admin.js?v=1.3.7');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -358,6 +358,8 @@ function getFirstSectionKey(song) {
 function init() {
     initAccountDialog();
     registerServiceWorker();
+    window.addEventListener("hashchange", routeLibrary);
+    if (location.hash === "#library") routeLibrary();
     if (document.documentElement.classList.contains('show-public-landing')) {
         window.addEventListener('worsync:open-dashboard', initDashboard, { once: true });
         if (auth.currentUser && !auth.currentUser.isAnonymous) window.openWorSyncDashboard();
@@ -730,6 +732,7 @@ function initRecentSongMotion() {
 }
 
 function renderRecentSongs() {
+    refreshLibraryPage();
     const container = $('recentSongsList');
     if (!container) return;
     const recent = getRecentCloudSongs(RECENT_LIMIT);
@@ -795,6 +798,101 @@ window.manualSyncCloud = async () => {
     }
 };
 
+let libraryDraft = false;
+let libraryView = 'all';
+
+function refreshLibraryPage() {
+    if ($('libraryPage').classList.contains('hidden')) return;
+    const target = $('libraryTarget');
+    const option = target.options[1];
+    option.disabled = option.hidden = !(currentRoomId && isHost);
+    if (option.disabled) target.value = 'personal';
+    option.textContent = 'Room ' + (currentRoomId || '');
+    const set = target.value === 'room' ? roomSetlist : personalSetlist;
+    const query = $('librarySearch').value.trim().toLowerCase();
+    let songs = libraryView === 'set' ? set : [...cloudSongsLibrary];
+    if (libraryView === 'new') songs = songs.filter(song => songAddedTime(song) > 0).sort((a,b) => songAddedTime(b) - songAddedTime(a)).slice(0, 12);
+    if (libraryView === 'all') songs.sort((a,b) => (a.title || '').localeCompare(b.title || ''));
+    const results = songs.filter(song => [song.title, song.artist].some(value => value?.toLowerCase().includes(query)));
+    const state = navigator.onLine ? $('cloudSyncStatus').textContent : 'Offline · saved songs';
+    $('librarySummary').textContent = [libraryView === 'new' ? 'Latest additions' : '', results.length + (results.length === 1 ? ' song' : ' songs'), state].filter(Boolean).join(' · ');
+    renderCloudBrowserList(results, true, set);
+    if (!results.length && !query) {
+        $('libraryResults').firstElementChild.textContent = libraryView === 'set'
+            ? 'Setlist empty. Choose All songs to add a chart.'
+            : libraryView === 'new' ? 'No dated uploads yet. Older charts are in All songs.'
+            : navigator.onLine ? 'No songs loaded yet.' : 'No saved songs on this device.';
+    }
+}
+
+function setLibraryView(view) {
+    libraryView = view;
+    document.querySelectorAll('[data-library-view]').forEach(button =>
+        button.setAttribute('aria-pressed', String(button.dataset.libraryView === view)));
+    refreshLibraryPage();
+}
+
+async function addFromLibrary(song, button) {
+    button.disabled = true;
+    try {
+        if ($('libraryTarget').value === 'room') {
+            if (!isHost || !currentRoomId || !navigator.onLine) throw new Error('Connect as host to add room songs.');
+            const ref = doc(db, 'jamRooms', currentRoomId);
+            await runTransaction(db, async tx => {
+                const room = (await tx.get(ref)).data();
+                if (!room || room.hostUid !== auth.currentUser?.uid || ['ended','deleting'].includes(room.status))
+                    throw new Error('Room no longer available.');
+                const ids = room.setlist || room.setlistSongs?.map(item => item.id) || [];
+                if (ids.includes(song.id)) return;
+                const fields = { setlist: [...ids, song.id], updatedAt: Date.now() };
+                if (!ids.length || hasCurrentEmbeddedSetlist(room))
+                    fields.setlistSongs = [...(room.setlistSongs || []), song];
+                tx.update(ref, fields);
+            });
+            toast('Added to room setlist.', 'success');
+        } else {
+            if (!personalSetlist.some(item => item.id === song.id)) {
+                const next = [...personalSetlist, song];
+                localStorage.setItem('worsync_personal_setlist', JSON.stringify(next));
+                personalSetlist = next;
+                if (!currentRoomId) renderSetlistUI();
+            }
+            toast('Added to personal setlist.', 'success');
+        }
+    } catch { toast('Could not add this song. Check your connection or device storage.', 'error'); }
+    refreshLibraryPage();
+}
+
+function routeLibrary() {
+    const open = location.hash === '#library';
+    if (!open && $('libraryPage').classList.contains('hidden')) return;
+    if (libraryDraft) closeAddSongModal();
+    $('libraryPage').classList.toggle('hidden', !open);
+    document.body.classList.toggle('library-open', open);
+    document.title = open ? 'Song Library · WorSync' : 'WorSync Chords';
+    if (!open) return;
+    window.openWorSyncDashboard();
+    window.closeSetlist();
+    $('libraryTitle').focus({ preventScroll: true });
+    refreshLibraryPage();
+    fetchFullLibrary().catch(() => {}).finally(refreshLibraryPage);
+}
+
+$('libraryBack').onclick = () => { location.hash = ''; };
+$('libraryCreate').onclick = () => window.openAddSongModal();
+$('libraryUpdates').onclick = () => $('releaseNotes').showModal();
+$('librarySearch').oninput = $('libraryTarget').onchange = refreshLibraryPage;
+$('libraryRefresh').onclick = async () => {
+    $('libraryRefresh').disabled = true;
+    try { await window.manualSyncCloud(); }
+    finally { $('libraryRefresh').disabled = false; refreshLibraryPage(); }
+};
+document.querySelectorAll('[data-library-view]').forEach(button =>
+    button.onclick = () => setLibraryView(button.dataset.libraryView));
+new MutationObserver(refreshLibraryPage).observe($('cloudSyncStatus'), {childList: true});
+window.addEventListener('offline', refreshLibraryPage);
+window.addEventListener('online', refreshLibraryPage);
+
 let showCloudSetlistActions = true;
 
 window.openCloudBrowser = (previewOnly = false) => {
@@ -817,16 +915,16 @@ window.filterCloudSongs = () => {
     renderCloudBrowserList(filtered);
 };
 
-function renderCloudBrowserList(list) {
-    list = [...list].sort((a, b) => songAddedTime(b) - songAddedTime(a));
-    const container = $('cloudSongList');
+function renderCloudBrowserList(list, page = false, target = getSetlist()) {
+    if (!page) list = [...list].sort((a, b) => songAddedTime(b) - songAddedTime(a));
+    const container = $(page ? 'libraryResults' : 'cloudSongList');
     container.innerHTML = '';
     if (list.length === 0) {
-        container.innerHTML = `<p class="empty-note">No songs found in cloud library.</p>`;
+        container.innerHTML = `<p class="empty-note">No songs to display.</p>`;
         return;
     }
 
-    const setlistIds = new Set(showCloudSetlistActions ? getSetlist().map((song) => song.id) : []);
+    const setlistIds = new Set(page || showCloudSetlistActions ? target.map((song) => song.id) : []);
     list.forEach((song) => {
         const item = document.createElement('div');
         item.className = 'cloud-item';
@@ -838,14 +936,23 @@ function renderCloudBrowserList(list) {
         preview.addEventListener('click', () => openSongPreview(song));
         item.appendChild(preview);
 
-        if (showCloudSetlistActions) {
+        if (page || showCloudSetlistActions) {
             const added = setlistIds.has(song.id);
             const button = document.createElement('button');
             button.type = 'button';
             button.className = added ? 'btn btn-ghost btn-sm' : 'btn btn-primary btn-sm';
             button.textContent = added ? 'Added ✓' : '+ Add';
             button.disabled = added;
-            button.addEventListener('click', () => addSongToPersonalSetlist(song));
+            if (page) {
+                button.setAttribute('aria-label', (added ? 'Already added ' : 'Add ') + song.title);
+                if (libraryView === 'new' && songAddedTime(song)) {
+                    const date = document.createElement('span');
+                    date.className = 'm';
+                    date.textContent = new Date(songAddedTime(song)).toLocaleDateString();
+                    preview.append(date);
+                }
+            }
+            button.addEventListener('click', () => page ? addFromLibrary(song, button) : addSongToPersonalSetlist(song));
             item.appendChild(button);
         }
         container.appendChild(item);
@@ -1739,6 +1846,7 @@ async function moveSetlistSong(songId, direction) {
 }
 
 function renderSetlistUI() {
+    refreshLibraryPage();
     const listEl = $('songList');
     const list = getSetlist();
     const editable = canEditSetlist();
@@ -1900,7 +2008,8 @@ function renderSongContent(force = false) {
 let returnToCloudBrowser = false;
 
 window.openAddSongModal = (fromBrowse = false) => {
-    if (!canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
+    libraryDraft = !$('libraryPage').classList.contains('hidden');
+    if (!libraryDraft && !canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
     returnToCloudBrowser = fromBrowse;
     $('addSongModal').classList.remove('hidden');
     if (fromBrowse) {
@@ -1912,6 +2021,7 @@ window.openAddSongModal = (fromBrowse = false) => {
 };
 
 window.closeAddSongModal = (showBrowser = true) => {
+    libraryDraft = false;
     $('addSongModal').classList.add('hidden');
     if (returnToCloudBrowser && showBrowser) {
         $('cloudBrowserModal').classList.remove('hidden');
@@ -1969,9 +2079,9 @@ window.previewSongDraft = () => {
 };
 
 window.saveNewSongToCloud = async () => {
-    if (!canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
+    if (!libraryDraft && !canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
 
-    if (currentRoomId && !roomSetlistReady()) return toast("The room setlist is still loading.", 'info');
+    if (!libraryDraft && currentRoomId && !roomSetlistReady()) return toast("The room setlist is still loading.", 'info');
 
     const { artist, title, key, bpm, text } = readSongDraft();
 
@@ -1989,11 +2099,12 @@ window.saveNewSongToCloud = async () => {
     pendingSongs.push(newSongData);
     savePendingSongs();
     cloudSongsLibrary.push(newSongData);
-    localStorage.setItem('worsync_cloud_cache', JSON.stringify(cloudSongsLibrary));
+    persistCloudCache();
     renderRecentSongs();
     if (!$('cloudBrowserModal').classList.contains('hidden')) filterCloudSongs();
+    const libraryOnly = libraryDraft;
     const list = [...getSetlist(), newSongData];
-    setEditableSetlist(list);
+    if (!libraryOnly) setEditableSetlist(list);
 
     // Close and reset first: Firestore writes wait for the server and can stall when offline
     closeAddSongModal(false);
@@ -2003,6 +2114,13 @@ window.saveNewSongToCloud = async () => {
     $('songImportStatus').textContent = '';
     $('songImportPanel').open = false;
 
+    if (libraryOnly) {
+        $('librarySearch').value = '';
+        setLibraryView('new');
+        toast('Saved locally. Cloud upload pending.');
+        uploadPendingSongs();
+        return;
+    }
     toast("Added to your setlist. Uploading to the cloud…", 'info');
     uploadPendingSongs();
     await selectSetlistSong(songId, list);
