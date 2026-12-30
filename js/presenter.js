@@ -1,6 +1,6 @@
-import { initPlans, initCountdown, timerLabel, remaining } from './service-tools.js';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.4.9';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.8';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.4.9';
 import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
@@ -315,12 +315,55 @@ function bootPresenter() {
         } : null);
     }
 
+    function setLayout(layout) {
+        $('presenterSlides').dataset.layout = layout;
+        $('listView').setAttribute('aria-pressed', String(layout === 'list'));
+        $('gridView').setAttribute('aria-pressed', String(layout === 'grid'));
+    }
+    try { if (localStorage.getItem('worsync_slide_layout') === 'grid') setLayout('grid'); } catch {}
+    for (const layout of ['list', 'grid']) {
+        $(layout + 'View').onclick = () => {
+            setLayout(layout);
+            try { localStorage.setItem('worsync_slide_layout', layout); } catch {}
+            revealSlide();
+        };
+    }
+    for (const button of document.querySelectorAll('[data-jump]')) {
+        button.onclick = () => {
+            const panel = $(button.dataset.jump);
+            panel.open = true;
+            panel.scrollIntoView({ block: 'start' });
+            panel.querySelector('summary').focus({ preventScroll: true });
+        };
+    }
+    function revealSlide() {
+        const row = $('presenterSlides').children[selected];
+        if (!row || document.querySelector('dialog[open]') || !matchMedia('(min-width: 1100px)').matches) return;
+        const column = row.closest('.presenter-main');
+        const bounds = column.getBoundingClientRect();
+        const rect = row.getBoundingClientRect();
+        if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+            column.scrollTop += rect.top - bounds.top - (bounds.height - rect.height) / 2;
+    }
+
     function updatePreview() {
         const slide = slides[selected];
         const saved = currentDesign();
-        $('operatorNotes').textContent = saved?.notes?.[designSlideKey(slide)] || '';
+        const onAir = live && !blackout && !countdown && !textCleared;
+        const { liveIndex, nextIndex, lookAhead, cue } = monitorCue(
+            slides, selected, song?.id, onAir ? live : null, slideDesign(slide, saved)
+        );
+        $('outputState').textContent = blackout ? 'Blackout' : countdown ? 'Countdown'
+            : !live ? 'Standby' : textCleared ? 'Text cleared' : 'On screen';
+        $('outputState').dataset.active = String(!!onAir || (!!countdown && !blackout));
+        $('outputPosition').textContent = onAir ? liveIndex >= 0
+            ? (liveIndex + 1) + ' of ' + slides.length : live.chart.title : '';
+        $('cueState').textContent = lookAhead ? 'Next' : 'Preview';
+        $('cuePosition').textContent = cue ? cue.section : 'No slide';
+        const reminder = saved?.notes?.[designSlideKey(slide)];
+        $('operatorNotes').textContent = reminder ? 'Selected · ' + reminder : '';
         paintFrame($('slidePreview'), $('slidePreviewLyrics'), studioEnabled
-            ? { ...makeFrame(slide, song, !slide), design: slideDesign(slide, saved) }
+            ? { ...makeFrame(cue, song, !cue), design: slideDesign(cue, saved) }
             : { blank: true });
         $('organizeSlides').disabled = !slide;
         $('clearText').disabled = !!countdown || !live || (!live.chart.kind && view.value === 'drummer');
@@ -332,14 +375,22 @@ function bootPresenter() {
         const inRoom = !fromPlaylist || entries.some((entry) => entry.id === song?.id);
         const canShow = controlsRoom || (song?.id === room?.currentSongId && slide?.section === room?.activeSection);
         $('takeLive').disabled = !slide || (!service && !local && (!connected || !inRoom || !canShow || syncing || hostBusy));
-        $('takeLive').textContent = service || controlsRoom || local ? 'Go live' : 'Show slide';
+        const action = service || controlsRoom || local ? 'Go live' : 'Show slide';
+        $('takeLive').textContent = slide ? action + ' · ' + (selected + 1) + '. ' + slide.section : action;
         $('playlistAdd').disabled = !slide;
         updateHostControls();
         const cursorIndex = playlist.findIndex(({ id }) => id === playlistCursor);
+        $('songDetails').textContent = [song?.artist, song?.key && 'Key ' + song.key,
+            fromPlaylist && cursorIndex >= 0 && playlist[cursorIndex].chart.id === song?.id && 'Item ' + (cursorIndex + 1) + ' of ' + playlist.length,
+            slides.length && slides.length + (slides.length === 1 ? ' slide' : ' slides')].filter(Boolean).join(' · ');
         $('playlistPrevious').disabled = cursorIndex <= 0;
         $('playlistNext').disabled = cursorIndex >= playlist.length - 1;
         for (const button of $('presenterPlaylist').querySelectorAll('[data-playlist-id]')) {
-            button.setAttribute('aria-pressed', String(button.dataset.playlistId === playlistCursor));
+            button.setAttribute('aria-pressed', String(fromPlaylist && button.dataset.playlistId === playlistCursor));
+            button.toggleAttribute('data-live', !!onAir && live.playlistId === button.dataset.playlistId);
+        }
+        for (const button of $('presenterSongs').children) {
+            button.toggleAttribute('data-live', !!onAir && button.dataset.songId === live.songId);
         }
         $('returnToRoomCue').classList.toggle('hidden', !room?.currentSongId || (!song?.kind && !live?.chart?.kind));
         $('saveOfflineSet').disabled = !connected || offlinePlayback || !entries.length || saving;
@@ -356,7 +407,8 @@ function bootPresenter() {
         for (const button of $('presenterSlides').children) {
             const index = Number(button.dataset.slideIndex);
             button.setAttribute('aria-pressed', String(index === selected));
-            if (live?.songId === song?.id && live?.uid === slides[index].uid && live.text === slides[index].text) button.setAttribute('aria-current', 'true');
+            button.toggleAttribute('data-next', index === nextIndex);
+            if (index === liveIndex) button.setAttribute('aria-current', 'true');
             else button.removeAttribute('aria-current');
         }
     }
@@ -489,6 +541,7 @@ function bootPresenter() {
         if (action) {
             event.preventDefault();
             $(action).click();
+            if (action === 'slidePrevious' || action === 'slideNext') revealSlide();
         }
     });
 
@@ -728,6 +781,7 @@ function bootPresenter() {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'btn btn-ghost btn-sm';
+            button.dataset.songId = entry.id;
             button.textContent = entry.title || entry.id;
             button.setAttribute('aria-pressed', String(entry.id === song?.id));
             button.addEventListener('click', () => chooseSong(entry));
@@ -758,7 +812,9 @@ function bootPresenter() {
 
     function projectSelected(slide = slides[selected], manual = false) {
         textCleared = false;
-        live = { ...slide, songId: song.id, chart: song, design: slideDesign(slide) };
+        live = { ...slide, songId: song.id, chart: song, design: slideDesign(slide),
+            playlistId: fromPlaylist ? playlistCursor : null };
+        revealSlide();
         if (manual && countdown) return stopCountdown();
         sendOutput();
         updatePreview();

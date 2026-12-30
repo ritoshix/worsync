@@ -108,3 +108,13 @@ export function initCountdown(change) {
     $('stopCount').onclick = () => set(null);
     return () => { if (state) set(null); };
 }
+
+// Looking ahead never changes the selection or the slide sent to the room.
+export function monitorCue(slides, selected, songId, output, selectedDesign) {
+    const liveIndex = output && output.songId === songId
+        ? slides.findIndex(item => item.uid === output.uid && item.text === output.text) : -1;
+    const nextIndex = liveIndex >= 0 && slides[liveIndex + 1] ? liveIndex + 1 : -1;
+    const lookAhead = nextIndex >= 0 && selected === liveIndex &&
+        JSON.stringify(output.design) === JSON.stringify(selectedDesign);
+    return { liveIndex, nextIndex, lookAhead, cue: slides[lookAhead ? nextIndex : selected] };
+}

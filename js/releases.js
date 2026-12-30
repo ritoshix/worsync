@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.4.9', 'Presenter workspace', [
+        'See your service order, lyrics and projector output together in a charcoal and orange workspace.',
+        'Switch between readable lyrics and the thumbnail grid. Presenter remembers your choice.',
+        'Studio Mode shows the next slide while the selection is live. Select any other slide to preview it.'
+    ]],
     ['v1.4.8', 'Saved media in Presenter', [
         'Open Media from the Presenter toolbar or Slide design to reuse downloaded photos and videos.',
         'Search saved backgrounds or filter by image and video. Older files appear as earlier downloads.',
