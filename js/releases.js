@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.6', 'Presenter phone remote', [
+        'Sign in to the same host account on your phone and laptop, then enable phone remote in Presenter.',
+        'Open Remote in the room to step through slides and playlist items or take a preview live.',
+        'Control Blackout, Freeze, Logo, Clear text and video playback. Remote control requires internet.'
+    ]],
     ['v1.6.5', 'Church branding and service themes', [
         'Personalize welcome and closing screens with your church name, colors and optional logo watermark.',
         'Choose templates for lyrics, Bible passages and announcements or reuse your own slide designs.',

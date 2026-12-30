@@ -1,4 +1,4 @@
-import { renderReleaseHistory } from './releases.js?v=1.6.5';
+import { renderReleaseHistory } from './releases.js?v=1.6.6';
 import {
     collection, doc, documentId, getDocsFromServer, limit, orderBy, query,
     runTransaction, startAfter, updateDoc, deleteDoc, where

@@ -1,13 +1,14 @@
-import { initServiceTheme, serviceDesign } from './service-theme.js?v=1.6.5';
-import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.6.5';
-import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.5';
-import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.5';
-import { initCues, renderRoster } from './performance.js?v=1.6.5';
-import { duplicateChart } from './chart-import.js?v=1.6.5';
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.5';
+import { initReceiver } from './presenter-remote.js?v=1.6.6';
+import { initServiceTheme, serviceDesign } from './service-theme.js?v=1.6.6';
+import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.6.6';
+import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.6';
+import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.6';
+import { initCues, renderRoster } from './performance.js?v=1.6.6';
+import { duplicateChart } from './chart-import.js?v=1.6.6';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.6';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.5';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.5';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.6';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.6';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -314,6 +315,34 @@ function bootPresenter() {
         };
     }
 
+    const receiver = initReceiver(() => ({
+        db, runTransaction:firestore?.runTransaction, user:auth?.currentUser,
+        ref:connected && controlsRoom && !offlinePlayback ? roomRef : null,
+        busy:hostBusy || syncing
+    }), () => ({
+        identity:[song?.id, slides[selected]?.uid, live?.cueId, playlistCursor, playlist.map(item=>item.id)],
+        index:selected+1,total:slides.length,studio:studioEnabled,
+        item:playlist.findIndex(item=>item.id === playlistCursor)+1,count:playlist.length,
+        logo:!!logo(),video:!$('videoTransport').classList.contains('hidden')
+    }), async action => {
+        if (action === 'playlistPrevious' || action === 'playlistNext') {
+            const before = playlistCursor;
+            await stepPlaylist(action === 'playlistNext' ? 1 : -1);
+            return playlistCursor !== before;
+        }
+        if (action === 'takeLive' || action === 'slidePrevious' || action === 'slideNext') {
+            const before = live?.cueId;
+            if (action === 'takeLive') await takeLive();
+            else {
+                await selectSlide(selected + (action === 'slideNext' ? 1 : -1));
+                revealSlide();
+                if (studioEnabled) return true;
+            }
+            return live?.cueId !== before;
+        }
+        $(action).click();
+        return true;
+    });
     const rundown = initRundown(() => playlist, savePlaylist);
     const sendStage = initStage(code, () => {
         const index = playlist.findIndex(item => item.id === live?.playlistId);
@@ -567,7 +596,7 @@ function bootPresenter() {
         if (!slides[index]) return;
         selected = index;
         updatePreview();
-        if (!studioEnabled) $('takeLive').click();
+        if (!studioEnabled && !$('takeLive').disabled) return takeLive();
     }
 
     const quickLive = $('quickLive');
@@ -712,6 +741,7 @@ function bootPresenter() {
         (Array.isArray(data.setlistSongs) ? data.setlistSongs.map(({ id }) => id) : []);
 
     function updateHostControls() {
+        receiver.draw();
         const showing = controlsRoom && !offlinePlayback && !!room;
         $('presenterHostControls').classList.toggle('hidden', !showing);
         if (!showing) return;
@@ -1138,7 +1168,7 @@ function bootPresenter() {
     function stepPlaylist(offset) {
         const index = playlist.findIndex(({ id }) => id === playlistCursor);
         const item = playlist[index + offset];
-        if (item) choosePlaylistItem(item);
+        if (item) return choosePlaylistItem(item);
     }
     $('playlistPrevious').onclick = () => stepPlaylist(-1);
     $('playlistNext').onclick = () => stepPlaylist(1);
@@ -1326,6 +1356,7 @@ function bootPresenter() {
     renderServiceCues();
 
     function stopRoomConnection() {
+        receiver.reset();
         clearTimeout(roomRetry);
         clearTimeout(syncWarning);
         syncWarning = null;
@@ -1470,6 +1501,7 @@ function bootPresenter() {
         const listen = () => firestore.onSnapshot(ref, { includeMetadataChanges: true }, (snapshot) => {
             if (generation !== roomGeneration) return;
             if (snapshot.metadata.fromCache) {
+                receiver.reset('Waiting for sync. Enable again when connected.');
                 connected = false;
                 updatePreview();
                 status('Waiting for live room sync. The projector keeps its last slide.');
@@ -1493,6 +1525,8 @@ function bootPresenter() {
             }
             connected = true;
             room = data;
+            if (!controlsRoom || auth.currentUser.isAnonymous) receiver.reset();
+            else if (!snapshot.metadata.hasPendingWrites) receiver.receive(data.presenterRemote);
             showCue(data);
             const embedded = Array.isArray(data.setlistSongs) ? data.setlistSongs : [];
             const ids = roomIds(data);
@@ -1522,6 +1556,7 @@ function bootPresenter() {
             if (generation !== roomGeneration) return;
             if (!['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'resource-exhausted'].includes(error.code))
                 return disconnect('Live room access was lost. Connect again to retry.');
+            receiver.reset();
             connected = false;
             updatePreview();
             status('Room interrupted. Reconnecting…');
@@ -1532,7 +1567,8 @@ function bootPresenter() {
         unsubscribe = listen();
     }
 
-    $('takeLive').addEventListener('click', async () => {
+    $('takeLive').addEventListener('click', takeLive);
+    async function takeLive() {
         const slide = slides[selected];
         if (!slide || !song) return;
         if (song.kind) {
@@ -1600,7 +1636,7 @@ function bootPresenter() {
                 updatePreview();
             }
         }
-    });
+    }
 
     if ('serviceWorker' in navigator && 'caches' in window) {
         const checkOfflineShell = async () => {

@@ -1,12 +1,13 @@
-import { initMusicians } from './musicians.js?v=1.6.5';
-import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.6.5';
-import { initLibraryTools, appendSongs } from './library-tools.js?v=1.6.5';
-import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.6.5';
+import { initPhoneRemote } from './presenter-remote.js?v=1.6.6';
+import { initMusicians } from './musicians.js?v=1.6.6';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.6.6';
+import { initLibraryTools, appendSongs } from './library-tools.js?v=1.6.6';
+import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.6.6';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.6.5';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.6.6';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -234,7 +235,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.6.5');
+        const { openAdminDashboard } = await import('./admin.js?v=1.6.6');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -331,6 +332,10 @@ let libraryUnsub = null;
 let lastRenderSig = '';
 let lastRenderedSongId = null;
 let lastRoomData = null;
+const phoneRemote = initPhoneRemote(() => ({
+    db, runTransaction, user:auth.currentUser,
+    ref:isHost && currentRoomId && !leavingRoom ? doc(db,'jamRooms',currentRoomId) : null
+}));
 let lastSetlistSig = '';
 let resolvedIdsSig = '';
 let pendingSongFetchId = '';
@@ -1758,6 +1763,7 @@ function showRoomConnection(message, retry = false) {
 }
 
 function stopRoomListener() {
+    phoneRemote.offline();
     roomListenerGeneration++;
     clearTimeout(roomRetryTimer);
     roomRetryTimer = null;
@@ -1783,6 +1789,7 @@ function startListening() {
     roomUnsub = onSnapshot(doc(db, "jamRooms", currentRoomId), { includeMetadataChanges: true }, (snapshot) => {
         if (generation !== roomListenerGeneration) return;
         if (snapshot.metadata.fromCache) {
+            phoneRemote.offline();
             showRoomConnection(navigator.onLine ? 'Waiting for live sync…' : 'Offline. Showing the last synced chart.');
             // Local cache misses and stale room status cannot end a session.
             if (!lastRoomData && snapshot.exists() && !['ended', 'deleting'].includes(snapshot.data().status)) {
@@ -1796,6 +1803,7 @@ function startListening() {
             if (!snapshot.metadata.hasPendingWrites) handleRoomEnded();
             return;
         }
+        if (!snapshot.metadata.hasPendingWrites) phoneRemote.sync(snapshot.data());
         handleRoomData(snapshot.data());
     }, (error) => {
         if (generation !== roomListenerGeneration) return;

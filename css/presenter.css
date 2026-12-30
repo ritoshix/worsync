@@ -489,3 +489,6 @@
     .theme-review { border-bottom:1px solid var(--border); }
 }
 #themeManager::backdrop { background:rgba(4,8,18,.78); }
+.receiver { margin-block:10px; }
+#enableRemote { width:100%; }
+#enableRemote[aria-pressed=true] { border-color:var(--accent); color:var(--accent-text); }

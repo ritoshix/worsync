@@ -858,3 +858,15 @@ body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .c
 #myTeams .person { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); padding-block: 8px; }
 #myTeams .person span { flex: 1; min-width: 90px; font-size: 13px; }
 #myTeams code { font-size: 12px; user-select: all; }
+
+/* Host phone remote */
+#remoteDialog { overflow:auto; padding:16px; }
+.remote-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+#remotePosition { font-weight:800; margin:16px 0 6px; color:var(--accent-text); font-variant-numeric:tabular-nums; }
+#remoteMode, #remoteStatus { color:var(--muted); font-size:13px; }
+.remote-keys { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:16px 0; }
+.remote-keys .btn { min-height:48px; padding:10px 4px; white-space:normal; font-size:14px; }
+.remote-keys [data-remote=takeLive] { grid-column:1/-1; }
+.remote-keys [aria-pressed=true] { border-color:var(--accent); color:var(--accent-text); background:var(--accent-soft); }
+.remote-keys [hidden] { display:none; }
+#remoteDialog button:disabled { opacity:.42; }
