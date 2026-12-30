@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0a0f1d">
+    <meta name="theme-color" content="#17181a">
     <meta name="description" content="WorSync: live chords, lyrics and key sync for worship teams.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.4.9"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.4.9">
+    <script src="js/theme-init.js?v=1.5.0"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.5.0">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -118,7 +118,7 @@ We lift our hearts in song</pre>
                     <p class="hint">Enter the room code your worship leader shares.</p>
                 </div>
                 <input type="text" id="participantCodeInput" class="field field-code" placeholder="CODE" autocomplete="off" autocapitalize="characters" maxlength="20" aria-label="Room code">
-                <button onclick="joinRoomAsParticipant()" class="btn btn-indigo btn-block">Join Room</button>
+                <button onclick="joinRoomAsParticipant()" class="btn btn-primary btn-block">Join Room</button>
             </section>
 
             <!-- Host -->
@@ -163,7 +163,7 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.4.9</span>
+                What's new <span id="appVersion">v1.5.0</span>
             </button>
         </footer>
     </div>
@@ -245,7 +245,7 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Presenter has a charcoal and orange workspace with a lyrics list, grid view, and live and next slide previews.</li>
+            <li>WorSync now shares Presenter’s charcoal and orange palette across the dashboard, library, rooms and performance views. Light mode uses warm neutrals and a deeper orange.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -365,11 +365,11 @@ We lift our hearts in song</pre>
     <!-- Room QR -->
     <div id="qrModal" class="modal hidden">
         <div class="sheet narrow center">
-            <h3 class="sheet-head" style="justify-content:center"><span style="font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:800">Room QR Code</span></h3>
+            <h3 class="sheet-head" style="justify-content:center"><span style="font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text);font-weight:800">Room QR Code</span></h3>
             <div id="qrcodeContainer" class="qr-box">
                 <img id="qrImage" src="" alt="Room QR">
             </div>
-            <p id="qrRoomCodeText" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;color:var(--accent)"></p>
+            <p id="qrRoomCodeText" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;color:var(--accent-text)"></p>
             <button onclick="document.getElementById('qrModal').classList.add('hidden')" class="btn btn-ghost btn-block">Close</button>
         </div>
     </div>
@@ -388,7 +388,7 @@ We lift our hearts in song</pre>
             <span id="activeRoomDisplay" class="chip chip-room shrink-0" onclick="showRoomQR()" title="Tap to show the QR code">Room: --</span>
             <a id="roomPresenterLink" class="btn btn-ghost btn-sm host-only desktop-presenter" href="presenter.html" target="_blank" rel="noopener">Presenter</a>
             <time class="local-clock" title="Local time"></time>
-            <span id="roomParticipantCount" class="chip chip-green shrink-0" title="Active participants">👥 1</span>
+            <span id="roomParticipantCount" class="chip shrink-0" title="Active participants">👥 1</span>
 
             <div id="participantStatusBadge" class="chip chip-green shrink-0">
                 <span id="statusDot" class="dot pulse"></span>
@@ -445,16 +445,16 @@ We lift our hearts in song</pre>
 
                         <div class="control-card" title="My transpose (this device only)">
                             <div class="control-top">
-                                <span class="label text-indigo">Mine</span>
+                                <span class="label text-accent">Mine</span>
                                 <button onclick="resetPersonalTranspose()" class="link-btn" title="Reset your personal transpose">Reset</button>
                             </div>
                             <div class="control-main">
-                                <button onclick="adjustPersonalTranspose(-1)" class="step-btn step-indigo" aria-label="Lower my key">−</button>
+                                <button onclick="adjustPersonalTranspose(-1)" class="step-btn" aria-label="Lower my key">−</button>
                                 <div>
-                                    <span id="personalTransposeDisplay" class="big-key text-indigo" style="display:block">0</span>
-                                    <div class="mine-sub">Shapes <b id="myKeyDisplay" class="text-indigo">-</b></div>
+                                    <span id="personalTransposeDisplay" class="big-key text-accent" style="display:block">0</span>
+                                    <div class="mine-sub">Shapes <b id="myKeyDisplay" class="text-accent">-</b></div>
                                 </div>
-                                <button onclick="adjustPersonalTranspose(1)" class="step-btn step-indigo" aria-label="Raise my key">+</button>
+                                <button onclick="adjustPersonalTranspose(1)" class="step-btn" aria-label="Raise my key">+</button>
                             </div>
                             <div class="controls-inline capo-controls" role="group" aria-label="Capo fret">
                                 <span class="label">Capo</span>
@@ -548,15 +548,15 @@ We lift our hearts in song</pre>
 
     <!-- ===================== BOTTOM BAR (phones) ===================== -->
     <nav id="bottomNav" class="bottom-nav" aria-label="Main">
-        <button onclick="openSetlist()" class="nav-btn"><span>🎵</span><span>Setlist</span></button>
-        <button onclick="openCloudBrowser()" class="nav-btn host-only"><span>🌐</span><span>Browse</span></button>
-        <button onclick="openAddSongModal()" class="nav-btn host-only"><span>➕</span><span>Add song</span></button>
+        <button onclick="openSetlist()" class="nav-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-3v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>Setlist</span></button>
+        <button onclick="openCloudBrowser()" class="nav-btn host-only"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18"/></svg><span>Browse</span></button>
+        <button onclick="openAddSongModal()" class="nav-btn host-only"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg><span>Add song</span></button>
     </nav>
 
     <!-- ===================== DRUMMER DASHBOARD ===================== -->
     <section id="drummerDashboard" class="force-dark hidden">
         <div class="drummer-top">
-            <span class="label" style="color:var(--green);letter-spacing:.22em">WorSync · Drummer Mode<time class="local-clock" title="Local time"></time></span>
+            <span class="label" style="color:var(--accent-text);letter-spacing:.22em">WorSync · Drummer Mode<time class="local-clock" title="Local time"></time></span>
             <button onclick="toggleDrummerMode()" class="btn btn-ghost btn-sm">✕ Exit</button>
         </div>
         <div class="drummer-body">
@@ -565,13 +565,13 @@ We lift our hearts in song</pre>
                 <h1 id="drummerSongTitle" class="drummer-title">No song selected</h1>
             </div>
             <div class="drummer-card">
-                <p class="drummer-kicker" style="color:var(--green)">Current Section</p>
+                <p class="drummer-kicker" style="color:var(--accent-text)">Current Section</p>
                 <div id="drummerCurrentSection" class="drummer-section">Waiting for section</div>
                 <p class="drummer-next">Next in chart <strong id="drummerNextSection">—</strong></p>
             </div>
             <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
                 <div id="drummerBeatIndicator" class="drummer-beat-indicator"></div>
-                <p class="drummer-kicker" style="margin:0;color:var(--accent)">Tempo · BPM</p>
+                <p class="drummer-kicker" style="margin:0;color:var(--accent-text)">Tempo · BPM</p>
                 <div style="display:flex;align-items:baseline;justify-content:center;gap:8px">
                     <span id="drummerBpm" class="drummer-bpm">120</span>
                     <span style="font-size:22px;font-weight:800;color:var(--muted)">BPM</span>
@@ -592,7 +592,7 @@ We lift our hearts in song</pre>
             <div style="display:flex;align-items:center;gap:12px;flex:none">
                 <div style="text-align:right">
                     <time class="local-clock" title="Local time"></time>
-                    <div id="stageSongKey" style="font-size:18px;font-weight:850;color:var(--accent)">KEY C</div>
+                    <div id="stageSongKey" style="font-size:18px;font-weight:850;color:var(--accent-text)">KEY C</div>
                     <div id="stageSongBpm" class="stage-sub">120 BPM</div>
                 </div>
                 <button id="closeStagePreviewBtn" onclick="toggleStagePreview()" class="btn btn-ghost btn-sm hidden">Close</button>
@@ -601,11 +601,11 @@ We lift our hearts in song</pre>
         <details id="stageSettings" class="stage-settings">
             <summary>Personal settings <span id="stageSettingsValues">Transpose 0 · Capo 0</span></summary>
             <div class="stage-mine">
-                <span class="label text-indigo">My transpose</span>
+                <span class="label text-accent">My transpose</span>
                 <div class="controls-inline">
-                    <button onclick="adjustPersonalTranspose(-1)" class="step-btn step-indigo" style="width:46px;height:46px" aria-label="Lower my key">−</button>
-                    <span id="stageTransposeDisplay" style="min-width:24px;text-align:center;font-size:20px;font-weight:850;color:var(--indigo)">0</span>
-                    <button onclick="adjustPersonalTranspose(1)" class="step-btn step-indigo" style="width:46px;height:46px" aria-label="Raise my key">+</button>
+                    <button onclick="adjustPersonalTranspose(-1)" class="step-btn" style="width:46px;height:46px" aria-label="Lower my key">−</button>
+                    <span id="stageTransposeDisplay" style="min-width:24px;text-align:center;font-size:20px;font-weight:850;color:var(--accent-text)">0</span>
+                    <button onclick="adjustPersonalTranspose(1)" class="step-btn" style="width:46px;height:46px" aria-label="Raise my key">+</button>
                     <button onclick="resetPersonalTranspose()" class="link-btn">Reset</button>
                 </div>
                 <div class="controls-inline capo-controls" role="group" aria-label="Capo fret">
@@ -628,9 +628,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.4.9"></script>
+    <script src="js/ui.js?v=1.5.0"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.4.9"></script>
+    <script type="module" src="js/app.js?v=1.5.0"></script>
 </body>
 </html>

@@ -32,7 +32,7 @@ async function loadPresenter() {
 }
 function createWindow() {
     main = new BrowserWindow({ width: 1440, height: 900, minWidth: 800, minHeight: 600,
-        title: 'WorSync Presenter', backgroundColor: '#0b1120', webPreferences: preferences() });
+        title: 'WorSync Presenter', backgroundColor: '#17181a', webPreferences: preferences() });
     loadPresenter();
 }
 if (!app.requestSingleInstanceLock()) app.quit();

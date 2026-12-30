@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.5.0', 'Charcoal and orange across WorSync', [
+        'The dashboard, song library, room controls and admin tools now share Presenter’s colors.',
+        'Stage and Drummer modes use bright orange cues against dark charcoal.',
+        'Light mode keeps a bright background with deeper orange controls.'
+    ]],
     ['v1.4.9', 'Presenter workspace', [
         'See your service order, lyrics and projector output together in a charcoal and orange workspace.',
         'Switch between readable lyrics and the thumbnail grid. Presenter remembers your choice.',

@@ -6,7 +6,7 @@
                 var light = root.getAttribute('data-theme') === 'light';
                 document.querySelectorAll('.theme-icon').forEach(function (el) { el.textContent = light ? '☀️' : '🌙'; });
                 var m = document.querySelector('meta[name="theme-color"]');
-                if (m) m.setAttribute('content', light ? '#f3f5fb' : '#0a0f1d');
+                if (m) m.setAttribute('content', light ? '#f8f7f5' : '#17181a');
             }
             window.toggleTheme = function () {
                 var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
