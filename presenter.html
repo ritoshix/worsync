@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
-    <script src="js/theme-init.js?v=1.6.1"></script>
+    <script src="js/theme-init.js?v=1.6.2"></script>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.6.1">
-    <link rel="stylesheet" href="css/presenter.css?v=1.6.1">
+    <link rel="stylesheet" href="css/style.css?v=1.6.2">
+    <link rel="stylesheet" href="css/presenter.css?v=1.6.2">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -33,6 +33,13 @@
         <aside class="presenter-sidebar">
             <details id="servicePanel" class="presenter-panel service-panel" open>
                 <summary>Service playlist</summary>
+                <div class="service-sources" role="group" aria-label="Choose service content">
+                    <button class="btn btn-ghost btn-sm" id="addNotice">Announcement</button>
+                    <button class="btn btn-ghost btn-sm" id="addPassage">Bible</button>
+                    <button class="btn btn-ghost btn-sm" id="addPhoto">Photo</button>
+                    <button class="btn btn-ghost btn-sm" id="addVideo">Video</button>
+                </div>
+                <p class="presenter-hint">Preview an item, then add it to the playlist or choose Go live.</p>
                 <div id="presenterPlaylist" class="presenter-list"></div>
                 <div class="presenter-actions">
                     <button id="playlistAdd" class="btn btn-primary btn-sm" type="button" disabled>Add preview to playlist</button>
@@ -112,7 +119,7 @@
 
             <div class="presenter-panel slide-browser">
                 <div class="song-heading">
-                    <div><h2 id="presenterChartTitle">Song slides</h2><p id="songDetails"></p></div>
+                    <div><h2 id="presenterChartTitle">Service slides</h2><p id="songDetails"></p></div>
                     <div class="desk-nav view-switch" role="group" aria-label="Slide layout">
                         <button id="listView" aria-pressed="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h3m4 0h11M3 12h3m4 0h11M3 19h3m4 0h11"/></svg>List</button>
                         <button id="gridView" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Grid</button>
@@ -125,7 +132,7 @@
                     <button id="organizeSlides" class="btn btn-ghost btn-sm" disabled>Organize slides</button>
                 </div>
                 <div id="presenterSlides" class="presenter-slides" data-layout="list"></div>
-                <p class="slide-empty presenter-hint">Connect to a room, open a saved set, or create a Scripture slide below to begin.</p>
+                <p class="slide-empty presenter-hint">Choose a song or add an announcement, Bible passage, photo or video from Service.</p>
             </div>
             <details id="scripturePanel" class="presenter-panel service-panel">
                 <summary>Scripture and service slides</summary>
@@ -166,7 +173,7 @@
                     <div class="presenter-actions">
                         <button id="saveServiceCue" class="btn btn-primary btn-sm" type="submit">Save and preview</button>
                         <button id="newServiceCue" class="btn btn-ghost btn-sm" type="button">New slide</button>
-                        <button id="returnToRoomCue" class="btn btn-ghost btn-sm hidden" type="button">Follow live song</button>
+
                     </div>
                 </form>
                 <div id="serviceCueList" class="service-cue-list"></div>
@@ -193,6 +200,13 @@
             <section class="presenter-panel">
                 <h2 class="monitor-heading"><span id="outputState">On screen</span><span id="outputPosition"></span></h2>
                 <div id="livePreview" class="presenter-frame" data-blank="true"><p id="livePreviewLyrics"></p></div>
+                <div id="videoTransport" class="hidden">
+                    <button id="pauseMovie" class="btn btn-ghost btn-sm">Pause</button>
+                    <button id="restartMovie" class="btn btn-ghost btn-sm">Restart</button>
+                    <output id="movieTime"></output>
+                    <input type="range" id="seekMovie" min="0" max="1" step="0.1" value="0" aria-label="Video position">
+                    <small>Sound is off by default. Enable it in the projector window.</small>
+                </div>
                 <div id="studioPreview">
                     <h2 class="monitor-heading"><span id="cueState">Preview</span><span id="cuePosition"></span></h2>
                     <div id="slidePreview" class="presenter-frame" data-blank="true"><p id="slidePreviewLyrics"></p></div>
@@ -205,6 +219,7 @@
                 <div class="presenter-actions">
                     <button id="takeLive" class="btn btn-primary" type="button" disabled>Go live</button>
                 </div>
+                <button id="returnToRoomCue" class="btn btn-ghost btn-sm hidden" type="button">Follow live song</button>
                 <div class="live-modes">
                     <button type="button" id="studioMode" class="btn btn-ghost btn-sm" aria-pressed="true" aria-controls="studioPreview">Studio Mode · On</button>
                     <button type="button" id="quickLive" class="btn btn-ghost btn-sm" aria-pressed="false">Quick Live · Off</button>
@@ -261,6 +276,21 @@
         </div>
     </dialog>
 
+    <dialog id="projectMedia" class="presenter-panel presenter-library studio" aria-labelledby="assetTitle">
+        <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+        <h2 id="assetTitle">Project media</h2>
+        <p class="presenter-hint">Choose a file or select a saved item to preview it full-screen without text. Files stay in this browser.</p>
+        <input id="projectFile" type="file" class="field" aria-label="Choose a media file">
+        <div class="studio-grid">
+            <input type="search" class="field" id="showmediaQuery" placeholder="Search saved media" aria-label="Search service media">
+            <select class="select" id="showmediaFilter" aria-label="Service media type">
+                <option value="">All media</option><option value="image">Photos</option><option value="video">Videos</option>
+            </select>
+        </div>
+        <p id="projectFileStatus" role="status"></p>
+        <p class="presenter-hint" id="showmediaStatus"></p>
+        <div id="showmediaGrid"></div>
+    </dialog>
     <dialog id="chartDialog" class="presenter-panel presenter-library studio" aria-labelledby="chartHeading">
         <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
         <h2 id="chartHeading">Song editor</h2>
@@ -421,8 +451,9 @@
 
     <div id="projectorOutput" class="projector-output hidden">
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
+        <button id="projectorAudio" class="btn btn-ghost btn-sm hidden" type="button">Enable sound</button>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.6.1"></script>
+    <script type="module" src="js/presenter.js?v=1.6.2"></script>
 </body>
 </html>

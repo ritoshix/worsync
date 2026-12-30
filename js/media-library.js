@@ -25,8 +25,9 @@ export function mediaEntry(path, headers) {
     };
 }
 
-export function initMediaLibrary(use, selected) {
-    const grid = $('mediaGrid'), status = $('mediaStatus'), query = $('mediaQuery');
+export function initMediaLibrary(use, selected, prefixId = '') {
+    const control = id => $(prefixId + id);
+    const grid = control('mediaGrid'), status = control('mediaStatus'), query = control('mediaQuery');
     let items = [], generation = 0, cache;
     const previews = new Map();
 
@@ -80,7 +81,7 @@ export function initMediaLibrary(use, selected) {
     function render() {
         clear();
         const term = query.value.trim().toLowerCase();
-        const kind = $('mediaFilter').value;
+        const kind = control('mediaFilter').value;
         items.forEach((item, index) => {
             if (kind && item.kind !== kind) return;
             if (![item.name, item.source, item.author].join(' ').toLowerCase().includes(term)) return;
@@ -97,12 +98,12 @@ export function initMediaLibrary(use, selected) {
                 item.source, item.author].filter(Boolean).join(' · ');
             button.title = 'Use ' + item.name;
             button.append(art, name, info);
-            button.onclick = () => use(item.id);
+            button.onclick = () => use(item.id, item);
             grid.append(button);
             observer.observe(button);
         });
         highlight();
-        status.textContent = !items.length ? 'No saved backgrounds here yet. Add one from Pixabay or this device.'
+        status.textContent = !items.length ? (prefixId ? 'No saved media yet. Choose a file above.' : 'No saved backgrounds here yet. Add one from Pixabay or this device.')
             : !grid.childElementCount ? 'No matches. Try another search or filter.'
             : grid.childElementCount + ' of ' + items.length + ' saved here · Newest first';
     }
@@ -114,7 +115,7 @@ export function initMediaLibrary(use, selected) {
     async function open() {
         close();
         const token = generation;
-        query.value = $('mediaFilter').value = '';
+        query.value = control('mediaFilter').value = '';
         status.textContent = 'Loading saved media…';
         try {
             cache = await caches.open(mediaCache);
@@ -133,6 +134,6 @@ export function initMediaLibrary(use, selected) {
             if (generation === token) status.textContent = 'Cannot read this browser’s saved media. Check site storage permissions.';
         }
     }
-    query.oninput = $('mediaFilter').onchange = render;
+    query.oninput = control('mediaFilter').onchange = render;
     return { open, close, highlight };
 }

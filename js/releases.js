@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.2', 'Mixed-media services', [
+        'Choose Announcement, Bible, Photo or Video from the Presenter service playlist.',
+        'Project photos and videos without overlays, using local files or saved media.',
+        'Pause, restart or seek a live video. Enable sound in the projector window.'
+    ]],
     ['v1.6.1', 'Musician accounts and teams', [
         'Open Profile & worship teams under Account to set your name, instrument and playing preferences.',
         'Create a private worship team, approve join requests and manage your roster.',

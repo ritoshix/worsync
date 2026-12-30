@@ -1,6 +1,6 @@
-import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js';
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.2';
 import { initPixabay } from './pixabay.js';
-import { convertPastedChart } from './chart-import.js?v=1.6.1';
+import { convertPastedChart } from './chart-import.js?v=1.6.2';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);
@@ -289,6 +289,7 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
     for (const button of dialog.querySelectorAll('[data-panel]')) button.onclick = () => panel(button.dataset.panel);
     for (const button of dialog.querySelectorAll('[data-dismiss]')) button.onclick = () => dialog.close();
     $('browseMedia').onclick = () => {
+        if ($('designSlide').disabled) return $(current()?.kind === 'video' ? 'addVideo' : 'addPhoto').click();
         $('designSlide').click();
         panel('libraryTools');
     };

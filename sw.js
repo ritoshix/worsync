@@ -1,17 +1,16 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v71';
-const RELEASE = '1.6.1';
+const CACHE_VERSION = 'v72';
+const RELEASE = '1.6.2';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
 const SHELL_PAGES = new Set(['/index.html', '/presenter.html']);
-const VERSIONED_ASSETS = new Set(['js/musicians.js', 'js/performance.js', 'js/chart-import.js', 'js/studio.js', 'js/library-tools.js', 'js/chart-music.js', 'js/service-tools.js', 'js/releases.js', 'js/theme-init.js', 'js/ui.js', 'css/style.css', 'js/app.js', 'css/presenter.css', 'js/presenter.js']
+const VERSIONED_ASSETS = new Set(['js/projector-media.js', 'js/media-library.js', 'js/musicians.js', 'js/performance.js', 'js/chart-import.js', 'js/studio.js', 'js/library-tools.js', 'js/chart-music.js', 'js/service-tools.js', 'js/releases.js', 'js/theme-init.js', 'js/ui.js', 'css/style.css', 'js/app.js', 'css/presenter.css', 'js/presenter.js']
     .map((file) => `/${file}?v=${RELEASE}`));
 const STATIC_ASSETS = new Set([
     '/js/firebase-config.js',
     '/js/chart-sections.js',
     '/js/chart-music.js',
-    '/js/media-library.js',
     '/js/clock.js',
     '/js/slide-organizer.js',
     '/js/pixabay.js',
