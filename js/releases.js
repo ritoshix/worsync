@@ -1,4 +1,15 @@
 const RELEASE_HISTORY = [
+    ['v1.5.5', 'Song Library and offline tools', [
+        'Star favorites and reopen recently viewed songs in the Song Library.',
+        'Save setlists as reusable service plans for WorSync and Presenter in this browser.',
+        'Check offline song storage, last full sync and pending uploads in the library.'
+    ]],
+    ['v1.5.4', 'Reusable service plans', [
+        'Save a named setlist with an optional service date. Load it personally or append missing songs as host.'
+    ]],
+    ['v1.5.3', 'Personal library', [
+        'Find starred songs in Favorites and the last 20 songs you opened in Viewed.'
+    ]],
     ['v1.5.2', 'Personal performance controls', [
         'Turn on Lyrics only in Song tools or Live Stage to hide chords on this device.',
         'Use Keep awake to prevent screen sleep during this session on supported devices.',

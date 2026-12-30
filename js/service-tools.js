@@ -60,7 +60,13 @@ export function initPlans(snapshot, replace, report) {
         name.value = '';
         report('Deleted saved plan. Current playlist unchanged.');
     });
-    try { refresh(read()); } catch { report('Saved plans unavailable.'); }
+    function refreshSaved() {
+        try { refresh(read(), select.value); } catch { report('Saved plans unavailable.'); }
+    }
+    window.addEventListener('storage', event => {
+        if (event.key === plansKey || event.key === null) refreshSaved();
+    });
+    refreshSaved();
 }
 
 export function timerLabel(seconds) {

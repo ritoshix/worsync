@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.5.2"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.5.2">
+    <script src="js/theme-init.js?v=1.5.5"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.5.5">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -164,7 +164,7 @@ We lift our hearts in song</pre>
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.5.2</span>
+                What's new <span id="appVersion">v1.5.5</span>
             </button>
         </footer>
     </div>
@@ -246,9 +246,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Turn on Lyrics only in Song tools or Live Stage to hide chords on this device.</li>
-            <li>Use Keep awake to prevent screen sleep during this session on supported devices.</li>
-            <li>Open Drummer Mode directly from Live Stage personal settings.</li>
+            <li>Star favorites and reopen recently viewed songs in the Song Library.</li>
+            <li>Save setlists as reusable service plans for WorSync and Presenter in this browser.</li>
+            <li>Check offline song storage, last full sync and pending uploads in the library.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -259,6 +259,7 @@ We lift our hearts in song</pre>
             <div>
                 <h2 id="songPreviewTitle"></h2>
                 <p id="songPreviewMeta"></p>
+                <button type="button" class="link-btn" id="previewFavorite"></button>
             </div>
             <form method="dialog">
                 <button class="btn btn-ghost btn-sm" autofocus>Close</button>
@@ -287,13 +288,42 @@ We lift our hearts in song</pre>
                 <button data-library-view="all" aria-pressed="true">All songs</button>
                 <button data-library-view="new" aria-pressed="false">What’s new</button>
                 <button data-library-view="set" aria-pressed="false">Setlist</button>
+                <button data-library-view="favorites" aria-pressed="false">Favorites</button>
+                <button data-library-view="recent" aria-pressed="false">Viewed</button>
+                <button data-library-view="plans" aria-pressed="false">Plans</button>
             </div>
-            <label class="library-target">Add songs to
+            <label class="library-target">Setlist
                 <select class="select" id="libraryTarget">
                     <option value="personal">Personal setlist</option>
                     <option value="room" disabled hidden>Room setlist</option>
                 </select>
             </label>
+            <details id="offlinePanel" class="library-box">
+                <summary id="offlineSummary">Offline library</summary>
+                <p id="offlineInfo"></p>
+                <div class="song-tools">
+                    <button id="retryUploads" class="btn btn-ghost btn-sm">Retry uploads</button>
+                    <button id="retryCache" class="btn btn-ghost btn-sm">Retry storage</button>
+                    <button id="clearCache" class="btn btn-ghost btn-sm">Clear downloads</button>
+                </div>
+            </details>
+            <section id="libraryPlans" class="library-box hidden" aria-label="Service plans">
+                <h2>Service plans</h2>
+                <p>Save the selected setlist in this browser. Open it here or in Presenter under Service.</p>
+                <input class="field" id="serviceName" maxlength="72" placeholder="Service name" aria-label="Service name">
+                <div class="code-row">
+                    <input class="field" type="date" id="serviceDate" aria-label="Optional service date">
+                    <button id="saveService" class="btn btn-primary btn-sm">Save setlist</button>
+                </div>
+                <label for="serviceChoice">Saved setlists</label>
+                <select class="select" id="serviceChoice"></select>
+                <p id="serviceInfo"></p>
+                <div class="song-tools">
+                    <button id="useService" class="btn btn-primary btn-sm">Load setlist</button>
+                    <button id="deleteService" class="btn btn-ghost btn-sm">Delete plan</button>
+                </div>
+            </section>
+            <button id="forgetViews" class="link-btn hidden">Clear viewing history</button>
             <p id="librarySummary" class="account-hint" role="status"></p>
             <div id="libraryResults"></div>
             <footer class="app-credit" data-app-credit></footer>
@@ -639,9 +669,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.5.2"></script>
+    <script src="js/ui.js?v=1.5.5"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.5.2"></script>
+    <script type="module" src="js/app.js?v=1.5.5"></script>
 </body>
 </html>
