@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isMedia, positionAt } from '../js/projector-media.js';
 
-test('only cached photo and video cues use standalone projection', () => {
-    for (const kind of ['image', 'video']) {
+test('cached photo, video and document cues use standalone projection', () => {
+    for (const kind of ['image', 'video', 'deck']) {
         assert.equal(isMedia({kind, mediaId:'file_123-abc'}), true);
         assert.equal(isMedia({kind, mediaId:'../file'}), false);
         assert.equal(isMedia({kind}), false);

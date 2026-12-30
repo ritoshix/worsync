@@ -1,11 +1,12 @@
-import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.3';
-import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.3';
-import { initCues, renderRoster } from './performance.js?v=1.6.3';
-import { duplicateChart } from './chart-import.js?v=1.6.3';
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.3';
+import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.6.4';
+import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.4';
+import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.4';
+import { initCues, renderRoster } from './performance.js?v=1.6.4';
+import { duplicateChart } from './chart-import.js?v=1.6.4';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.4';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.3';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.3';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.4';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.4';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -149,6 +150,7 @@ function readServiceCues() {
 }
 
 function slidesFromServiceCue(cue) {
+    if (cue.kind === 'deck') return deckSlides(cue);
     if (isMedia(cue)) return [{section:cue.kind === 'video' ? 'Video' : 'Photo',text:cue.title}];
     return cue.text.split(/\n[ \t]*\n+/).flatMap((paragraph) => {
         const chunks = [];
@@ -277,6 +279,8 @@ function bootPresenter() {
 
     function makeFrame(slide, chart, blank) {
         if (!slide || !chart) return { type: 'frame', blank: true, background };
+        if (chart.kind === 'deck') return {type:'frame',mode:'media',blank,
+            asset:{kind:'image',mediaId:slide.mediaId,title:slide.text}};
         if (isMedia(chart)) return { type:'frame', mode:'media', blank, asset:chart };
         if (chart.kind) {
             return {
@@ -567,6 +571,7 @@ function bootPresenter() {
             const body = document.createElement('span');
             body.dataset.slideLines = '';
             body.textContent = slide.text || 'Instrumental';
+            if (song.kind === 'deck') body.dataset.deckPage = slide.mediaId;
             button.append(title, body);
             button.addEventListener('click', event => {
                 if (studioEnabled || event.detail < 2) selectSlide(index);
@@ -577,6 +582,7 @@ function bootPresenter() {
             });
             return button;
         }));
+        if (song?.kind === 'deck') thumbnailSlides($('presenterSlides')).catch(() => status('Thumbnails unavailable.'));
         updatePreview();
     }
 
@@ -1031,7 +1037,7 @@ function bootPresenter() {
             const row = document.createElement('div');
             row.className = 'playlist-row';
             const title = item.chart.title || 'Untitled song';
-            const type = ({scripture:'Scripture',announcement:'Announcement',image:'Photo',video:'Video'})[item.chart.kind] || 'Song';
+            const type = ({deck:item.chart.format,scripture:'Scripture',announcement:'Announcement',image:'Photo',video:'Video'})[item.chart.kind] || 'Song';
             const add = (text, label, name, handler, disabled = false) => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -1101,6 +1107,11 @@ function bootPresenter() {
     $('playlistNext').onclick = () => stepPlaylist(1);
     renderPlaylist();
 
+    initDecks(cue => {
+        chooseServiceCue(cue);
+        $('presenterChartTitle').scrollIntoView({block:'nearest'});
+        status('Document ready. Check the slides before going live or adding to your playlist.');
+    });
     initProjectMedia(cue => {
         chooseServiceCue(cue);
         $('presenterChartTitle').scrollIntoView({block:'nearest'});
@@ -1490,7 +1501,7 @@ function bootPresenter() {
         if (song.kind) {
             if (isMedia(song)) {
                 const target = song;
-                try { await getAsset(target.mediaId); }
+                try { await getAsset(target.kind === 'deck' ? slide.mediaId : target.mediaId); }
                 catch { return status('This device is missing the saved media. Choose the file again.'); }
                 if (target !== song || slide !== slides[selected]) return;
             }

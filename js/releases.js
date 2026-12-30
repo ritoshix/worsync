@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.4', 'PowerPoint and PDF slides', [
+        'Import PDF and PowerPoint (.pptx) files from the Presenter service playlist.',
+        'Preview individual pages and go live using the existing slide controls.',
+        'Reuse imported slides offline in this browser or include them in saved service plans.'
+    ]],
     ['v1.6.3', 'Service timing and stage display', [
         'Drag playlist items into order, set durations and track your service finish time.',
         'Hold the audience screen with Freeze, display a church logo and choose transitions.',

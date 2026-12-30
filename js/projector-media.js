@@ -1,9 +1,9 @@
-import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.3';
-import { timerLabel } from './service-tools.js?v=1.6.3';
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.4';
+import { timerLabel } from './service-tools.js?v=1.6.4';
 
 const $ = id => document.getElementById(id);
 const types = { image: ['image/jpeg','image/png','image/webp'], video: ['video/mp4','video/webm'] };
-export const isMedia = chart => ['image','video'].includes(chart?.kind) && /^[\w-]+$/.test(chart.mediaId || '');
+export const isMedia = chart => ['image','video','deck'].includes(chart?.kind) && /^[\w-]+$/.test(chart.mediaId || '');
 
 export async function getAsset(id) {
     const response = await (await caches.open(mediaCache)).match('/studio-media/' + id);
@@ -83,10 +83,22 @@ export async function paintAsset(frame, asset, playback) {
     const output = frame.id === 'projectorFrame';
     const key = asset?.mediaId;
     const previous = frame.assetState;
+    // Keep the last projected page in place while decoding the next page.
+    const page = output && key?.startsWith('deck-');
+    function releasePage() {
+        if (!frame.previousPage) return;
+        URL.revokeObjectURL(frame.previousPage.src);
+        frame.previousPage.remove();
+        frame.previousPage = null;
+    }
+    if (!page) releasePage();
     if (previous && previous.key !== key) {
         if (output) $('projectorAudio').onclick = null;
         const node = previous.node;
-        if (node) {
+        if (page && previous.key.startsWith('deck-') && node?.isConnected) {
+            releasePage();
+            frame.previousPage = node;
+        } else if (node) {
             if (node.tagName === 'VIDEO') node.pause();
             URL.revokeObjectURL(node.src);
             node.remove();
@@ -146,6 +158,11 @@ export async function paintAsset(frame, asset, playback) {
             };
         } else node.alt = asset.title;
         node.src = URL.createObjectURL(blob);
+        if (page) {
+            await node.decode();
+            if (frame.assetState !== state) return;
+            releasePage();
+        }
         frame.append(node);
     } catch { fail(); }
 }

@@ -448,3 +448,14 @@
 .stage-line { display:grid; align-content:center; min-height:0; white-space:pre-line; font-size:min(5vw,8vh); font-weight:750; line-height:1.15; }
 .stage-line strong, #stageScreen footer span { font-size:min(2vw,3.5vh); letter-spacing:.06em; text-transform:uppercase; }
 .stage-line.upcoming { color:#bac1cc; font-size:min(4vw,6vh); border-top:1px solid #393c40; }
+
+#addDeck { grid-column:1/-1; }
+#deckDialog { width:min(560px,94vw); overflow:auto; }
+#closeDeck { float:right; }
+#deckFile { display:block; margin-block:12px; width:100%; }
+#deckStatus { color:var(--accent); }
+#deckList > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; margin-block:8px; }
+#deckList button:first-child { overflow-wrap:anywhere; text-align:left; white-space:normal; justify-content:start; }
+#deckList:empty::after { content:"No documents imported yet."; color:var(--muted); }
+.presenter-slide [data-deck-page] canvas { display:block; width:100%; max-height:100%; object-fit:contain; object-position:center; }
+.presenter-slides[data-layout=list] [data-deck-page] canvas { max-height:160px; object-position:left; }

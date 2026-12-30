@@ -1,12 +1,15 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v73';
-const RELEASE = '1.6.3';
+const CACHE_VERSION = 'v74';
+const RELEASE = '1.6.4';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 
 const SHELL_PAGES = new Set(['/index.html', '/presenter.html']);
-const VERSIONED_ASSETS = new Set(['js/live-desk.js', 'js/projector-media.js', 'js/media-library.js', 'js/musicians.js', 'js/performance.js', 'js/chart-import.js', 'js/studio.js', 'js/library-tools.js', 'js/chart-music.js', 'js/service-tools.js', 'js/releases.js', 'js/theme-init.js', 'js/ui.js', 'css/style.css', 'js/app.js', 'css/presenter.css', 'js/presenter.js']
+const VERSIONED_ASSETS = new Set(['js/deck-import.js', 'js/live-desk.js', 'js/projector-media.js', 'js/media-library.js', 'js/musicians.js', 'js/performance.js', 'js/chart-import.js', 'js/studio.js', 'js/library-tools.js', 'js/chart-music.js', 'js/service-tools.js', 'js/releases.js', 'js/theme-init.js', 'js/ui.js', 'css/style.css', 'js/app.js', 'css/presenter.css', 'js/presenter.js']
     .map((file) => `/${file}?v=${RELEASE}`));
+// These readers are cached on first use, keeping mobile installs small.
+const READERS = new Set(['/js/vendor/pdf.min.mjs?v=6.5.438',
+    '/js/vendor/pdf.worker.min.mjs?v=6.5.438', '/js/vendor/pptx.min.js?v=4.1.5']);
 const STATIC_ASSETS = new Set([
     '/js/firebase-config.js',
     '/js/chart-sections.js',
@@ -116,6 +119,8 @@ self.addEventListener('fetch', (event) => {
     const page = url.pathname === '/' ? '/index.html' : url.pathname;
     if (request.mode === 'navigate' && SHELL_PAGES.has(page)) {
         event.respondWith(networkFirstPage(event, page));
+    } else if (READERS.has(url.pathname + url.search)) {
+        event.respondWith(cacheFirst(request, LIB_CACHE));
     } else if (VERSIONED_ASSETS.has(url.pathname + url.search) || STATIC_ASSETS.has(url.pathname)) {
         event.respondWith(cacheFirst(request, APP_CACHE));
     }

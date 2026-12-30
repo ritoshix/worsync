@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
-    <script src="js/theme-init.js?v=1.6.3"></script>
+    <script src="js/theme-init.js?v=1.6.4"></script>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.6.3">
-    <link rel="stylesheet" href="css/presenter.css?v=1.6.3">
+    <link rel="stylesheet" href="css/style.css?v=1.6.4">
+    <link rel="stylesheet" href="css/presenter.css?v=1.6.4">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -38,6 +38,7 @@
                     <button class="btn btn-ghost btn-sm" id="addPassage">Bible</button>
                     <button class="btn btn-ghost btn-sm" id="addPhoto">Photo</button>
                     <button class="btn btn-ghost btn-sm" id="addVideo">Video</button>
+                    <button class="btn btn-ghost btn-sm" id="addDeck">PowerPoint / PDF</button>
                 </div>
                 <p class="presenter-hint">Preview an item, then add it to the playlist or choose Go live.</p>
                 <div id="rundown" hidden>
@@ -297,6 +298,15 @@
         </div>
     </dialog>
 
+    <dialog id="deckDialog" class="presenter-panel presenter-library studio" aria-labelledby="deckTitle">
+        <button class="btn btn-ghost btn-sm" type="button" id="closeDeck">Close</button>
+        <h2 id="deckTitle">PowerPoint / PDF</h2>
+        <label>Import a document<input id="deckFile" class="field" type="file" accept=".pdf,.pptx"></label>
+        <p class="presenter-hint">Up to 64 MB and 150 slides. Pages stay in this browser as static images. Export to PDF first for complex designs. Animations and embedded playback are omitted.</p>
+        <p role="status" id="deckStatus"></p>
+        <h3>Saved on this device</h3>
+        <div id="deckList"></div>
+    </dialog>
     <dialog id="projectMedia" class="presenter-panel presenter-library studio" aria-labelledby="assetTitle">
         <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
         <h2 id="assetTitle">Project media</h2>
@@ -482,6 +492,6 @@
         <button id="projectorAudio" class="btn btn-ghost btn-sm hidden" type="button">Enable sound</button>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.6.3"></script>
+    <script type="module" src="js/presenter.js?v=1.6.4"></script>
 </body>
 </html>

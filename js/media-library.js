@@ -120,7 +120,7 @@ export function initMediaLibrary(use, selected, prefixId = '') {
         try {
             cache = await caches.open(mediaCache);
             const paths = (await cache.keys()).map(request => new URL(request.url).pathname)
-                .filter(path => path.startsWith(prefix)).reverse();
+                .filter(path => path.startsWith(prefix) && !path.startsWith(prefix + 'deck-')).reverse();
             for (let i = 0; i < paths.length; i += 12) {
                 const batch = await Promise.all(paths.slice(i, i + 12).map(async path => {
                     const response = await cache.match(path);
