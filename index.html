@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.5.1"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.5.1">
+    <script src="js/theme-init.js?v=1.5.2"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.5.2">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -164,7 +164,7 @@ We lift our hearts in song</pre>
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.5.1</span>
+                What's new <span id="appVersion">v1.5.2</span>
             </button>
         </footer>
     </div>
@@ -246,8 +246,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Choose Appearance beside What’s new to try six presets or pick your own background and button colors.</li>
-            <li>Your colors stay in this browser. Other musicians and projected slides are unaffected.</li>
+            <li>Turn on Lyrics only in Song tools or Live Stage to hide chords on this device.</li>
+            <li>Use Keep awake to prevent screen sleep during this session on supported devices.</li>
+            <li>Open Drummer Mode directly from Live Stage personal settings.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -490,6 +491,8 @@ We lift our hearts in song</pre>
                         </div>
                     </div>
                     <div class="song-tools">
+                        <button type="button" class="btn btn-ghost btn-sm" data-lyrics-only aria-pressed="false">Lyrics only</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
                         <div class="tool-pill">
                             <span>⚡ Auto-scroll</span>
                             <button onclick="toggleAutoScroll()" id="autoScrollBtn" class="btn-mini btn-mini-accent">Start</button>
@@ -580,6 +583,7 @@ We lift our hearts in song</pre>
                 </div>
             </div>
         </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
         <footer class="app-credit" data-app-credit></footer>
     </section>
 
@@ -620,6 +624,11 @@ We lift our hearts in song</pre>
                     <button onclick="changeLyricSize(-1)" class="size-btn" aria-label="Smaller stage lyrics">A−</button>
                     <button onclick="changeLyricSize(1)" class="size-btn" aria-label="Larger stage lyrics">A+</button>
                 </div>
+                <div class="song-tools">
+                    <button type="button" class="btn btn-ghost btn-sm" data-lyrics-only aria-pressed="false">Lyrics only</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="toggleDrummerMode()">Drummer Mode</button>
+                </div>
             </div>
         </details>
         <div id="stageLyricsContainer" class="stage-lyrics"></div>
@@ -630,9 +639,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.5.1"></script>
+    <script src="js/ui.js?v=1.5.2"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.5.1"></script>
+    <script type="module" src="js/app.js?v=1.5.2"></script>
 </body>
 </html>

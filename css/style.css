@@ -793,3 +793,10 @@ body img.wordmark { width: 128px; height: auto; border-radius: 0; display: block
 #appearance .color-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 #appearance .btn { padding: 10px; font-size: 13px; min-height: 44px; }
 #appearance [data-reset] { margin-right: auto; }
+
+body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .chord-line) { display: none; }
+:is([data-lyrics-only], [data-awake])[aria-pressed="true"] {
+    background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-text);
+}
+:is([data-lyrics-only], [data-awake])[aria-pressed="true"]::before { content: '✓'; }
+#drummerDashboard [data-awake] { margin-top: 12px; }

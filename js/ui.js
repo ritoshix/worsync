@@ -71,3 +71,81 @@
                 }
             } catch (e) {}
         })();
+
+// Personal performance controls never write to the room.
+(() => {
+    const lyricsButtons = document.querySelectorAll('[data-lyrics-only]');
+    function setLyricsOnly(enabled) {
+        document.body.classList.toggle('lyrics-only', enabled);
+        lyricsButtons.forEach(button => button.setAttribute('aria-pressed', enabled));
+    }
+    try { setLyricsOnly(localStorage.getItem('worsync_lyrics_only') === '1'); } catch {}
+    lyricsButtons.forEach(button => button.addEventListener('click', () => {
+        const enabled = !document.body.classList.contains('lyrics-only');
+        setLyricsOnly(enabled);
+        try { localStorage.setItem('worsync_lyrics_only', enabled ? '1' : '0'); } catch {}
+    }));
+
+    const controls = document.querySelectorAll('[data-awake]');
+    let wanted = false;
+    let pending = false;
+    let lock = null;
+    function paint(label) {
+        controls.forEach(button => {
+            button.setAttribute('aria-pressed', Boolean(lock));
+            button.textContent = label;
+            button.disabled = pending || !navigator.wakeLock;
+        });
+    }
+    if (!navigator.wakeLock) {
+        paint('Keep awake unavailable');
+        return;
+    }
+
+    function release() {
+        const previous = lock;
+        lock = null;
+        previous?.release().catch(() => {});
+        paint('Keep awake');
+    }
+
+    async function acquire() {
+        if (!wanted || document.hidden || lock || pending) return;
+        pending = true;
+        paint('Requesting…');
+        try {
+            const next = await navigator.wakeLock.request('screen');
+            if (!wanted || document.hidden) {
+                next.release().catch(() => {});
+                return;
+            }
+            if (next.released) throw new Error('Screen lock released');
+            lock = next;
+            next.addEventListener('release', () => {
+                if (lock !== next) return;
+                lock = null;
+                if (!document.hidden) wanted = false;
+                paint('Keep awake');
+            }, { once: true });
+        } catch {
+            if (!document.hidden) wanted = false;
+        } finally {
+            pending = false;
+            paint(lock ? 'Screen awake' : wanted ? 'Keep awake' : 'Keep awake failed · Retry');
+        }
+    }
+
+    controls.forEach(button => button.addEventListener('click', () => {
+        wanted = !wanted;
+        if (wanted) acquire();
+        else release();
+    }));
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) release();
+        else acquire();
+    });
+    window.addEventListener('pagehide', () => {
+        wanted = false;
+        release();
+    });
+})();

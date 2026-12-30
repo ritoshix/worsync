@@ -90,3 +90,15 @@ function renderLyricLine(line, shift, flats) {
 }
 
 export { SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, transposeChordLine, transposeChordToken, renderLyricLine };
+
+// Keep a standalone chord row and its line break together so vocalists
+// can collapse the row without changing the stored chart or section IDs.
+export function renderChartBody(text, shift, flats) {
+    return text.split('\n').map((line, index, lines) => {
+        const html = renderLyricLine(line, shift, flats);
+        const end = index === lines.length - 1 ? '' : '\n';
+        return line.trimStart().startsWith('>')
+            ? '<span class="chord-row">' + html + end + '</span>'
+            : html + end;
+    }).join('');
+}

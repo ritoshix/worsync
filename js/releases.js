@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.5.2', 'Personal performance controls', [
+        'Turn on Lyrics only in Song tools or Live Stage to hide chords on this device.',
+        'Use Keep awake to prevent screen sleep during this session on supported devices.',
+        'Open Drummer Mode directly from Live Stage personal settings.'
+    ]],
     ['v1.5.1', 'Personal colors', [
         'Open Appearance next to What’s new to choose a preset.',
         'Pick your own background and button colors with a live preview.',
