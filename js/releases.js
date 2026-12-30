@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.3', 'Service timing and stage display', [
+        'Drag playlist items into order, set durations and track your service finish time.',
+        'Hold the audience screen with Freeze, display a church logo and choose transitions.',
+        'Open a separate stage display with current and next lyrics, key, tempo and private messages.'
+    ]],
     ['v1.6.2', 'Mixed-media services', [
         'Choose Announcement, Bible, Photo or Video from the Presenter service playlist.',
         'Project photos and videos without overlays, using local files or saved media.',

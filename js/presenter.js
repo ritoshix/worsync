@@ -1,10 +1,11 @@
-import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.2';
-import { initCues, renderRoster } from './performance.js?v=1.6.2';
-import { duplicateChart } from './chart-import.js?v=1.6.2';
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.2';
+import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.3';
+import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.3';
+import { initCues, renderRoster } from './performance.js?v=1.6.3';
+import { duplicateChart } from './chart-import.js?v=1.6.3';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.3';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.2';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.2';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.3';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.3';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -37,7 +38,9 @@ function readSavedSet() {
     return null;
 }
 
-function paintFrame(frame, lyrics, { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null, caption = '', design = null, countdown = null, asset = null, playback = null } = {}) {
+function paintFrame(frame, lyrics, data = {}) {
+    paintEffects(frame, data);
+    let { text = '', chart = '', blank = true, background = defaults, mode = 'lyrics', drummer = null, caption = '', design = null, countdown = null, asset = null, playback = null } = data;
     clearInterval(frame.clockInterval);
     const keyed = mode === 'green';
     frame.dataset.keyed = String(keyed);
@@ -168,18 +171,22 @@ function bootProjector(code) {
     $('presenterWorkspace').classList.add('hidden');
     $('projectorOutput').classList.remove('hidden');
     document.title = 'WorSync Projector';
-    const channel = new BroadcastChannel(`worsync-projector-${code}`);
-    let currentFrame;
-    window.addEventListener('resize', () => {
-        if (currentFrame) paintFrame($('projectorFrame'), $('projectorLyrics'), currentFrame);
-    });
-    channel.onmessage = ({ data }) => {
-        if (data?.type === 'frame') {
-            currentFrame = data;
-            paintFrame($('projectorFrame'), $('projectorLyrics'), data);
-        }
-    };
-    channel.postMessage({ type: 'ready' });
+    const stage = location.hash === '#stage';
+    if (stage) openStage(code);
+    else {
+        const channel = new BroadcastChannel(`worsync-projector-${code}`);
+        let currentFrame;
+        window.addEventListener('resize', () => {
+            if (currentFrame) paintFrame($('projectorFrame'), $('projectorLyrics'), currentFrame);
+        });
+        channel.onmessage = ({ data }) => {
+            if (data?.type === 'frame') {
+                currentFrame = data;
+                paintFrame($('projectorFrame'), $('projectorLyrics'), data);
+            }
+        };
+        channel.postMessage({ type: 'ready' });
+    }
     $('projectorFullscreen').addEventListener('click', async () => {
         try {
             if (document.fullscreenElement) await document.exitFullscreen();
@@ -287,15 +294,66 @@ function bootPresenter() {
         };
     }
 
+    const rundown = initRundown(() => playlist, savePlaylist);
+    const sendStage = initStage(code, () => {
+        const index = playlist.findIndex(item => item.id === live?.playlistId);
+        return {live, room, countdown, next:index >= 0 ? playlist[index+1]?.chart.title : ''};
+    }, status);
+    let heldFrame = null, showingLogo = false, lastFrame;
+    const logo = initLogo(status, () => { if (showingLogo) sendOutput(); });
+    try { $('cueEffect').value = localStorage.getItem('worsync_effect') || ''; } catch {}
+    $('cueEffect').onchange = () => {
+        try { localStorage.setItem('worsync_effect', $('cueEffect').value); } catch {}
+    };
+    $('showLogo').onclick = () => {
+        if (!logo()) {
+            $('outputPanel').open = true;
+            $('logoFile').scrollIntoView({block:'center'});
+            $('logoFile').click();
+            return;
+        }
+        showingLogo = !showingLogo;
+        if (showingLogo) blackout = false;
+        sendOutput();
+        updatePreview();
+    };
+    $('freezeOutput').onclick = () => {
+        if (heldFrame) heldFrame = null;
+        else if (lastFrame && !lastFrame.blank) {
+            heldFrame = {...lastFrame, frozen:true};
+            if (lastFrame.countdown) heldFrame.countdown = {seconds:remaining(lastFrame.countdown)};
+            if (lastFrame.playback) heldFrame.playback = {offset:positionAt(lastFrame.playback),start:0};
+        }
+        sendOutput();
+        updatePreview();
+    };
     const sendOutput = () => {
+        sendStage();
+        rundown.take(live?.playlistId);
+        // Suspend the timeline once, even when projector overrides overlap.
+        if (live?.playback) {
+            const hidden = blackout || showingLogo || heldFrame || countdown;
+            if (hidden && live.playback.start) {
+                live.resume = true;
+                live.playback = {offset:positionAt(live.playback),start:0};
+            } else if (!hidden && live.resume) {
+                live.resume = false;
+                live.playback = {...live.playback,start:Date.now()};
+            }
+        }
         const frame = countdown ? {
             type: 'frame', mode: 'countdown', countdown, caption: countdown.title,
             blank: blackout, background, design: countdown.design
         } : { ...makeFrame(live, live?.chart, blackout), design: live?.design };
         if (!countdown && textCleared && frame.mode !== 'drummer') frame.text = frame.chart = frame.caption = '';
         if (frame.asset?.kind === 'video') frame.playback = live.playback;
-        paintFrame($('livePreview'), $('livePreviewLyrics'), frame);
-        channel.postMessage(frame);
+        frame.cueId = countdown ? 'timer' : live?.cueId;
+        const visible = blackout ? {type:'frame',blank:true,background}
+            : showingLogo ? {type:'frame',blank:false,mode:'media',logo:logo(),cueId:'logo'}
+            : heldFrame || frame;
+        lastFrame = {...visible,effect:$('cueEffect').value};
+        paintFrame($('livePreview'), $('livePreviewLyrics'), lastFrame);
+        channel.postMessage(lastFrame);
     };
     function transport(offset, playing) {
         if (!live?.playback) return;
@@ -369,11 +427,11 @@ function bootPresenter() {
     function updatePreview() {
         const slide = slides[selected];
         const saved = currentDesign();
-        const onAir = live && !blackout && !countdown && !textCleared;
+        const onAir = live && !heldFrame && !showingLogo && !blackout && !countdown && !textCleared;
         const { liveIndex, nextIndex, lookAhead, cue } = monitorCue(
             slides, selected, song?.id, onAir ? live : null, slideDesign(slide, saved)
         );
-        $('outputState').textContent = blackout ? 'Blackout' : countdown ? 'Countdown'
+        $('outputState').textContent = blackout ? 'Blackout' : showingLogo ? 'Church logo' : heldFrame ? 'Frozen' : countdown ? 'Countdown'
             : !live ? 'Standby' : textCleared ? 'Text cleared' : 'On screen';
         $('outputState').dataset.active = String(!!onAir || (!!countdown && !blackout));
         $('outputPosition').textContent = onAir ? liveIndex >= 0
@@ -425,7 +483,12 @@ function bootPresenter() {
             ? `Saved room ${savedSet.roomCode} · ${savedSet.songs.length} songs · ${offlineStatus}` : '';
         $('slidePrevious').disabled = !slide || selected === 0;
         $('slideNext').disabled = !slide || selected >= slides.length - 1;
-        $('blankProjector').disabled = !live && !countdown;
+        $('showLogo').setAttribute('aria-pressed', String(showingLogo));
+        $('freezeOutput').setAttribute('aria-pressed', String(!!heldFrame));
+        $('freezeOutput').textContent = heldFrame ? 'Unfreeze' : 'Freeze';
+        $('freezeOutput').disabled = !heldFrame && (showingLogo || blackout || (!live && !countdown));
+        $('clearText').disabled ||= !!heldFrame || showingLogo;
+        $('blankProjector').disabled = !live && !countdown && !showingLogo && !heldFrame;
         $('blankProjector').textContent = blackout ? 'Show projector' : 'Blackout';
         $('blankProjector').setAttribute('aria-pressed', String(blackout));
         for (const button of $('presenterSlides').children) {
@@ -541,13 +604,7 @@ function bootPresenter() {
     $('slidePrevious').addEventListener('click', () => selectSlide(selected - 1));
     $('slideNext').addEventListener('click', () => selectSlide(selected + 1));
     $('blankProjector').addEventListener('click', () => {
-        if (!live && !countdown) return;
-        if (live?.playback && !countdown) {
-            if (!blackout) {
-                live.resume = !!live.playback.start;
-                live.playback = { offset: positionAt(live.playback), start:0 };
-            } else if (live.resume) live.playback.start = Date.now();
-        }
+        if (!live && !countdown && !showingLogo && !heldFrame) return;
         blackout = !blackout;
         sendOutput();
         updatePreview();
@@ -877,7 +934,8 @@ function bootPresenter() {
 
     function projectSelected(slide = slides[selected], manual = false) {
         textCleared = false;
-        live = { ...slide, songId: song.id, chart: song, design: slideDesign(slide),
+        const index = slides.indexOf(slide);
+        live = { ...slide, following:index >= 0 ? slides[index+1]?.text : '', cueId:crypto.randomUUID(), songId: song.id, chart: song, design: slideDesign(slide),
             playback: isMedia(song) && song.kind === 'video' ? {offset:0,start:Date.now()} : null,
             playlistId: fromPlaylist ? playlistCursor : null };
         revealSlide();
@@ -1001,8 +1059,11 @@ function bootPresenter() {
                     updatePreview();
                 }
             });
+            rundown.bind(row,item,index);
             return row;
         }));
+        rundown.tick();
+        sendStage();
         if (key) {
             const replacement = [...list.querySelectorAll('button')].find((button) =>
                 button.dataset.playlistFocus === key && !button.disabled);
@@ -1023,8 +1084,9 @@ function bootPresenter() {
         ...item,
         design: item.id === playlistCursor && item.chart.id === song?.id && fromPlaylist
             ? currentDesign() : 'design' in item ? item.design : designFor(item.chart.id)
-    })), items => {
+    })), (items, start) => {
         if (!savePlaylist(items)) return false;
+        rundown.reset(start);
         playlistCursor = null;
         updatePreview();
         return true;
@@ -1434,7 +1496,7 @@ function bootPresenter() {
             }
             blackout = false;
             projectSelected(slide, true);
-            showServiceStatus('On projector.');
+            showServiceStatus(showingLogo || heldFrame ? 'Cue selected. Release Logo or Freeze to show it.' : 'On projector.');
             return;
         }
         const localPlaylist = fromPlaylist && !connected && !roomRef;
@@ -1453,7 +1515,7 @@ function bootPresenter() {
             if (room) room.activeSection = slide.section;
             blackout = false;
             projectSelected(slide, true);
-            status(`Offline playback · ${slide.section} on projector. Phones aren’t synced.`);
+            status(`Offline playback · ${slide.section} selected. Phones aren’t synced.`);
             return;
         }
         const sameSection = room.currentSongId === id && room.activeSection === slide.section;

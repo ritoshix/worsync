@@ -1,6 +1,6 @@
-import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.2';
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.3';
 import { initPixabay } from './pixabay.js';
-import { convertPastedChart } from './chart-import.js?v=1.6.2';
+import { convertPastedChart } from './chart-import.js?v=1.6.3';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);
@@ -129,7 +129,10 @@ export async function decorate(frame, lyrics, design, mode, blank) {
         };
         node.src = URL.createObjectURL(blob);
         adjust(node);
-        if (video) animateLoop(node);
+        if (video) {
+            animateLoop(node);
+            if (frame.dataset.frozen === 'true') node.autoplay = false;
+        }
         frame.prepend(node);
     } catch {
         if (frame.id === 'designPreview') $('designNote').textContent = 'Media unavailable. Choose the file again.';

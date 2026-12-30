@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
-    <script src="js/theme-init.js?v=1.6.2"></script>
+    <script src="js/theme-init.js?v=1.6.3"></script>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.6.2">
-    <link rel="stylesheet" href="css/presenter.css?v=1.6.2">
+    <link rel="stylesheet" href="css/style.css?v=1.6.3">
+    <link rel="stylesheet" href="css/presenter.css?v=1.6.3">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -40,6 +40,10 @@
                     <button class="btn btn-ghost btn-sm" id="addVideo">Video</button>
                 </div>
                 <p class="presenter-hint">Preview an item, then add it to the playlist or choose Go live.</p>
+                <div id="rundown" hidden>
+                    <label>Start <input type="time" id="serviceStart" value="10:00"></label>
+                    <output id="serviceEnd"></output>
+                </div>
                 <div id="presenterPlaylist" class="presenter-list"></div>
                 <div class="presenter-actions">
                     <button id="playlistAdd" class="btn btn-primary btn-sm" type="button" disabled>Add preview to playlist</button>
@@ -57,7 +61,7 @@
                             <button id="loadPlan" class="btn btn-ghost btn-sm" disabled>Load plan</button>
                             <button id="deletePlan" class="btn btn-ghost btn-sm" disabled>Delete plan</button>
                         </div>
-                        <p class="presenter-hint">Saved on this device. Media stays in local storage. Loading leaves the projector unchanged.</p>
+                        <p class="presenter-hint">Reuse a plan as a template by saving it under a new name. Saved on this device. Media stays in local storage. Loading leaves the projector unchanged.</p>
                     </div>
                 </details>
                 <p id="playlistStatus" class="presenter-hint" role="status"></p>
@@ -180,6 +184,8 @@
             </details>
             <details id="outputPanel" class="presenter-panel output-settings" open>
                 <summary>Projector settings</summary>
+                <label class="logo-field">Church logo<input type="file" id="logoFile" accept="image/jpeg,image/png,image/webp"></label>
+                <p class="presenter-hint" id="logoName"></p>
                 <p class="presenter-hint">Move the projector window to your second display and select Fullscreen.</p>
                 <div class="background-controls">
                     <label>Output <select id="projectorView" class="select">
@@ -189,6 +195,7 @@
                         <option value="chords">Lyrics + chords</option>
                         <option value="drummer">Drummer</option>
                     </select></label>
+                    <label>Transition <select class="select" id="cueEffect"><option value="">Cut</option><option value="fade">Fade</option><option value="slow">Slow fade</option><option value="rise">Rise</option></select></label>
                     <label>Motion <select id="backgroundMotion" class="select"><option value="drift">Drift</option><option value="pulse">Pulse</option><option value="still">Still</option></select></label>
                     <label>Color 1 <input id="backgroundFirst" type="color" value="#102b53"></label>
                     <label>Color 2 <input id="backgroundSecond" type="color" value="#351c52"></label>
@@ -199,6 +206,11 @@
         <aside class="presenter-preview">
             <section class="presenter-panel">
                 <h2 class="monitor-heading"><span id="outputState">On screen</span><span id="outputPosition"></span></h2>
+                <div class="presenter-actions desk-switches">
+                    <button class="btn btn-ghost btn-sm" id="showLogo" aria-pressed="false">Logo</button>
+                    <button class="btn btn-ghost btn-sm" id="freezeOutput" aria-pressed="false">Freeze</button>
+                    <button class="btn btn-ghost btn-sm" id="openStage">Open stage</button>
+                </div>
                 <div id="livePreview" class="presenter-frame" data-blank="true"><p id="livePreviewLyrics"></p></div>
                 <div id="videoTransport" class="hidden">
                     <button id="pauseMovie" class="btn btn-ghost btn-sm">Pause</button>
@@ -207,6 +219,15 @@
                     <input type="range" id="seekMovie" min="0" max="1" step="0.1" value="0" aria-label="Video position">
                     <small>Sound is off by default. Enable it in the projector window.</small>
                 </div>
+                <details class="service-tools stage-tools">
+                    <summary>Private stage message</summary>
+                    <form id="stageForm" class="service-editor">
+                        <input class="field" id="stageDraft" maxlength="120" aria-label="Stage message" placeholder="Message for musicians">
+                        <div class="presenter-actions"><button class="btn btn-primary btn-sm">Send to stage</button>
+                        <button class="btn btn-ghost btn-sm" type="button" id="clearStage">Clear message</button></div>
+                    </form>
+                </details>
+                <p class="presenter-hint" id="stageSent"></p>
                 <div id="studioPreview">
                     <h2 class="monitor-heading"><span id="cueState">Preview</span><span id="cuePosition"></span></h2>
                     <div id="slidePreview" class="presenter-frame" data-blank="true"><p id="slidePreviewLyrics"></p></div>
@@ -450,10 +471,17 @@
     </dialog>
 
     <div id="projectorOutput" class="projector-output hidden">
+        <section id="stageScreen" hidden>
+            <header><strong id="stageTitle">Waiting for Presenter</strong><span id="stageMusic"></span><time id="stageClock"></time></header>
+            <div id="stageMessage"></div>
+            <div class="stage-line"><strong id="stageSection"></strong><div id="stageCurrent"></div></div>
+            <div class="stage-line upcoming"><strong>Up next</strong><div id="stageNext"></div></div>
+            <footer><span>WorSync · Stage</span><strong id="stageTimer"></strong></footer>
+        </section>
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorAudio" class="btn btn-ghost btn-sm hidden" type="button">Enable sound</button>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.6.2"></script>
+    <script type="module" src="js/presenter.js?v=1.6.3"></script>
 </body>
 </html>

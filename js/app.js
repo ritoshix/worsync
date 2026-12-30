@@ -1,12 +1,12 @@
-import { initMusicians } from './musicians.js?v=1.6.2';
-import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.6.2';
-import { initLibraryTools, appendSongs } from './library-tools.js?v=1.6.2';
-import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.6.2';
+import { initMusicians } from './musicians.js?v=1.6.3';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.6.3';
+import { initLibraryTools, appendSongs } from './library-tools.js?v=1.6.3';
+import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.6.3';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.6.2';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.6.3';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -234,7 +234,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.6.2');
+        const { openAdminDashboard } = await import('./admin.js?v=1.6.3');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);

@@ -31,7 +31,7 @@ export function initPlans(snapshot, replace, report) {
         if (!items.length) return report('Add a song or slide to the playlist first.');
         const previous = plans.find(plan => plan.name.toLowerCase() === title.toLowerCase());
         if (previous && !confirm('Replace the saved plan for ' + previous.name + '?')) return;
-        const plan = { id: previous?.id || crypto.randomUUID(), name: title, items };
+        const plan = { id: previous?.id || crypto.randomUUID(), name: title, items, start: $('serviceStart').value };
         const updated = [plan, ...plans.filter(p => p.id !== plan.id)];
         localStorage.setItem(plansKey, JSON.stringify(updated));
         refresh(updated, plan.id);
@@ -49,7 +49,7 @@ export function initPlans(snapshot, replace, report) {
         if (!plan || !plan.items?.every(item => item?.id && item.chart?.id && typeof item.chart.text === 'string'))
             return report('Plan unavailable. Reload to refresh the list.');
         if (snapshot().length && !confirm('Replace the current playlist? Save any changes first.')) return;
-        if (replace(plan.items)) report('Loaded ' + plan.name + '. Select an item to preview.');
+        if (replace(plan.items, plan.start)) report('Loaded ' + plan.name + '. Select an item to preview.');
     });
     action('deletePlan', plans => {
         const plan = plans.find(p => p.id === select.value);

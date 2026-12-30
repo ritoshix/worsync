@@ -373,7 +373,7 @@
 .monitor-heading > span:last-child { color: var(--muted); font-weight: 500; font-size: 12px; max-width: 62%; overflow-wrap: anywhere; text-align: right; }
 #outputState::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--muted); }
 #outputState[data-active=true]::before { background: var(--live); }
-.monitor-heading:has([data-active=true]) + #livePreview { border-color: var(--live); box-shadow: 0 0 0 1px var(--live); }
+.monitor-heading:has([data-active=true]) ~ #livePreview { border-color: var(--live); box-shadow: 0 0 0 1px var(--live); }
 #studioPreview { margin-block: 16px; }
 #slideNext { flex: 1; background: var(--text); color: var(--bg); }
 #slidePrevious, #slideNext, #takeLive { border-radius: 30px; font-size: 14px; min-height: 42px; }
@@ -422,3 +422,29 @@
 #movieTime { font-size:12px; font-variant-numeric:tabular-nums; }
 #seekMovie { width:100%; }
 #returnToRoomCue { margin-top:8px; }
+
+/* Service timing and audience overrides */
+#rundown, .item-time { display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+#rundown[hidden], #projectorFrame[hidden], #stageScreen[hidden] { display:none; }
+#rundown input, .item-time input { background:var(--card); color:var(--text); padding:4px; border:1px solid var(--border); border-radius:6px; }
+#serviceEnd.late { color:var(--accent); }
+.item-time { grid-column:1/-1; padding:2px 4px 6px; cursor:grab; }
+.item-time input { width:54px; margin-left:auto; }
+.playlist-row.drop-target { outline:2px solid var(--accent); border-radius:8px; }
+.desk-switches { margin:6px 0; }
+.desk-switches .btn[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+.logo-field { display:grid; gap:6px; font-size:13px; }
+.logo-field input { width:100%; min-width:0; }
+.church-logo { position:absolute; inset:0; background:black; width:100%; height:100%; padding:6%; object-fit:contain; z-index:5; }
+.presenter-frame[data-frozen=true]::before, .presenter-frame[data-frozen=true] *, .presenter-frame[data-frozen=true]::after { animation-play-state:paused!important; }
+#stageSent { overflow-wrap:anywhere; }
+#stageSent:empty { display:none; }
+#stageScreen { height:100dvh; padding:3vh 4vw; display:grid; grid-template-rows:auto auto minmax(0,1.35fr) minmax(0,1fr) auto; gap:2vh; background:#090a0c; color:#fff; overflow-wrap:anywhere; }
+#stageScreen header, #stageScreen footer { display:flex; align-items:center; justify-content:space-between; gap:2vw; font-size:min(3vw,5vh); }
+#stageScreen header strong { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#stageMusic, #stageTimer, .stage-line strong { color:#ff9664; }
+#stageMessage { background:#ff9664; color:#111; font-size:min(3.5vw,5vh); font-weight:800; padding:1vh 2vw; border-radius:10px; }
+#stageMessage:empty { display:none; }
+.stage-line { display:grid; align-content:center; min-height:0; white-space:pre-line; font-size:min(5vw,8vh); font-weight:750; line-height:1.15; }
+.stage-line strong, #stageScreen footer span { font-size:min(2vw,3.5vh); letter-spacing:.06em; text-transform:uppercase; }
+.stage-line.upcoming { color:#bac1cc; font-size:min(4vw,6vh); border-top:1px solid #393c40; }
