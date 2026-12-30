@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.5.0"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.5.0">
+    <script src="js/theme-init.js?v=1.5.1"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.5.1">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -162,8 +162,9 @@ We lift our hearts in song</pre>
 
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
+            <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.5.0</span>
+                What's new <span id="appVersion">v1.5.1</span>
             </button>
         </footer>
     </div>
@@ -245,7 +246,8 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>WorSync now shares Presenter’s charcoal and orange palette across the dashboard, library, rooms and performance views. Light mode uses warm neutrals and a deeper orange.</li>
+            <li>Choose Appearance beside What’s new to try six presets or pick your own background and button colors.</li>
+            <li>Your colors stay in this browser. Other musicians and projected slides are unaffected.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -628,9 +630,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.5.0"></script>
+    <script src="js/ui.js?v=1.5.1"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.5.0"></script>
+    <script type="module" src="js/app.js?v=1.5.1"></script>
 </body>
 </html>

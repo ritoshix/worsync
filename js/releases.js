@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.5.1', 'Personal colors', [
+        'Open Appearance next to What’s new to choose a preset.',
+        'Pick your own background and button colors with a live preview.',
+        'Your choices stay in this browser and leave the projector and other musicians’ screens unchanged.'
+    ]],
     ['v1.5.0', 'Charcoal and orange across WorSync', [
         'The dashboard, song library, room controls and admin tools now share Presenter’s colors.',
         'Stage and Drummer modes use bright orange cues against dark charcoal.',

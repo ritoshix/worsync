@@ -2,20 +2,6 @@
             var root = document.documentElement;
             var $ = function (id) { return document.getElementById(id); };
 
-            function paintTheme() {
-                var light = root.getAttribute('data-theme') === 'light';
-                document.querySelectorAll('.theme-icon').forEach(function (el) { el.textContent = light ? '☀️' : '🌙'; });
-                var m = document.querySelector('meta[name="theme-color"]');
-                if (m) m.setAttribute('content', light ? '#f8f7f5' : '#17181a');
-            }
-            window.toggleTheme = function () {
-                var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-                root.setAttribute('data-theme', next);
-                try { localStorage.setItem('worsync_theme', next); } catch (e) {}
-                paintTheme();
-            };
-            paintTheme();
-
             // Home screen: Join / Host tabs (remembers the last one)
             window.showSetupTab = function (name) {
                 ['join', 'host', 'rooms'].forEach(function (tab) {

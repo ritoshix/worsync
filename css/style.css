@@ -568,15 +568,15 @@ body.drummer-mode .section-card pre { font-size: 1.1rem !important; font-weight:
 .beat-pulse { animation: beatFlash 0.15s ease-out; }
 
 @keyframes glowing {
-    0%, 100% { box-shadow: 0 0 4px rgba(241, 118, 66, .12); }
-    50% { box-shadow: 0 0 16px rgba(241, 118, 66, .30); }
+    0%, 100% { box-shadow: 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent); }
+    50% { box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 30%, transparent); }
 }
 .host-sync-glow { animation: glowing 2.5s infinite; border-color: var(--accent) !important; }
 
 .drummer-beat-indicator {
     width: clamp(5rem, 16vw, 9rem); height: clamp(5rem, 16vw, 9rem);
     margin: 0 auto; border-radius: 9999px;
-    background: var(--surface-2); border: 5px solid var(--accent); box-shadow: 0 0 18px rgba(241, 118, 66, .35);
+    background: var(--surface-2); border: 5px solid var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
     transition: background-color .08s, box-shadow .08s, transform .08s;
 }
 @keyframes drummerBeatFlash {
@@ -764,3 +764,32 @@ body img.wordmark { width: 128px; height: auto; border-radius: 0; display: block
 @media (max-width: 600px) {
     .public-header { padding-block: max(12px, env(safe-area-inset-top)) 12px; }
 }
+
+/* Personal appearance */
+#appearance {
+    width: min(420px, 94vw); max-height: 92dvh; padding: clamp(14px,4vw,24px);
+    border-radius: 20px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+}
+#appearance::backdrop { background: rgba(0,0,0,.54); }
+#appearance h2 { font-size: 21px; }
+#appearance p { margin: 6px 0 18px; font-size: 13px; color: var(--muted); }
+#appearance [role=alert]:empty { display: none; }
+#appearance .palettes, #appearance .colors {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 18px;
+}
+#appearance .palettes button {
+    display: flex; align-items: center; gap: 9px; padding: 10px;
+    background: var(--sample); border: 1px solid var(--border); border-radius: 11px;
+    font-size: 13px; font-weight: 650; min-height: 46px;
+}
+#appearance .palettes button::before {
+    content: ''; background: var(--dot); width: 18px; height: 18px; border-radius: 50%;
+}
+#appearance .palettes [aria-pressed=true] { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+#appearance label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+#appearance input { width: 100%; height: 46px; cursor: pointer; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; }
+#appearance output { font: 12px monospace; color: var(--muted); text-transform: uppercase; }
+#appearance .color-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+#appearance .btn { padding: 10px; font-size: 13px; min-height: 44px; }
+#appearance [data-reset] { margin-right: auto; }
