@@ -816,3 +816,28 @@ body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .c
 @media (min-width: 700px) { .library-views { grid-template-columns: repeat(6,1fr); } }
 @media (max-width: 460px) { #libraryResults .cloud-item { padding-inline: 8px; gap: 4px; } }
 #offlinePanel [hidden] { display: none; }
+
+/* Musician cues stay in the room UI, outside the projected presentation. */
+[data-sync-state] { flex: none; font-size: 11px; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
+[data-sync-state][data-ready=true] { color: var(--green); }
+#roomParticipantCount { min-height: 36px; color: var(--text); }
+#teamDialog, #musicianNotes { overflow: auto; max-height: 90dvh; }
+#teamDialog .account-hint, #teamControls small { color: var(--muted); font-size: 12px; }
+#teamRoster { display: grid; gap: 4px; max-height: 22dvh; overflow: auto; margin: 10px 0; font-size: 13px; }
+#teamRoster p { background: var(--surface-2); padding: 8px; border-radius: 8px; }
+#teamControls { display: grid; gap: 10px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+#teamControls label, #musicianNotes label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+#teamControls .select { width: auto; }
+#teamControls [role=status] { color: var(--accent-text); }
+#musicianNotes label { margin: 14px 0; }
+#musicianNotes h2 { overflow-wrap: anywhere; }
+[data-team-cue], [data-next-chart] {
+    flex: none; color: var(--accent-text); background: var(--accent-soft);
+    text-align: center; padding: 9px 12px; font-weight: 750; font-size: 14px; overflow-wrap: anywhere;
+}
+[data-team-cue] { max-height: 22dvh; overflow: auto; }
+[data-team-cue].count-in { font-size: clamp(22px,4vw,36px); color: var(--accent-ink); background: var(--accent); }
+[data-next-chart] { border: 1px solid var(--border); background: var(--surface-2); min-height: 42px; font-size: 13px; border-radius: 10px; }
+#drummerDashboard [data-next-chart] { margin: 12px 0; }
+#drummerDashboard [data-awake] { margin-top: 0; }
+#drummerDashboard .drummer-body { gap: 12px; }

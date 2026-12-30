@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.5.5"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.5.5">
+    <script src="js/theme-init.js?v=1.5.8"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.5.8">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -164,11 +164,30 @@ We lift our hearts in song</pre>
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.5.5</span>
+                What's new <span id="appVersion">v1.5.8</span>
             </button>
         </footer>
     </div>
 
+    <dialog id="teamDialog" class="card release-notes" aria-labelledby="teamTitle">
+        <header class="song-preview-header"><h2 id="teamTitle">Room monitor</h2>
+            <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+        </header>
+        <p id="monitorSync" class="account-hint"></p>
+        <div id="teamRoster"></div>
+        <p class="account-hint">Last check-in per account. Background phones may appear inactive.</p>
+        <div data-team-cue class="hidden"></div>
+        <div id="teamControls"></div>
+    </dialog>
+    <dialog id="musicianNotes" class="card release-notes" aria-labelledby="noteSongTitle">
+        <h2 id="noteSongTitle"></h2>
+        <label>My notes · only in this browser<textarea class="field" rows="6" maxlength="3000" placeholder="Cues, harmonies or arrangement reminders"></textarea></label>
+        <p role="status"></p>
+        <form method="dialog" class="song-tools">
+            <button class="btn btn-ghost">Cancel</button>
+            <button type="button" data-save-note class="btn btn-primary">Save notes</button>
+        </form>
+    </dialog>
     <!-- ===================== MODALS ===================== -->
     <dialog id="accountDialog" class="release-notes account-dialog card" aria-labelledby="accountTitle">
         <header class="song-preview-header">
@@ -246,9 +265,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Star favorites and reopen recently viewed songs in the Song Library.</li>
-            <li>Save setlists as reusable service plans for WorSync and Presenter in this browser.</li>
-            <li>Check offline song storage, last full sync and pending uploads in the library.</li>
+            <li>Tap Team as host to check recent connections and send a message or a visual count-in.</li>
+            <li>Preview the next chart, key and BPM. Save private notes for each song in this browser.</li>
+            <li>Convert pasted charts with improved chord spacing, key suggestions and duplicate warnings.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -421,13 +440,15 @@ We lift our hearts in song</pre>
             <span id="activeRoomDisplay" class="chip chip-room shrink-0" onclick="showRoomQR()" title="Tap to show the QR code">Room: --</span>
             <a id="roomPresenterLink" class="btn btn-ghost btn-sm host-only desktop-presenter" href="presenter.html" target="_blank" rel="noopener">Presenter</a>
             <time class="local-clock" title="Local time"></time>
-            <span id="roomParticipantCount" class="chip shrink-0" title="Active participants">👥 1</span>
+            <button id="roomParticipantCount" type="button" class="chip shrink-0" title="Room monitor" disabled>👥 1</button>
+            <span data-sync-state class="hidden"></span>
 
             <div id="participantStatusBadge" class="chip chip-green shrink-0">
                 <span id="statusDot" class="dot pulse"></span>
                 <span id="statusText">Follow Mode: ON</span>
             </div>
         </div>
+        <div data-team-cue class="hidden"></div>
         <div id="roomConnectionNotice" class="room-connection hidden">
             <span id="roomConnectionStatus" role="status"></span>
             <button id="retryRoomConnection" onclick="retryRoomConnection()" class="btn btn-ghost btn-sm hidden" type="button">Retry</button>
@@ -522,7 +543,8 @@ We lift our hearts in song</pre>
                     </div>
                     <div class="song-tools">
                         <button type="button" class="btn btn-ghost btn-sm" data-lyrics-only aria-pressed="false">Lyrics only</button>
-                        <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-my-notes disabled>My notes</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
                         <div class="tool-pill">
                             <span>⚡ Auto-scroll</span>
                             <button onclick="toggleAutoScroll()" id="autoScrollBtn" class="btn-mini btn-mini-accent">Start</button>
@@ -559,6 +581,7 @@ We lift our hearts in song</pre>
                 <button id="nextSetlistSong" onclick="stepSetlistSong(1)" class="btn btn-ghost btn-sm" type="button">Next song →</button>
             </nav>
 
+            <button class="hidden" data-next-chart></button>
             <!-- Lyrics -->
             <div id="lyricsContainer" class="lyrics">
                 <div class="welcome-card">
@@ -595,6 +618,8 @@ We lift our hearts in song</pre>
             <button onclick="toggleDrummerMode()" class="btn btn-ghost btn-sm">✕ Exit</button>
         </div>
         <div class="drummer-body">
+            <div data-sync-state class="hidden"></div>
+            <div data-team-cue class="hidden"></div>
             <div>
                 <p class="drummer-kicker">Now Playing</p>
                 <h1 id="drummerSongTitle" class="drummer-title">No song selected</h1>
@@ -613,7 +638,11 @@ We lift our hearts in song</pre>
                 </div>
             </div>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
+        <button class="hidden" data-next-chart></button>
+        <div class="song-tools">
+            <button type="button" class="btn btn-ghost btn-sm" data-my-notes disabled>My notes</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
+        </div>
         <footer class="app-credit" data-app-credit></footer>
     </section>
 
@@ -621,7 +650,7 @@ We lift our hearts in song</pre>
     <div id="smartStageOverlay" class="stage-overlay force-dark hidden">
         <div class="stage-top">
             <div style="min-width:0">
-                <div id="stageViewLabel" class="stage-label">LIVE STAGE</div>
+                <span data-sync-state class="hidden"></span><div id="stageViewLabel" class="stage-label">LIVE STAGE</div>
                 <div id="stageSongTitle" class="t">Waiting for host</div>
                 <div id="stageSongArtist" class="stage-sub"></div>
             </div>
@@ -634,6 +663,7 @@ We lift our hearts in song</pre>
                 <button id="closeStagePreviewBtn" onclick="toggleStagePreview()" class="btn btn-ghost btn-sm hidden">Close</button>
             </div>
         </div>
+        <div data-team-cue class="hidden"></div>
         <details id="stageSettings" class="stage-settings">
             <summary>Personal settings <span id="stageSettingsValues">Transpose 0 · Capo 0</span></summary>
             <div class="stage-mine">
@@ -656,12 +686,14 @@ We lift our hearts in song</pre>
                 </div>
                 <div class="song-tools">
                     <button type="button" class="btn btn-ghost btn-sm" data-lyrics-only aria-pressed="false">Lyrics only</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-my-notes disabled>My notes</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-awake aria-pressed="false">Keep awake</button>
                     <button type="button" class="btn btn-ghost btn-sm" onclick="toggleDrummerMode()">Drummer Mode</button>
                 </div>
             </div>
         </details>
         <div id="stageLyricsContainer" class="stage-lyrics"></div>
+        <button class="hidden" data-next-chart></button>
         <footer class="stage-foot">
             <span>Smart Stage · Follows the host’s song and key</span>
             <span data-app-credit></span>
@@ -669,9 +701,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.5.5"></script>
+    <script src="js/ui.js?v=1.5.8"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.5.5"></script>
+    <script type="module" src="js/app.js?v=1.5.8"></script>
 </body>
 </html>

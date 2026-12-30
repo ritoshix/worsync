@@ -1,10 +1,11 @@
-import { initLibraryTools, appendSongs } from './library-tools.js?v=1.5.5';
-import { convertPastedChart } from './chart-import.js';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.5.8';
+import { initLibraryTools, appendSongs } from './library-tools.js?v=1.5.8';
+import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.5.8';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.5.5';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.5.8';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -232,7 +233,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.5.5');
+        const { openAdminDashboard } = await import('./admin.js?v=1.5.8');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -262,7 +263,10 @@ function initAccountDialog() {
 window.addEventListener('offline', () => {
     updateDashboardOfflineNotice();
     renderRecentSongs();
-    if (currentRoomId) showRoomConnection('Offline. Showing the last synced chart.');
+    if (currentRoomId) {
+        showRoomConnection('Offline. Showing the last synced chart.');
+        showRoster();
+    }
 });
 window.addEventListener('online', () => {
     updateDashboardOfflineNotice();
@@ -270,6 +274,8 @@ window.addEventListener('online', () => {
     if (currentRoomId) {
         showRoomConnection('Reconnecting to the room…');
         if (!roomUnsub) window.retryRoomConnection();
+        else if (isHost && !presenceUnsub) initParticipantPresence();
+        else presencePing?.();
     }
     if (document.documentElement.classList.contains('show-public-landing')) return;
     ensureAuth().then((user) => {
@@ -311,7 +317,9 @@ let metronomeTimer = null;
 let isAutoScrolling = false;
 let autoScrollInterval = null;
 let heartbeatTimer = null;
-let hostHeartbeatTimer = null;
+let delayTimer = null;
+let delayed = false;
+let presenceReady = false;
 let presenceUnsub = null;
 let roomUnsub = null;
 let roomRetryTimer = null;
@@ -708,8 +716,11 @@ function getRecentCloudSongs(limitCount = RECENT_LIMIT) {
 }
 
 function openSongPreview(song) {
-    tools.viewed(song);
-    tools.star($('previewFavorite'), song);
+    $('previewFavorite').classList.toggle('hidden', !song.id);
+    if (song.id) {
+        tools.viewed(song);
+        tools.star($('previewFavorite'), song);
+    }
     const dialog = $('songPreview');
     $('songPreviewTitle').textContent = song.title || 'Untitled song';
     $('songPreviewMeta').textContent = `${song.artist || 'Unknown artist'} · Key ${normalizeKey(song.key)} · ${clampBpm(song.bpm)} BPM`;
@@ -1446,6 +1457,7 @@ window.joinRoomAsParticipant = async () => {
 };
 
 function enterRoom(code, user, data) {
+    participantId = user.uid;
     rememberRoom(user.uid, code, data);
     currentRoomId = code;
     isHost = data.hostUid === user.uid;
@@ -1500,10 +1512,12 @@ async function restoreRoomSession(user) {
 
 function stopRoomPresence() {
     clearInterval(heartbeatTimer);
-    clearInterval(hostHeartbeatTimer);
     clearInterval(presenceCountTimer);
     heartbeatTimer = null;
-    hostHeartbeatTimer = null;
+    presencePing = null;
+    clearTimeout(delayTimer);
+    showCue(null);
+    $('teamDialog').close();
     presenceCountTimer = null;
     document.removeEventListener('visibilitychange', onPresenceVisibility);
     if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
@@ -1516,13 +1530,42 @@ function onPresenceVisibility() {
     if (!document.hidden && presencePing) presencePing();   // pinged again as soon as the screen is back
 }
 
+const showCue = initCues(async build => {
+    if (!currentRoomId || !isHost || !navigator.onLine) return false;
+    const ref = doc(db, 'jamRooms', currentRoomId);
+    await runTransaction(db, async tx => {
+        const data = (await tx.get(ref)).data();
+        if (!auth.currentUser || currentRoomId !== ref.id || !isHost || !data ||
+            data.hostUid !== auth.currentUser.uid || ['ended','deleting'].includes(data.status)) throw Error('Unavailable');
+        tx.update(ref, { ...build(data), updatedAt: Date.now() });
+    });
+    return true;
+});
+const showMusicTools = initMusicTools(openSongPreview, normalizeKey, clampBpm);
+
+function showRoster() {
+    if (!$('teamDialog').open) return;
+    renderRoster($('teamRoster'), presenceReady && navigator.onLine ? presenceDocs : null, participantId);
+}
+$('roomParticipantCount').onclick = () => {
+    if (!isHost || !currentRoomId) return;
+    $('teamDialog').showModal();
+    showRoster();
+    clearInterval(rosterTimer);
+    rosterTimer = setInterval(showRoster, 5000);
+};
+let rosterTimer;
+$('teamDialog').addEventListener('close', () => clearInterval(rosterTimer));
+
 function showParticipantCount(count) {
     const badge = $('roomParticipantCount');
-    if (badge) badge.innerText = `👥 ${Math.max(1, count)}`;
+    if (badge) badge.textContent = (isHost ? 'Team ' : '👥 ') + Math.max(1, count);
 }
 
 // Host only: counts active devices from the presence list and shares the number with the room
 function refreshActiveCount() {
+    showRoster();
+    if (!presenceReady || !isHost || !navigator.onLine) return;
     const now = Date.now();
     let active = 0;
     presenceDocs.forEach((p) => {
@@ -1543,16 +1586,18 @@ function refreshActiveCount() {
 function initParticipantPresence() {
     if (!currentRoomId) return;
     clearInterval(heartbeatTimer);
-    clearInterval(hostHeartbeatTimer);
     clearInterval(presenceCountTimer);
     document.removeEventListener('visibilitychange', onPresenceVisibility);
     if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
     presenceDocs = [];
-    lastWrittenCount = -1;
+    presenceReady = false;
+    lastWrittenCount = lastRoomData?.activeCount ?? -1;
+    $('roomParticipantCount').disabled = !isHost;
+    showParticipantCount(lastRoomData?.activeCount || 1);
 
     const pRef = doc(db, "jamRooms", currentRoomId, "participants", participantId);
     presencePing = () => {
-        if (document.hidden) return;             // a locked or background phone does not need to ping
+        if (document.hidden || !navigator.onLine) return;
         setDoc(pRef, {
             lastSeen: Date.now(),
             isHost: isHost,
@@ -1568,10 +1613,16 @@ function initParticipantPresence() {
     // Only the host listens to the participant list. Everyone else just reads the
     // count from the room document, which keeps Firestore reads low on the free plan.
     if (isHost) {
-        presenceUnsub = onSnapshot(collection(db, "jamRooms", currentRoomId, "participants"), (snapshot) => {
-            presenceDocs = snapshot.docs.map((d) => ({ ref: d.ref, lastSeen: d.data().lastSeen || 0 }));
+        presenceUnsub = onSnapshot(collection(db, "jamRooms", currentRoomId, "participants"), { includeMetadataChanges: true }, (snapshot) => {
+            presenceReady = !snapshot.metadata.fromCache;
+            if (snapshot.metadata.hasPendingWrites) return;
+            presenceDocs = snapshot.docs.map((d) => ({ ref: d.ref, lastSeen: Number(d.data().lastSeen) || 0 }));
             refreshActiveCount();
-        }, () => {});
+        }, () => {
+            presenceReady = false;
+            presenceUnsub = null;
+            showRoster();
+        });
         presenceCountTimer = setInterval(refreshActiveCount, 30000);
     }
 }
@@ -1649,6 +1700,33 @@ function setupUI() {
    LIVE SYNC (runs on every device)
    ===================================================================== */
 function showRoomConnection(message, retry = false) {
+    const state = !navigator.onLine ? 'Offline' : !message ? 'Connected' :
+        message.startsWith('Syncing') ? 'Syncing' : message.includes('disconnected') ? 'Disconnected' : 'Reconnecting';
+    const paint = label => {
+        $('monitorSync').textContent = label;
+        document.querySelectorAll('[data-sync-state]').forEach(el => {
+            el.classList.remove('hidden');
+            el.textContent = label;
+            el.dataset.ready = String(label === 'Connected');
+        });
+    };
+    if (!message || !navigator.onLine || state === 'Disconnected') {
+        clearTimeout(delayTimer);
+        delayTimer = null;
+        delayed = false;
+    } else if (!delayTimer) {
+        delayTimer = setTimeout(() => {
+            delayed = true;
+            paint('Sync delayed');
+            $('roomConnectionStatus').textContent = 'Sync delayed. Check your connection or retry.';
+            $('retryRoomConnection').classList.remove('hidden');
+        }, 8000);
+    }
+    paint(delayed ? 'Sync delayed' : state);
+    if (delayed) {
+        message = 'Sync delayed. Check your connection or retry.';
+        retry = true;
+    }
     const status = $('roomConnectionStatus');
     if (status.textContent !== message) status.textContent = message;
     $('roomConnectionNotice').classList.toggle('hidden', !message);
@@ -1666,6 +1744,10 @@ function stopRoomListener() {
 window.retryRoomConnection = () => {
     if (!currentRoomId || !navigator.onLine) return;
     roomRetryAttempt = 0;
+    clearTimeout(delayTimer);
+    delayTimer = null;
+    delayed = false;
+    if (isHost && !presenceUnsub) initParticipantPresence();
     startListening();
 };
 
@@ -1696,8 +1778,8 @@ function startListening() {
         console.error(error);
         stopRoomListener();
         const temporary = ['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'resource-exhausted'];
-        if (navigator.onLine && temporary.includes(error.code) && roomRetryAttempt < 4) {
-            const delay = 1000 * 2 ** roomRetryAttempt++;
+        if (navigator.onLine && temporary.includes(error.code)) {
+            const delay = 1000 * 2 ** Math.min(roomRetryAttempt++, 5);
             showRoomConnection('Connection interrupted. Reconnecting…', true);
             roomRetryTimer = setTimeout(startListening, delay);
         } else {
@@ -1737,6 +1819,7 @@ function hasCurrentEmbeddedSetlist({ setlist: ids, setlistSongs: songs }) {
 
 function handleRoomData(data) {
     lastRoomData = data;
+    showCue(data);
     roomDiscovery.setRoom(isHost ? currentRoomId : null, isHost ? auth.currentUser?.uid : null, data);
 
     liveStageEnabled = data.liveStageEnabled === true;
@@ -1948,6 +2031,7 @@ function highlightSection(sectionKey, scroll = false) {
 function updateSetlistNavigation() {
     const list = getSetlist();
     const index = list.findIndex((song) => song.id === currentSong?.id);
+    showMusicTools(currentSong, index < 0 && currentSong ? null : list[index + 1]);
     $('setlistNavigation').classList.toggle('hidden', !canPickSetlistSong() || list.length < 2);
     $('previousSetlistSong').disabled = index <= 0;
     $('nextSetlistSong').disabled = index >= list.length - 1;
@@ -2201,6 +2285,11 @@ window.convertPastedSong = () => {
     if (song.bpm && (!bpm.value || bpm.value === bpm.defaultValue)) bpm.value = song.bpm;
     editor.value = song.text;
     const notes = ['Converted. Review the chart before saving.'];
+    if (song.suggestedKey && !$('newSongKey').value.trim()) {
+        $('newSongKey').value = song.suggestedKey;
+        notes.push('Estimated key ' + song.suggestedKey + '. Verify before saving.');
+    }
+    if (duplicateChart(readSongDraft(), cloudSongsLibrary)) notes.push('Possible duplicate in the library.');
     if (!$('newSongKey').value.trim()) notes.push('Enter the chart’s original key.');
     if (song.capo) notes.push(`The source lists capo ${song.capo}. Check the chord shapes and key.`);
     status.textContent = notes.join(' ');
@@ -2228,6 +2317,9 @@ window.saveNewSongToCloud = async () => {
         return toast("Enter a musical key such as E, Bb, or F#m.", 'error');
     }
     if (text.length > 30000) return toast("That song is too long (max 30,000 characters).", 'error');
+
+    if (duplicateChart({title, artist}, [...cloudSongsLibrary, ...personalSetlist, ...roomSetlist]) &&
+        !confirm('A chart with this title and artist already exists on this device. Save another version?')) return;
 
     const songId = (title.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'song') + "_" + Date.now().toString(36) + Math.floor(Math.random() * 100);
     const newSongData = { id: songId, title, artist, key, bpm, text, createdAt: Date.now() };

@@ -1,6 +1,6 @@
 import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js';
 import { initPixabay } from './pixabay.js';
-import { convertPastedChart } from './chart-import.js';
+import { convertPastedChart } from './chart-import.js?v=1.5.8';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);
@@ -168,6 +168,11 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
     $('convertChart').onclick = () => {
         const converted = convertPastedChart(fields.text.value);
         populate(converted);
+        if (converted.suggestedKey && !fields.key.value.trim()) {
+            fields.key.value = converted.suggestedKey;
+            note.textContent = 'Estimated key ' + converted.suggestedKey + '. Verify before saving.';
+            return;
+        }
         note.textContent = converted.capo ? 'Check the sounding key for capo ' + converted.capo : 'Check the key and chord spacing before saving.';
     };
     $('breakChart').onclick = () => {

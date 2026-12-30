@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cueLabel, presenceLabel } from '../js/performance.js';
+import { convertPastedChart, duplicateChart } from '../js/chart-import.js';
+
+test('room messages expire and a count-in belongs to the active song only', () => {
+    const cue = {type:'count', songId:'a', until:5000};
+    assert.equal(cueLabel(cue,'a',2200),'Start in 3');
+    assert.equal(cueLabel(cue,'b',2200),'');
+    assert.equal(cueLabel(cue,'a',5050),'Go');
+    assert.equal(cueLabel(cue,'a',6300),'');
+    const message = {type:'message', text:'Watch the leader', until:8000};
+    assert.equal(cueLabel(message,'a',4000),message.text);
+    assert.equal(cueLabel(message,'a',8000),'');
+    assert.equal(cueLabel({until:'bad'},'a',100),'');
+});
+
+test('check-in age does not imply permanent disconnect', () => {
+    assert.deepEqual([15000,50000,70000].map(presenceLabel), ['Recent','Delayed','Inactive']);
+});
+
+test('converter keeps tab columns and separates inferred keys from metadata', () => {
+    const chart = convertPastedChart('Trial – Team\nTempo: 95 BPM\nV1\nC\tG/B\tC\n[C]Test [G]line\nPre Chorus 2 x2\n[ch]F♯m[/ch] text\nC');
+    assert.equal(chart.title,'Trial');
+    assert.equal(chart.artist,'Team');
+    assert.equal(chart.bpm,95);
+    assert.equal(chart.key,undefined);
+    assert.equal(chart.suggestedKey,'C');
+    assert.equal(chart.text,'[Verse 1]\n> C   G/B C\n<C>Test <G>line\n[Pre Chorus 2 x2]\n<F#m> text\n> C');
+    assert.equal(convertPastedChart(chart.text).text,chart.text);
+});
+
+test('explicit metadata, existing charts, capo and duplicate handling', () => {
+    const source = '{title: Trial}\n{artist: Team}\n{key: Bb}\n[Verse]\n> C  G/B C\nTest';
+    const chart = convertPastedChart(source);
+    assert.equal(chart.key,'Bb');
+    assert.equal(chart.suggestedKey,null);
+    assert.equal(convertPastedChart('Capo: 2\nAm G Am').suggestedKey,null);
+    assert.equal(duplicateChart(chart,[{title:'Trial!',artist:'TEAM'}]),true);
+    assert.equal(duplicateChart(chart,[{title:'Trial',artist:'Other'}]),false);
+});

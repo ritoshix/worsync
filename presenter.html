@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
-    <script src="js/theme-init.js?v=1.5.5"></script>
+    <script src="js/theme-init.js?v=1.5.8"></script>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.5.5">
-    <link rel="stylesheet" href="css/presenter.css?v=1.5.5">
+    <link rel="stylesheet" href="css/style.css?v=1.5.8">
+    <link rel="stylesheet" href="css/presenter.css?v=1.5.8">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -65,8 +65,15 @@
             </form>
             <h2 id="presenterSetlistTitle">Room setlist</h2>
             <div id="presenterSongs" class="presenter-list"></div>
+            <div data-team-cue class="hidden"></div>
             <div id="presenterPrivacyControls"></div>
             <div id="presenterHostControls" class="presenter-host-controls hidden">
+                <details id="teamMonitor">
+                    <summary>Team and musician cues</summary>
+                    <div id="teamRoster"></div>
+                    <p class="presenter-hint">Phone check-ins by account. Background phones may appear inactive.</p>
+                    <div id="teamControls"></div>
+                </details>
                 <div class="presenter-actions">
                     <button id="copyPresenterRoom" class="btn btn-ghost btn-sm" type="button">Copy room code</button>
                     <button id="presenterEndRoom" class="btn btn-danger btn-sm" type="button">End room</button>
@@ -416,6 +423,6 @@
         <div id="projectorFrame" class="presenter-frame" data-blank="true"><p id="projectorLyrics"></p></div>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.5.5"></script>
+    <script type="module" src="js/presenter.js?v=1.5.8"></script>
 </body>
 </html>

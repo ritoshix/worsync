@@ -1,7 +1,9 @@
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.5.5';
+import { initCues, renderRoster } from './performance.js?v=1.5.8';
+import { duplicateChart } from './chart-import.js?v=1.5.8';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.5.8';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.5.5';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.5.8';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.5.8';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -607,6 +609,37 @@ function bootPresenter() {
         $('presenterLiveStage').setAttribute('aria-pressed', String(!!room.liveStageEnabled));
     }
 
+    const showCue = initCues(updateHostedRoom);
+    const monitor = $('teamMonitor');
+    let stopRoster, rosterTimer, roomRetry, syncWarning;
+    function closeRoster() {
+        stopRoster?.();
+        stopRoster = null;
+        clearInterval(rosterTimer);
+        $('teamRoster').replaceChildren();
+    }
+    monitor.ontoggle = () => {
+        closeRoster();
+        if (!monitor.open || !controlsRoom || !roomRef) return;
+        const generation = roomGeneration;
+        let devices = null;
+        const draw = () => renderRoster($('teamRoster'), devices, viewerUid);
+        draw();
+        rosterTimer = setInterval(draw, 5000);
+        stopRoster = firestore.onSnapshot(firestore.collection(db, 'jamRooms', roomRef.id, 'participants'),
+            { includeMetadataChanges: true }, snapshot => {
+                if (roomGeneration !== generation || !monitor.open) return;
+                devices = snapshot.metadata.fromCache ? null : snapshot.docs.map(d => ({
+                    ref: d.ref, lastSeen: Number(d.data().lastSeen) || 0
+                }));
+                draw();
+            }, () => {
+                if (roomGeneration !== generation) return;
+                clearInterval(rosterTimer);
+                $('teamRoster').textContent = 'Check-ins unavailable. Reopen to retry.';
+            });
+    };
+
     async function updateHostedRoom(buildFields) {
         if (!controlsRoom || !connected || offlinePlayback || hostBusy || syncing || !roomRef) return false;
         const generation = roomGeneration;
@@ -714,6 +747,10 @@ function bootPresenter() {
             if (!navigator.onLine) throw new Error('Connect to the internet before saving.');
             await startCloud();
             if (!auth.currentUser) await firebaseAuth.signInAnonymously(auth);
+            let cached;
+            try { cached = JSON.parse(localStorage.getItem('worsync_cloud_cache')); } catch {}
+            if (!original && duplicateChart(data, [...librarySongs, ...entries, ...(Array.isArray(cached) ? cached : [])]) &&
+                !confirm('A song with this title and artist is already loaded. Save another version?')) throw Error('Save canceled.');
             const id = original?.id || crypto.randomUUID();
             const ref = firestore.doc(db, 'songsLibrary', id);
             await firestore.runTransaction(db, async tx => {
@@ -1131,6 +1168,12 @@ function bootPresenter() {
     renderServiceCues();
 
     function stopRoomConnection() {
+        clearTimeout(roomRetry);
+        clearTimeout(syncWarning);
+        syncWarning = null;
+        monitor.open = false;
+        closeRoster();
+        showCue(null);
         roomDiscovery?.setRoom(null, null, null);
         ++roomGeneration;
         ++songRequest;
@@ -1265,18 +1308,24 @@ function bootPresenter() {
         }
         viewerUid = uid;
         roomRef = ref;
-        unsubscribe = firestore.onSnapshot(roomRef, { includeMetadataChanges: true }, (snapshot) => {
+        let retries = 0;
+        const listen = () => firestore.onSnapshot(ref, { includeMetadataChanges: true }, (snapshot) => {
             if (generation !== roomGeneration) return;
             if (snapshot.metadata.fromCache) {
                 connected = false;
                 updatePreview();
                 status('Waiting for live room sync. The projector keeps its last slide.');
+                syncWarning ??= setTimeout(() => status('Sync delayed. Check your connection. The projector keeps its last slide.'), 8000);
                 return;
             }
+            clearTimeout(syncWarning);
+            syncWarning = null;
+            retries = 0;
             const data = snapshot.data();
             if (!data || ['ended', 'deleting'].includes(data.status)) return disconnect('This room is closed or unavailable.');
             if (auth.currentUser?.uid !== uid) return disconnect('Your WorSync session changed. Connect again to continue.');
             controlsRoom = data.hostUid === uid;
+            if (!controlsRoom) monitor.open = false;
             roomDiscovery?.setRoom(controlsRoom ? roomCode : null, controlsRoom ? uid : null, data);
             if (!room) {
                 rememberRoom(uid, roomCode, data);
@@ -1286,6 +1335,7 @@ function bootPresenter() {
             }
             connected = true;
             room = data;
+            showCue(data);
             const embedded = Array.isArray(data.setlistSongs) ? data.setlistSongs : [];
             const ids = roomIds(data);
             const signature = JSON.stringify([ids, embedded]);
@@ -1310,9 +1360,18 @@ function bootPresenter() {
                     : `Connected to ${roomCode}. Add songs to its setlist in WorSync.`);
                 followRoom();
             }
-        }, () => {
-            if (generation === roomGeneration) disconnect('Live room access was lost. Connect again to retry.');
+        }, error => {
+            if (generation !== roomGeneration) return;
+            if (!['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'resource-exhausted'].includes(error.code))
+                return disconnect('Live room access was lost. Connect again to retry.');
+            connected = false;
+            updatePreview();
+            status('Room interrupted. Reconnecting…');
+            roomRetry = setTimeout(() => {
+                if (generation === roomGeneration) unsubscribe = listen();
+            }, 1000 * 2 ** Math.min(retries++, 5));
         });
+        unsubscribe = listen();
     }
 
     $('takeLive').addEventListener('click', async () => {

@@ -1,4 +1,15 @@
 const RELEASE_HISTORY = [
+    ['v1.5.8', 'Rehearsal and live tools', [
+        'Tap Team as host to check recent connections and send a message or a visual count-in.',
+        'Preview the next chart, key and BPM. Save private notes for each song in this browser.',
+        'Convert pasted charts with improved chord spacing, key suggestions and duplicate warnings.'
+    ]],
+    ['v1.5.7', 'Chart converter', [
+        'Import bracketed chords, more section headings and chord sheet metadata. Review estimated keys and possible duplicates.'
+    ]],
+    ['v1.5.6', 'Room monitor', [
+        'Check recent member activity, see delayed sync warnings and automatically retry temporary connection failures.'
+    ]],
     ['v1.5.5', 'Song Library and offline tools', [
         'Star favorites and reopen recently viewed songs in the Song Library.',
         'Save setlists as reusable service plans for WorSync and Presenter in this browser.',
