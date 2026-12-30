@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#141517;color:#faf9f7}
+body{max-width:760px;margin:auto;padding-bottom:40vh}
+header{position:sticky;top:0;z-index:1;background:#191a1d;border-bottom:1px solid #414246;padding:8px 12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+strong{font-size:22px;letter-spacing:-1px}
+span,#section,#key,.chord-line,h2,#beat{color:#ff9965}
+button,input,select,summary{font:inherit;border:1px solid #424347;background:#26282c;color:inherit;border-radius:10px;padding:10px;min-height:42px}
+button,summary{font-size:14px;font-weight:650;cursor:pointer}
+summary{list-style:none}
+details{position:relative;flex:none}
+#controls{position:absolute;top:calc(100% + 4px);right:0;width:min(280px,88vw);padding:12px;background:#222327;border-radius:12px;box-shadow:0 10px 40px #0008}
+label{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+#songs{width:100%;font-weight:bold;margin-block:6px}
+#mode{max-width:36%}
+b{font-size:14px;overflow-wrap:anywhere}
+small,p{color:#c7c8ca;line-height:1.55}
+#status{font-size:12px}
+#join{max-width:400px;margin:10vh auto;padding:20px}
+#join input,#join button{width:100%;padding:14px;margin-top:12px;font-size:18px}
+#join input{letter-spacing:.15em;text-align:center}
+#join button,#follow[aria-pressed=true]{background:#ff8c53;color:#151515}
+#error,#status[data-lost=true]{color:#ffbf80}
+section{padding:12px;border-left:3px solid transparent}
+section.active{border-color:#ff8c53;background:#27211f}
+h2{font-size:15px;margin:0 0 12px}
+pre{white-space:pre;margin:0;overflow-x:auto;line-height:1.5;font-size:17px}
+.chord-line{font-weight:800}
+.lyrics pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:system-ui;font-weight:650}
+.lyrics .chord-line,.lyrics .chord-row{display:none}
+#drums{text-align:center;padding:8vh 12px 0}
+#beat{font-size:min(25vw,20vh);display:block}
+#beat.running{animation:beat 1s infinite}
+@keyframes beat{0%{color:white;transform:scale(1.05)}35%,100%{color:#ff9965;transform:none}}
+#drumSection{font-weight:800;color:white;font-size:min(11vw,10vh);margin:20px 0;overflow-wrap:anywhere}
+#upcoming{font-size:20px}

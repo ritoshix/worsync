@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17181a">
+<title>WorSync · Local room</title>
+<link rel="stylesheet" href="/phone.css">
+<script type="module" src="/phone.js"></script>
+</head>
+<body>
+<header>
+    <div class="row"><strong>Wor<span>Sync</span></strong><small id="status" role="status">Local room</small><button id="leave" hidden>Leave</button></div>
+    <div id="tools" hidden>
+        <select id="songs" aria-label="Setlist"></select>
+        <div class="row"><b id="key"></b><b id="tempo"></b><select id="mode" aria-label="View"><option>Chords</option><option>Lyrics</option><option>Drummer</option></select></div>
+        <div class="row"><b id="section"></b><button id="follow">Follow</button><details id="settings"><summary>My settings</summary>
+            <div id="controls">
+                <label>Capo<select id="capo"></select></label>
+                <label>Transpose<select id="shift"></select></label>
+                <label>Text size<input id="size" type="range" min="13" max="32" value="17"></label>
+            </div>
+        </details></div>
+    </div>
+</header>
+<main>
+    <form id="join">
+        <h1>Join local room</h1>
+        <p>Stay on the same Wi-Fi or hotspot as Presenter. Enter the PIN on the laptop.</p>
+        <input id="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="8-digit PIN" aria-label="Local PIN" autocomplete="off" required>
+        <button>Join room</button>
+        <p id="error" role="alert"></p>
+    </form>
+    <div id="chart" hidden></div>
+    <div id="drums" hidden><strong id="beat"></strong><p id="drumSection"></p><small id="upcoming"></small></div>
+</main>
+</body>
+</html>

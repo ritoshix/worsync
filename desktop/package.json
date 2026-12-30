@@ -1,19 +1,65 @@
 {
   "name": "worsync-presenter-desktop",
-  "version": "1.3.2",
+  "version": "1.6.7",
   "description": "WorSync Presenter desktop workspace",
   "author": "Christian Javier",
   "private": true,
   "main": "main.cjs",
-  "scripts": { "start": "electron .", "dist": "electron-builder --publish never", "test": "node --test policy.test.cjs" },
-  "devDependencies": { "electron": "^40.0.0", "electron-builder": "^26.0.0" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "test": "node --test policy.test.cjs local-room.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "^40.0.0",
+    "electron-builder": "^26.0.0"
+  },
   "build": {
     "appId": "com.worsync.presenter",
     "productName": "WorSync Presenter",
-    "directories": { "output": "dist" },
-    "files": ["main.cjs", "preload.cjs", "policy.cjs", "offline.html"],
-    "win": { "target": ["nsis"] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true },
-    "mac": { "target": ["dmg"], "category": "public.app-category.music", "identity": null }
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "policy.cjs",
+      "offline.html",
+      "local-room.cjs",
+      "phone/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.music",
+      "identity": null,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Allow musicians on your Wi-Fi to connect to a local WorSync room that you start."
+      }
+    },
+    "extraResources": [
+      {
+        "from": "../js",
+        "to": "lan-shared",
+        "filter": [
+          "chart-music.js",
+          "chart-sections.js"
+        ]
+      }
+    ]
+  },
+  "dependencies": {
+    "qrcode": "1.5.4"
   }
 }

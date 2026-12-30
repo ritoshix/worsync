@@ -492,3 +492,13 @@
 .receiver { margin-block:10px; }
 #enableRemote { width:100%; }
 #enableRemote[aria-pressed=true] { border-color:var(--accent); color:var(--accent-text); }
+#localHost { border-block:1px solid var(--border); padding:12px 0; margin:12px 0; }
+#localHost label { display:grid; font-size:13px; gap:6px; margin:10px 0; }
+#localHost .select { width:100%; min-width:0; }
+#localHost summary { color:var(--accent-text); }
+#lanQR { display:block; width:min(188px,100%); margin:10px auto; border-radius:10px; }
+#lanInvite { text-align:center; overflow-wrap:anywhere; font-size:13px; }
+#lanPin { display:inline-block; letter-spacing:.09em; color:var(--accent-text); font-size:20px; }
+#lanBpm { width:80px; }
+#lanInvite .presenter-actions { justify-content:center; align-items:center; }
+#lanStart { width:100%; }

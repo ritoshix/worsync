@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.7', 'Local Wi-Fi rooms', [
+        'Presenter desktop 1.6.7 can share a saved set or service playlist on trusted local Wi-Fi without internet.',
+        'Scan the laptop QR code and enter the PIN in your phone browser to follow songs, sections, key and BPM.',
+        'Choose chords, lyrics or drummer view and adjust personal capo and transpose locally.'
+    ]],
     ['v1.6.6', 'Presenter phone remote', [
         'Sign in to the same host account on your phone and laptop, then enable phone remote in Presenter.',
         'Open Remote in the room to step through slides and playlist items or take a preview live.',

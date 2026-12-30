@@ -1,14 +1,15 @@
-import { initReceiver } from './presenter-remote.js?v=1.6.6';
-import { initServiceTheme, serviceDesign } from './service-theme.js?v=1.6.6';
-import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.6.6';
-import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.6';
-import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.6';
-import { initCues, renderRoster } from './performance.js?v=1.6.6';
-import { duplicateChart } from './chart-import.js?v=1.6.6';
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.6';
+import { initLocalHost } from './local-host.js?v=1.6.7';
+import { initReceiver } from './presenter-remote.js?v=1.6.7';
+import { initServiceTheme, serviceDesign } from './service-theme.js?v=1.6.7';
+import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.6.7';
+import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.7';
+import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.7';
+import { initCues, renderRoster } from './performance.js?v=1.6.7';
+import { duplicateChart } from './chart-import.js?v=1.6.7';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.7';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.6';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.6';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.7';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.7';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -315,6 +316,29 @@ function bootPresenter() {
         };
     }
 
+    $('localInstaller').hidden = !!window.worsyncDesktop?.localRoom;
+    const lan = initLocalHost({
+        read:()=>({room,cloud:!!roomRef,generation:roomGeneration,saved:savedSet?.songs || [],
+            playlist:playlist.map(item=>item.chart)}),
+        begin:(charts,usePlaylist)=>{
+            offlinePlayback = true;
+            connected = controlsRoom = true;
+            entries = charts;
+            const current = charts.find(chart=>chart.id === live?.songId);
+            room = current ? {currentSongId:current.id,activeSection:live.section,
+                transposeOffset:room?.transposeOffset || 0,songBpm:room?.songBpm || current.bpm}
+                : {currentSongId:'',activeSection:'',transposeOffset:0,songBpm:120,initial:usePlaylist ? null : savedSet?.room};
+            renderSongs();
+            if (!live && !song?.kind) chooseSong(charts[0]);
+        },
+        change:fields=>{
+            if (!offlinePlayback || !room) return;
+            Object.assign(room,fields);
+            sendOutput();
+            updatePreview();
+            status(lan.active() ? 'Local Wi-Fi room · Phones follow live music cues.' : 'Local sharing stopped. Projector only.');
+        }
+    });
     const receiver = initReceiver(() => ({
         db, runTransaction:firestore?.runTransaction, user:auth?.currentUser,
         ref:connected && controlsRoom && !offlinePlayback ? roomRef : null,
@@ -395,6 +419,7 @@ function bootPresenter() {
         updatePreview();
     };
     const sendOutput = () => {
+        lan.publish();
         sendStage();
         rundown.take(live?.playlistId);
         // Suspend the timeline once, even when projector overrides overlap.
@@ -523,7 +548,7 @@ function bootPresenter() {
         const local = offlinePlayback || (fromPlaylist && !connected && !roomRef);
         const inRoom = !fromPlaylist || entries.some((entry) => entry.id === song?.id);
         const canShow = controlsRoom || (song?.id === room?.currentSongId && slide?.section === room?.activeSection);
-        $('takeLive').disabled = !slide || (!service && !local && (!connected || !inRoom || !canShow || syncing || hostBusy));
+        $('takeLive').disabled = !slide || (!service && !lan.allows(song?.id)) || (!service && !local && (!connected || !inRoom || !canShow || syncing || hostBusy));
         const action = service || controlsRoom || local ? 'Go live' : 'Show slide';
         $('takeLive').textContent = slide ? action + ' · ' + (selected + 1) + '. ' + slide.section : action;
         $('playlistAdd').disabled = !slide;
@@ -543,8 +568,8 @@ function bootPresenter() {
         }
         $('returnToRoomCue').classList.toggle('hidden', !room?.currentSongId || (!song?.kind && !live?.chart?.kind));
         $('saveOfflineSet').disabled = !connected || offlinePlayback || !entries.length || saving;
-        $('openOfflineSet').disabled = !savedSet || saving;
-        $('presenterSetlistTitle').textContent = offlinePlayback ? 'Offline setlist' : 'Room setlist';
+        $('openOfflineSet').disabled = !savedSet || saving || lan.active();
+        $('presenterSetlistTitle').textContent = lan.active() ? 'Local room setlist' : offlinePlayback ? 'Offline setlist' : 'Room setlist';
         const offlineStatus = offlineShellReady ? 'Ready for offline reload' : 'Waiting for offline app files';
         $('savedSetInfo').textContent = savedSet
             ? `Saved room ${savedSet.roomCode} · ${savedSet.songs.length} songs · ${offlineStatus}` : '';
@@ -1356,6 +1381,7 @@ function bootPresenter() {
     renderServiceCues();
 
     function stopRoomConnection() {
+        lan.stop();
         receiver.reset();
         clearTimeout(roomRetry);
         clearTimeout(syncWarning);
@@ -1459,6 +1485,7 @@ function bootPresenter() {
     });
 
     async function connect(host = false) {
+        if (lan.active()) return status('Stop local sharing before connecting to a cloud room.');
         const roomCode = $('presenterRoomCode').value.trim().toUpperCase();
         if (!ROOM_CODE_RE.test(roomCode)) return status('Enter a valid WorSync room code.');
         if (!navigator.onLine) return status('Offline. Open a saved set to run the projector.');
@@ -1593,13 +1620,15 @@ function bootPresenter() {
         if (offlinePlayback || localPlaylist) {
             if (room && room.currentSongId !== id) {
                 room.currentSongId = id;
-                room.transposeOffset = 0;
-                room.songBpm = bpm;
+                const initial = room.initial?.currentSongId === id ? room.initial : null;
+                room.transposeOffset = initial?.transposeOffset || 0;
+                room.songBpm = initial?.songBpm || bpm;
+                delete room.initial;
             }
             if (room) room.activeSection = slide.section;
             blackout = false;
             projectSelected(slide, true);
-            status(`Offline playback · ${slide.section} selected. Phones aren’t synced.`);
+            status(lan.active() ? `Local Wi-Fi · ${slide.section} shared with phones.` : `Offline playback · ${slide.section} selected. Phones aren’t synced.`);
             return;
         }
         const sameSection = room.currentSongId === id && room.activeSection === slide.section;

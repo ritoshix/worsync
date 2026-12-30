@@ -402,6 +402,8 @@ On desktop, open **Presenter** and select **Host room** to create a room. Enter 
 
 Use **Open projector** to open the output in a second window. Move it to the projector display and select **Fullscreen**. **Go live** updates the projector and syncs the song and section to the room. Lyric slides inside the same section share one section cue on phones. Choose Lyrics, Lyrics + chords, or Drummer for the projector. **Blackout**, the output mode, and motion background settings apply only to the desktop output. The background controls remember colors, animation style, and speed in the browser.
 
+For local phone synchronization, install [Presenter desktop 1.6.7 or later](desktop/README.md#local-wi-fi-rooms-desktop-167). Under **Room and host controls → Local Wi-Fi room**, share a saved set or playlist, then scan the QR and enter the PIN on each phone. Use trusted networks only because local HTTP is unencrypted.
+
 Before a rehearsal without internet, open Presenter online and select **Save offline set**. This saves a copy of the current room’s complete set in the laptop browser and replaces any previous offline copy. Use **Open saved set** to run it locally, including the projector output. When the laptop disconnects from that room, Presenter can switch to the saved copy. Offline actions do not write to the live room. Select **Connect** after internet returns to follow the room again.
 
 

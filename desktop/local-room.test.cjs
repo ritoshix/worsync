@@ -1,0 +1,36 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {host,charts,privateIP} = require('./local-room.cjs');
+const sample = {id:'one',title:'Test',key:'C',text:'[Intro]',bpm:100};
+test('only private interfaces and song fields are used',()=>{
+    for (const ip of ['192.168.4.3','172.16.0.9','172.31.2.1','10.2.2.2']) assert.equal(privateIP(ip),true);
+    for (const ip of ['127.0.0.1','0.0.0.0','172.32.0.1','203.0.113.2']) assert.equal(privateIP(ip),false);
+    assert.deepEqual(charts([{...sample,notes:'private',hostUid:'host'}]),[sample]);
+    assert.throws(()=>charts([{...sample,kind:'video'}]));
+    assert.throws(()=>charts([]));
+});
+test('phone server requires PIN, limits guesses, and accepts no phone controls', async t=>{
+    const room = await host({address:'127.0.0.1',port:0,shared:path.join(__dirname,'..','js'),songs:[sample]});
+    t.after(room.stop);
+    const {origin,pin,qr} = room.invite;
+    assert.match(qr,/^data:image\/png/);
+    const join = (code,source=origin)=>fetch(origin+'/join',{method:'POST',headers:{origin:source,'X-WorSync-Pin':code}});
+    assert.equal((await join(pin,'https://example.org')).status,403);
+    assert.equal((await fetch(origin+'/main.cjs')).status,404);
+    assert.equal((await fetch(origin+'/events',{method:'POST'})).status,405);
+    assert.doesNotMatch(await (await fetch(origin+'/events?bad')).text(),/Intro/);
+    const ticket = await (await join(pin)).text();
+    assert.match(ticket,/^[0-9a-f]{48}$/);
+    const response = await fetch(origin+'/events?'+ticket);
+    const text = response.text();
+    room.publish({id:'one',section:'Intro',shift:1,bpm:130,notes:'private'});
+    for(let i=0;i<8;i++) assert.equal((await join('wrong')).status,403);
+    assert.equal((await join('wrong')).status,429);
+    room.stop();
+    const stream = await text;
+    assert.match(stream,/event: charts/);
+    assert.match(stream,/"bpm":130/);
+    assert.doesNotMatch(stream,/private/);
+    assert.match(stream,/event: ended/);
+});

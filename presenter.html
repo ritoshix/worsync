@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
-    <script src="js/theme-init.js?v=1.6.6"></script>
+    <script src="js/theme-init.js?v=1.6.7"></script>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.6.6">
-    <link rel="stylesheet" href="css/presenter.css?v=1.6.6">
+    <link rel="stylesheet" href="css/style.css?v=1.6.7">
+    <link rel="stylesheet" href="css/presenter.css?v=1.6.7">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -122,6 +122,38 @@
                 <button id="openOfflineSet" class="btn btn-ghost btn-sm" type="button" disabled>Open saved set</button>
             </div>
             <p id="savedSetInfo" class="presenter-hint"></p>
+            <details id="localHost" class="service-tools" hidden>
+                <summary>Local Wi-Fi room</summary>
+                <p class="presenter-hint" id="lanInfo" role="status"></p>
+                <div id="lanSetup">
+                    <label>Network<select class="select" id="lanNetwork"></select></label>
+                    <button class="btn btn-ghost btn-sm" id="lanScan">Rescan</button>
+                    <label>Share songs from<select class="select" id="lanSource"><option value="saved">Saved offline set</option><option value="playlist">Service playlist</option></select></label>
+                    <p class="presenter-hint">Only song charts are shared. Restart the room after changing the set.</p>
+                    <button class="btn btn-primary btn-sm" id="lanStart">Start local room</button>
+                </div>
+                <div id="lanInvite" hidden>
+                    <img id="lanQR" alt="Scan to open the local room">
+                    <strong id="lanUrl"></strong>
+                    <div>PIN <strong id="lanPin"></strong></div>
+                    <p id="lanCurrent"></p>
+                    <div class="presenter-actions">
+                        <button class="btn btn-ghost btn-sm" id="lanDown">Key −</button>
+                        <output id="lanKey"></output>
+                        <button class="btn btn-ghost btn-sm" id="lanUp">Key +</button>
+                    </div>
+                    <div class="presenter-actions">
+                        <input type="number" id="lanBpm" class="field" aria-label="Local BPM" required min="30" max="300" step="1">
+                        <button class="btn btn-ghost btn-sm" id="lanTempo">Set BPM</button>
+                    </div>
+                    <div class="presenter-actions">
+                        <button class="btn btn-ghost btn-sm" id="lanFollow">Follow on</button>
+                        <button class="btn btn-danger btn-sm" id="lanStop">Stop sharing</button>
+                    </div>
+                </div>
+            </details>
+            <p id="localInstaller" class="presenter-hint">For Wi-Fi rooms without internet, use <a class="presenter-link" href="https://github.com/ritoshix/worsync/actions/workflows/presenter-desktop.yml" target="_blank" rel="noopener">Presenter desktop 1.6.7 or later</a>.</p>
+
             <a class="presenter-link" href="./" target="_blank" rel="noopener">Manage songs in WorSync ↗</a>
             <a class="presenter-link" href="./#library" target="_blank" rel="noopener">Song Library ↗</a>
         </details>
@@ -552,6 +584,6 @@
         <button id="projectorAudio" class="btn btn-ghost btn-sm hidden" type="button">Enable sound</button>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.6.6"></script>
+    <script type="module" src="js/presenter.js?v=1.6.7"></script>
 </body>
 </html>
