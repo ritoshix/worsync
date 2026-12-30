@@ -40,14 +40,14 @@ export function appendSongs(room, charts) {
     return fields;
 }
 
-export function initLibraryTools({ refresh, notify, target, setlist, replacePersonal, appendRoom, showSet }) {
-    const favoritesKey = 'worsync_favorites', recentKey = 'worsync_viewed';
+export function initLibraryTools({ favoritesKey, refresh, notify, target, setlist, replacePersonal, appendRoom, showSet }) {
+    const recentKey = 'worsync_viewed';
     const choice = $('serviceChoice');
     let favorites = [], viewed = [], plans = [], busy = false;
     const storageError = () => notify('Could not access personal library storage. Check available space.', 'error');
     function reload() {
         try {
-            favorites = readList(favoritesKey);
+            favorites = readList(favoritesKey());
             viewed = readList(recentKey);
             const selected = choice.value;
             plans = readList(planKey).filter(plan => plan?.source === 'library' &&
@@ -60,7 +60,7 @@ export function initLibraryTools({ refresh, notify, target, setlist, replacePers
     }
     reload();
     window.addEventListener('storage', event => {
-        if ([favoritesKey, recentKey, planKey, null].includes(event.key)) { reload(); refresh(); }
+        if ([favoritesKey(), recentKey, planKey, null].includes(event.key)) { reload(); refresh(); }
     });
     const selected = () => plans.find(plan => plan.id === choice.value);
     const charts = () => selected()?.items.map(item => item.chart) || [];
@@ -126,7 +126,7 @@ export function initLibraryTools({ refresh, notify, target, setlist, replacePers
         button.onclick = () => {
             try {
                 const next = on ? favorites.filter(id => id !== song.id) : [song.id, ...favorites];
-                localStorage.setItem(favoritesKey, JSON.stringify(next));
+                localStorage.setItem(favoritesKey(), JSON.stringify(next));
                 favorites = next;
                 star(button, song, compact);
                 refresh();

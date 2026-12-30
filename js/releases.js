@@ -1,4 +1,15 @@
 const RELEASE_HISTORY = [
+    ['v1.6.1', 'Musician accounts and teams', [
+        'Open Profile & worship teams under Account to set your name, instrument and playing preferences.',
+        'Create a private worship team, approve join requests and manage your roster.',
+        'Use Sync now on each signed-in device to merge favorites and sync personal settings.'
+    ]],
+    ['v1.6.0', 'Church and worship teams', [
+        'Create a team, share its private code and review requests before adding members.'
+    ]],
+    ['v1.5.9', 'Musician profiles', [
+        'Choose a display name, instrument, capo, transpose, text size and lyrics preference.'
+    ]],
     ['v1.5.8', 'Rehearsal and live tools', [
         'Tap Team as host to check recent connections and send a message or a visual count-in.',
         'Preview the next chart, key and BPM. Save private notes for each song in this browser.',

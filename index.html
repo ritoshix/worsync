@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.5.8"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.5.8">
+    <script src="js/theme-init.js?v=1.6.1"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.6.1">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -164,7 +164,7 @@ We lift our hearts in song</pre>
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.5.8</span>
+                What's new <span id="appVersion">v1.6.1</span>
             </button>
         </footer>
     </div>
@@ -218,10 +218,54 @@ We lift our hearts in song</pre>
                 <button id="accountVerify" class="btn btn-primary btn-sm" type="button" data-auth-action>Verify email</button>
                 <button id="accountCheckVerification" class="btn btn-ghost btn-sm" type="button" data-auth-action>Check verification</button>
             </div>
+            <button id="openMusician" class="btn btn-primary" type="button" data-auth-action>Profile &amp; worship teams</button>
             <button id="accountAdmin" class="btn btn-primary hidden" type="button" data-auth-action>Admin dashboard</button>
             <button id="accountSignOut" class="btn btn-ghost" type="button" data-auth-action>Sign out</button>
         </div>
         <p id="accountStatus" class="account-hint" role="status"></p>
+    </dialog>
+
+    <dialog id="musicianDialog" class="release-notes card" aria-labelledby="musicianTitle">
+        <header class="song-preview-header">
+            <h2 id="musicianTitle">Musician profile</h2>
+            <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+        </header>
+        <p id="musicianStatus" role="status"></p>
+        <fieldset id="musicianFields">
+            <label>Display name<input class="field" id="musicianName" maxlength="50" autocomplete="nickname" placeholder="Your name"></label>
+            <label>Instrument or role<select id="musicianRole" class="select"></select></label>
+            <div class="player-values">
+                <label>Capo<select id="profileCapo" class="select"></select></label>
+                <label>Transpose<select id="profileShift" class="select"></select></label>
+                <label>Text size<select id="profileSize" class="select"></select></label>
+            </div>
+            <label class="profile-check"><input id="profileLyrics" type="checkbox"> Lyrics only</label>
+            <div class="song-tools">
+                <button id="saveMusician" class="btn btn-ghost btn-sm">Save on device</button>
+                <button id="syncMusician" class="btn btn-primary btn-sm">Sync now</button>
+            </div>
+            <p class="account-hint">Sync your profile, playing settings, colors and favorites on demand. Run Sync now on each device. Notes and service plans stay local.</p>
+            <p id="profileSyncInfo" class="account-hint"></p>
+            <details id="churchPanel">
+                <summary>Church &amp; worship teams</summary>
+                <p class="account-hint">Members see your saved name and instrument. Room access is separate.</p>
+                <div class="song-tools">
+                    <button id="refreshTeams" class="btn btn-ghost btn-sm">Refresh teams</button>
+                </div>
+                <div id="myTeams"></div>
+                <details>
+                    <summary>Create a team</summary>
+                    <input class="field" maxlength="80" placeholder="Church name" aria-label="Church name" id="churchName">
+                    <input class="field" maxlength="60" placeholder="Team name" aria-label="Team name" id="bandName">
+                    <button class="btn btn-primary btn-sm" id="createTeam">Create team</button>
+                </details>
+                <details>
+                    <summary>Join a team</summary>
+                    <input class="field" maxlength="36" placeholder="Private team code" aria-label="Private team code" id="teamCode" autocapitalize="none">
+                    <button class="btn btn-primary btn-sm" id="joinTeam">Request to join</button>
+                </details>
+            </details>
+        </fieldset>
     </dialog>
 
     <dialog id="adminDashboard" class="release-notes admin-dashboard card" aria-labelledby="adminTitle">
@@ -265,9 +309,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Tap Team as host to check recent connections and send a message or a visual count-in.</li>
-            <li>Preview the next chart, key and BPM. Save private notes for each song in this browser.</li>
-            <li>Convert pasted charts with improved chord spacing, key suggestions and duplicate warnings.</li>
+            <li>Open Profile &amp; worship teams under Account to set your name, instrument and playing preferences.</li>
+            <li>Create a private worship team, approve join requests and manage your roster.</li>
+            <li>Use Sync now on each signed-in device to merge favorites and sync personal settings.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -701,9 +745,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.5.8"></script>
+    <script src="js/ui.js?v=1.6.1"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.5.8"></script>
+    <script type="module" src="js/app.js?v=1.6.1"></script>
 </body>
 </html>

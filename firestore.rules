@@ -6,6 +6,87 @@ service cloud.firestore {
 
     function admin() { return signedIn() && request.auth.token.get('admin', false) == true; }
 
+    // Personal and team data requires a permanent Firebase sign-in.
+    function musician() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider in ['google.com', 'password'];
+    }
+    function identity(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 50
+        && data.instrument in ['Vocals','Acoustic guitar','Electric guitar','Bass','Keys','Drums','Worship leader','Other'];
+    }
+    function palette(value) {
+      return value is string && (value == '' || value.matches('^#[0-9a-fA-F]{6},#[0-9a-fA-F]{6}$'));
+    }
+    match /musicianProfiles/{uid} {
+      function own() { return musician() && request.auth.uid == uid; }
+      function valid(data) {
+        return data.keys().hasOnly(['name','instrument','capo','transpose','size','lyrics','theme','dark','light','favorites'])
+          && identity(data)
+          && data.capo is int && data.capo >= 0 && data.capo <= 11
+          && data.transpose is int && data.transpose >= -6 && data.transpose <= 5
+          && data.size is int && data.size >= 11 && data.size <= 26
+          && data.lyrics is bool && data.theme in ['dark','light']
+          && palette(data.dark) && palette(data.light)
+          && data.favorites is list && data.favorites.size() <= 2000;
+      }
+      allow get, delete: if own();
+      allow create, update: if own() && valid(request.resource.data);
+    }
+
+    match /worshipTeams/{teamId} {
+      function owner() { return musician() && resource.data.owner == request.auth.uid; }
+      function valid(data) {
+        return data.keys().hasOnly(['church','name','owner','ids','members'])
+          && data.church is string && data.church.size() > 0 && data.church.size() <= 80
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+          && data.ids is list && data.ids.size() <= 100 && data.owner in data.ids
+          && data.members is map && data.members.keys().toSet() == data.ids.toSet()
+          && data.members.size() == data.ids.size();
+      }
+      function editingSelf(data) {
+        let uid = request.auth.uid;
+        return uid in resource.data.ids && data.diff(resource.data).affectedKeys().hasOnly(['members'])
+          && data.members.diff(resource.data.members).affectedKeys().hasOnly([uid])
+          && data.members[uid].keys().hasOnly(['name','instrument']) && identity(data.members[uid]);
+      }
+      function managing(data) {
+        let old = resource.data;
+        let last = data.ids[data.ids.size()-1];
+        return owner() && (
+          data.diff(old).affectedKeys().hasOnly(['church','name'])
+          || (data.ids.size() < old.ids.size() && old.ids.hasAll(data.ids)
+            && data.members.diff(old.members).changedKeys().size() == 0)
+          || (data.ids == old.ids.concat([last])
+            && data.members.diff(old.members).affectedKeys().hasOnly([last])
+            && data.members[last] == get(/databases/$(database)/documents/worshipTeams/$(teamId)/requests/$(last)).data)
+        );
+      }
+      function leaving(data) {
+        let uid = request.auth.uid;
+        return uid in resource.data.ids && uid != resource.data.owner
+          && data.diff(resource.data).affectedKeys().hasOnly(['ids','members'])
+          && data.ids == resource.data.ids.removeAll([uid])
+          && data.members.diff(resource.data.members).affectedKeys().hasOnly([uid]);
+      }
+      allow get, list: if musician() && request.auth.uid in resource.data.ids;
+      allow create: if musician() && teamId.matches('^[a-f0-9-]{36}$')
+        && request.resource.data.owner == request.auth.uid && request.resource.data.ids == [request.auth.uid]
+        && valid(request.resource.data) && identity(request.resource.data.members[request.auth.uid]);
+      allow update: if musician() && request.resource.data.owner == resource.data.owner
+        && valid(request.resource.data) && (managing(request.resource.data) || editingSelf(request.resource.data) || leaving(request.resource.data));
+      allow delete: if owner();
+
+      match /requests/{uid} {
+        function team() {
+          return get(/databases/$(database)/documents/worshipTeams/$(teamId)).data;
+        }
+        allow get, delete: if musician() && (uid == request.auth.uid || team().owner == request.auth.uid);
+        allow list: if musician() && team().owner == request.auth.uid;
+        allow create, update: if musician() && uid == request.auth.uid && !(uid in team().ids)
+          && request.resource.data.keys().hasOnly(['name','instrument']) && identity(request.resource.data);
+      }
+    }
+
     // Cloud song library
     match /songsLibrary/{songId} {
       allow read: if signedIn();

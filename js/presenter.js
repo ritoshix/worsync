@@ -1,9 +1,9 @@
-import { initCues, renderRoster } from './performance.js?v=1.5.8';
-import { duplicateChart } from './chart-import.js?v=1.5.8';
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.5.8';
+import { initCues, renderRoster } from './performance.js?v=1.6.1';
+import { duplicateChart } from './chart-import.js?v=1.6.1';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.1';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.5.8';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.5.8';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.1';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.1';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';

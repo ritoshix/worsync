@@ -841,3 +841,20 @@ body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .c
 #drummerDashboard [data-next-chart] { margin: 12px 0; }
 #drummerDashboard [data-awake] { margin-top: 0; }
 #drummerDashboard .drummer-body { gap: 12px; }
+
+#musicianDialog { overflow-y: auto; padding: 16px; width: min(460px, 94vw); }
+#musicianFields { padding: 0; margin: 0; border: none; display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; gap: 10px; }
+#musicianFields label { display: grid; gap: 4px; font-weight: 650; font-size: 13px; min-width: 0; }
+#musicianFields .profile-check { display: flex; gap: 8px; padding-block: 6px; }
+#musicianFields .select { width: 100%; min-width: 0; }
+.player-values { display: grid; gap: 6px; grid-template-columns: 1fr 1.25fr 1fr; }
+#musicianStatus { position: sticky; top: -16px; padding-block: 10px; color: var(--accent-text); background: var(--surface); font-size: 13px; z-index: 1; }
+#musicianFields summary { cursor: pointer; padding-block: 12px; font-weight: 700; }
+#musicianFields details { border-top: 1px solid var(--border); min-width: 0; }
+#churchPanel :is(input, .song-tools, .account-hint) { margin-bottom: 8px; }
+#churchPanel details { padding-bottom: 8px; }
+#myTeams article { background: var(--surface-2); padding: 12px; margin: 10px 0; border-radius: 12px; overflow-wrap: anywhere; }
+#myTeams article p { font-size: 13px; margin-block: 8px; }
+#myTeams .person { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); padding-block: 8px; }
+#myTeams .person span { flex: 1; min-width: 90px; font-size: 13px; }
+#myTeams code { font-size: 12px; user-select: all; }

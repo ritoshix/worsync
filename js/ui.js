@@ -41,6 +41,10 @@
                 try { localStorage.setItem('worsync_lyric_size', String(size)); } catch (e) {}
             };
             applySize();
+            window.addEventListener('worsync-preferences-applied', () => {
+                size = Number(localStorage.worsync_lyric_size);
+                applySize();
+            });
 
             window.openWorSyncDashboard = function () {
                 if (!root.classList.contains('show-public-landing')) return;
@@ -80,6 +84,7 @@
         lyricsButtons.forEach(button => button.setAttribute('aria-pressed', enabled));
     }
     try { setLyricsOnly(localStorage.getItem('worsync_lyrics_only') === '1'); } catch {}
+    window.addEventListener('worsync-preferences-applied', () => setLyricsOnly(localStorage.worsync_lyrics_only === '1'));
     lyricsButtons.forEach(button => button.addEventListener('click', () => {
         const enabled = !document.body.classList.contains('lyrics-only');
         setLyricsOnly(enabled);

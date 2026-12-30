@@ -1,6 +1,6 @@
 import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js';
 import { initPixabay } from './pixabay.js';
-import { convertPastedChart } from './chart-import.js?v=1.5.8';
+import { convertPastedChart } from './chart-import.js?v=1.6.1';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);

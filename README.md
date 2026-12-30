@@ -292,7 +292,25 @@ Authentication
 
 Firebase Authentication provides the authentication layer used by the application.
 
-The current project uses anonymous authentication.
+WorSync supports guest access, Google sign-in and email/password accounts.
+
+### Musician profiles and teams (v1.6.1)
+
+Open **Account → Profile & worship teams** after signing in with Google or email/password. **Save on device** updates the local profile and playing preferences. **Sync now** is manual so another device cannot interrupt a performance. On first sync, an existing cloud profile supplies the settings and the device adds its favorites. Later syncs merge independent changes relative to the last sync on this browser. If both devices changed the same setting, the musician chooses which version to keep. Run Sync now on the sending device and then the receiving device.
+
+Favorites use a per-account local list after the first sync. Display and playing settings remain applied to this browser until changed. Notes, history, plans and media stay local.
+
+* `musicianProfiles/{uid}` stores private preferences and up to 2,000 favorite song IDs.
+* `worshipTeams/{teamId}` holds church and team names, the leader ID and up to 100 members. Each member shares a display name and instrument with the roster. Use **Update my role** to publish a changed name or instrument.
+* `worshipTeams/{teamId}/requests/{uid}` holds requests to join. The leader shares the private team code and uses **Review requests** to approve or decline. Members use **Refresh teams** after approval. A team code is separate from a room code.
+
+Deploy the included Firestore rules from the repository root with an authorized Firebase CLI account before enabling these cloud features.
+
+```sh
+firebase deploy --only firestore:rules --project worsync
+```
+
+For local access tests, start a Firestore emulator on port 8089 using project `demo-worsync` and this repository's rules, then run `node tests/teams-emulator.cjs`.
 
 Cloud Firestore
 

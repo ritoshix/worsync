@@ -1,11 +1,12 @@
-import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.5.8';
-import { initLibraryTools, appendSongs } from './library-tools.js?v=1.5.8';
-import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.5.8';
+import { initMusicians } from './musicians.js?v=1.6.1';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.6.1';
+import { initLibraryTools, appendSongs } from './library-tools.js?v=1.6.1';
+import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.6.1';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.5.8';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.6.1';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -233,7 +234,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.5.8');
+        const { openAdminDashboard } = await import('./admin.js?v=1.6.1');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -871,11 +872,34 @@ async function appendRoom(charts) {
     });
 }
 
+function favoritesKey() {
+    const user = auth.currentUser;
+    const personal = 'worsync_favorites_' + user?.uid;
+    return user && !user.isAnonymous && localStorage.getItem(personal) !== null ? personal : 'worsync_favorites';
+}
 const tools = initLibraryTools({
+    favoritesKey,
     refresh: refreshLibraryPage, notify: toast, replacePersonal, appendRoom,
     target: () => $('libraryTarget').value,
     setlist: () => $('libraryTarget').value === 'room' ? (roomSetlistReady() ? roomSetlist : []) : personalSetlist,
     showSet: () => setLibraryView('set')
+});
+
+window.addEventListener('worsync-account-change', () => {
+    tools.reload();
+    refreshLibraryPage();
+});
+initMusicians({
+    sdk: roomSdk, db, auth, favoritesKey,
+    apply(profile) {
+        capoFret = profile.capo;
+        personalTranspose = profile.transpose;
+        renderPersonalSettings();
+        renderSongContent(true);
+        tools.reload();
+        refreshLibraryPage();
+        window.dispatchEvent(new Event('worsync-preferences-applied'));
+    }
 });
 
 function personalRowActions(song) {

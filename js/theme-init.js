@@ -75,6 +75,7 @@
     }
     const current = () => read('worsync_theme') === 'light' ? 'light' : 'dark';
     render(current());
+    window.addEventListener('worsync-preferences-applied', () => render(current()));
     window.toggleTheme = () => {
         const next = root.dataset.theme === 'light' ? 'dark' : 'light';
         try { localStorage.setItem('worsync_theme', next); } catch {}
