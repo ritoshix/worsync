@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
-    <script src="js/theme-init.js?v=1.6.4"></script>
+    <script src="js/theme-init.js?v=1.6.5"></script>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.6.4">
-    <link rel="stylesheet" href="css/presenter.css?v=1.6.4">
+    <link rel="stylesheet" href="css/style.css?v=1.6.5">
+    <link rel="stylesheet" href="css/presenter.css?v=1.6.5">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -39,6 +39,8 @@
                     <button class="btn btn-ghost btn-sm" id="addPhoto">Photo</button>
                     <button class="btn btn-ghost btn-sm" id="addVideo">Video</button>
                     <button class="btn btn-ghost btn-sm" id="addDeck">PowerPoint / PDF</button>
+                    <button class="btn btn-ghost btn-sm" id="welcomeCue">Welcome</button>
+                    <button class="btn btn-ghost btn-sm" id="closingCue">Closing</button>
                 </div>
                 <p class="presenter-hint">Preview an item, then add it to the playlist or choose Go live.</p>
                 <div id="rundown" hidden>
@@ -134,6 +136,7 @@
                     <button id="newChart" class="btn btn-primary btn-sm">+ Add song</button>
                     <button id="editChart" class="btn btn-ghost btn-sm" disabled>Edit song</button>
                     <button id="designSlide" class="btn btn-ghost btn-sm">Slide design</button>
+                    <button id="openTheme" class="btn btn-ghost btn-sm">Service theme</button>
                     <button id="organizeSlides" class="btn btn-ghost btn-sm" disabled>Organize slides</button>
                 </div>
                 <div id="presenterSlides" class="presenter-slides" data-layout="list"></div>
@@ -480,6 +483,59 @@
         <div id="presenterLibrarySongs" class="presenter-list"></div>
     </dialog>
 
+    <dialog id="themeManager" class="presenter-panel studio" aria-labelledby="themeHeading">
+        <header><h2 id="themeHeading">Service theme</h2><button id="cancelTheme" class="btn btn-ghost btn-sm">Cancel</button></header>
+        <div class="theme-workspace">
+            <form id="serviceStyle">
+                <h3>Church branding</h3>
+                <label>Church name<input class="field" name="church" maxlength="64" placeholder="Your church"></label>
+                <label>Welcome screen<input class="field" name="welcome" maxlength="150" placeholder="Welcome"></label>
+                <label>Closing screen<input class="field" name="closing" maxlength="150" placeholder="Thank you for joining us"></label>
+                <label class="theme-check"><input type="checkbox" name="watermark">Show church logo in the top right</label>
+                <p class="presenter-hint">Uses the logo in Projector settings on this device.</p>
+                <p id="markHint" role="status"></p>
+                <h3>Colors and motion</h3>
+                <div id="themePalettes"></div>
+                <div class="theme-colors">
+                    <label>Start<input name="first" type="color"></label>
+                    <label>End<input name="second" type="color"></label>
+                    <label>Caption<input name="accent" type="color"></label>
+                    <label>Text<input name="color" type="color"></label>
+                </div>
+                <div class="studio-grid">
+                    <label>Motion<select class="select" name="motion"><option value="drift">Drift</option><option value="pulse">Pulse</option><option value="still">Still</option></select></label>
+                    <label>Cycle in seconds<input name="speed" type="range" min="5" max="40"></label>
+                </div>
+                <label>Background<select class="select" name="media"></select></label>
+                <h3>Global text style</h3>
+                <div class="studio-grid">
+                    <label>Font<select class="select" name="font"><option value="system-ui">System</option><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option></select></label>
+                    <label>Weight<select class="select" name="weight"><option value="400">Regular</option><option value="600">Semibold</option><option value="750">Bold</option><option value="900">Heavy</option></select></label>
+                </div>
+                <label>Size <output id="themeScale"></output><input name="size" type="range" min="40" max="200"></label>
+                <h3>Content templates</h3>
+                <p class="presenter-hint">Templates override global styles. Save your own in Slide design.</p>
+                <label>Worship lyrics<select class="select" name="lyrics"></select></label>
+                <label>Bible verses<select class="select" name="scripture"></select></label>
+                <label>Announcements and greetings<select class="select" name="announcement"></select></label>
+                <label class="theme-check"><input type="checkbox" name="preserve">Keep individual slide designs on top</label>
+            </form>
+            <section class="theme-review">
+                <label>Preview<select class="select" id="themeSample">
+                    <option value="current">Selected slide</option><option value="welcome">Welcome</option>
+                    <option value="lyrics">Worship lyrics</option><option value="scripture">Bible passage</option>
+                    <option value="announcement">Announcement</option><option value="closing">Closing</option>
+                </select></label>
+                <div class="presenter-frame" id="themePreview"><p id="themeText"></p></div>
+                <p class="presenter-hint">Applies to text slides across the service. Live output stays unchanged until the next cue.</p>
+                <h3>Saved themes</h3>
+                <div class="theme-pair"><select class="select" id="themeLibrary" aria-label="Saved themes"></select><button class="btn btn-ghost btn-sm" id="deleteTheme">Delete</button></div>
+                <div class="theme-pair"><input class="field" id="themeName" maxlength="50" aria-label="Theme name" placeholder="Theme name"><button class="btn btn-ghost btn-sm" id="saveTheme">Save theme</button></div>
+                <p id="themeNote" role="status"></p>
+            </section>
+        </div>
+        <footer><button class="btn btn-ghost btn-sm" id="removeTheme">Turn off theme</button><button class="btn btn-primary btn-sm" id="applyTheme">Apply to service</button></footer>
+    </dialog>
     <div id="projectorOutput" class="projector-output hidden">
         <section id="stageScreen" hidden>
             <header><strong id="stageTitle">Waiting for Presenter</strong><span id="stageMusic"></span><time id="stageClock"></time></header>
@@ -492,6 +548,6 @@
         <button id="projectorAudio" class="btn btn-ghost btn-sm hidden" type="button">Enable sound</button>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.6.4"></script>
+    <script type="module" src="js/presenter.js?v=1.6.5"></script>
 </body>
 </html>

@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.5', 'Church branding and service themes', [
+        'Personalize welcome and closing screens with your church name, colors and optional logo watermark.',
+        'Choose templates for lyrics, Bible passages and announcements or reuse your own slide designs.',
+        'Preview fonts, motion and saved backgrounds, then apply a theme to your service and save it with the plan.'
+    ]],
     ['v1.6.4', 'PowerPoint and PDF slides', [
         'Import PDF and PowerPoint (.pptx) files from the Presenter service playlist.',
         'Preview individual pages and go live using the existing slide controls.',

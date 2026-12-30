@@ -1,6 +1,7 @@
-import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.4';
+import { slideTemplates } from './service-theme.js?v=1.6.5';
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.5';
 import { initPixabay } from './pixabay.js';
-import { convertPastedChart } from './chart-import.js?v=1.6.4';
+import { convertPastedChart } from './chart-import.js?v=1.6.5';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);
@@ -307,7 +308,8 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
         $('toggleTemplates').setAttribute('aria-expanded', String(!box.hidden));
     };
     function options() {
-        $('templateList').replaceChildren(new Option('Choose a template',''), ...Array.from(templates.keys(), name => new Option(name,name)));
+        $('templateList').replaceChildren(new Option('Choose a template',''),
+            ...Object.keys(slideTemplates).map(name => new Option(name,'preset:'+name)), ...Array.from(templates.keys(), name => new Option(name,name)));
     }
     function showSlide(i) {
         cancelSearch();
@@ -380,7 +382,7 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
     const cancelSearch = initPixabay(storeMedia);
     $('templateList').onchange = event => {
         cancelSearch();
-        const template = templates.get(event.target.value);
+        const template = templates.get(event.target.value) || slideTemplates[event.target.value.slice(7)];
         if (template) {
             fill(template);
             change(draft());

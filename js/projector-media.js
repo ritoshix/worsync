@@ -1,5 +1,5 @@
-import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.4';
-import { timerLabel } from './service-tools.js?v=1.6.4';
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.5';
+import { timerLabel } from './service-tools.js?v=1.6.5';
 
 const $ = id => document.getElementById(id);
 const types = { image: ['image/jpeg','image/png','image/webp'], video: ['video/mp4','video/webm'] };

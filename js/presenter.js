@@ -1,12 +1,13 @@
-import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.6.4';
-import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.4';
-import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.4';
-import { initCues, renderRoster } from './performance.js?v=1.6.4';
-import { duplicateChart } from './chart-import.js?v=1.6.4';
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.4';
+import { initServiceTheme, serviceDesign } from './service-theme.js?v=1.6.5';
+import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.6.5';
+import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.6.5';
+import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.6.5';
+import { initCues, renderRoster } from './performance.js?v=1.6.5';
+import { duplicateChart } from './chart-import.js?v=1.6.5';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.6.5';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.4';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.4';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.6.5';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.6.5';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -50,6 +51,18 @@ function paintFrame(frame, lyrics, data = {}) {
         design = { font: 'system-ui', align: 'center', color: '#ffffff', shadow: 6, outline: 1, ...design };
         if (keyed) design.media = '';
     }
+    const branded = !blank && !keyed && !['drummer','countdown','media'].includes(mode);
+    if (branded && design?.backdrop) background = design.backdrop;
+    let mark = frame.querySelector('.brand-mark');
+    if (branded && design?.watermark) {
+        if (!mark) {
+            mark = new Image();
+            mark.alt = '';
+            mark.className = 'brand-mark';
+            frame.append(mark);
+        }
+        if (mark.src !== design.watermark) mark.src = design.watermark;
+    } else mark?.remove();
     frame.dataset.blank = String(blank);
     frame.dataset.mode = mode;
     frame.dataset.motion = ['drift', 'pulse', 'still'].includes(background.motion) ? background.motion : 'still';
@@ -72,7 +85,10 @@ function paintFrame(frame, lyrics, data = {}) {
         reference.className = 'projector-caption';
         frame.append(reference);
     }
-    if (reference) reference.textContent = caption;
+    if (reference) {
+        reference.textContent = caption;
+        reference.style.color = branded && design?.accent || '';
+    }
     decorate(frame, lyrics, asset ? null : design, mode, blank);
     paintAsset(frame, blank ? null : asset, playback);
     if (!drummer || mode !== 'drummer') return;
@@ -304,7 +320,25 @@ function bootPresenter() {
         return {live, room, countdown, next:index >= 0 ? playlist[index+1]?.chart.title : ''};
     }, status);
     let heldFrame = null, showingLogo = false, lastFrame;
-    const logo = initLogo(status, () => { if (showingLogo) sendOutput(); });
+    const logo = initLogo(status, () => {
+        updatePreview();
+        if (showingLogo) sendOutput();
+    });
+    const themes = initServiceTheme({
+        logo,
+        paint:data => paintFrame($('themePreview'),$('themeText'),data),
+        refresh:message => { updatePreview(); status(message); },
+        choose:cue => {
+            chooseServiceCue(cue);
+            status('Greeting ready. Add it to your playlist or choose Go live.');
+        },
+        sample:() => {
+            const slide = slides[selected];
+            if (!slide || isMedia(song)) return null;
+            const frame = makeFrame(slide,song,false);
+            return {kind:song.kind, text:slide.text, caption:frame.caption, design:resolveDesign(currentDesign(),slide)};
+        }
+    });
     try { $('cueEffect').value = localStorage.getItem('worsync_effect') || ''; } catch {}
     $('cueEffect').onchange = () => {
         try { localStorage.setItem('worsync_effect', $('cueEffect').value); } catch {}
@@ -392,7 +426,7 @@ function bootPresenter() {
     const currentDesign = () => planDesign === undefined ? designFor(song?.id) : planDesign;
     function slideDesign(slide, saved = currentDesign()) {
         // Edited lyrics can exceed the line count used by the chart parser.
-        return resolveDesign(saved, slide) || (slide?.edited ? {
+        return serviceDesign(themes.current(),song?.kind,resolveDesign(saved,slide),logo()) || (slide?.edited ? {
             font: 'system-ui', align: 'center', color: '#ffffff', shadow: 6, outline: 0
         } : null);
     }
@@ -828,7 +862,9 @@ function bootPresenter() {
         preview: (design, slide, chart) => {
             const frame = chart && slide ? makeFrame(slide, chart, false)
                 : { text: 'WorSync Presenter', blank: false, background };
-            paintFrame($('designPreview'), $('designText'), { ...frame, design });
+            const theme = themes.current();
+            const themed = serviceDesign(theme && {...theme,preserve:true},chart?.kind,design,logo());
+            paintFrame($('designPreview'), $('designText'), { ...frame, design:themed });
         },
         isAdmin: async () => {
             try { return (await auth?.currentUser?.getIdTokenResult())?.claims.admin === true; }
@@ -1090,13 +1126,14 @@ function bootPresenter() {
         ...item,
         design: item.id === playlistCursor && item.chart.id === song?.id && fromPlaylist
             ? currentDesign() : 'design' in item ? item.design : designFor(item.chart.id)
-    })), (items, start) => {
+    })), (items, start, theme) => {
         if (!savePlaylist(items)) return false;
+        if (theme !== undefined && !themes.restore(theme)) status('Could not restore the saved theme. Check device storage.');
         rundown.reset(start);
         playlistCursor = null;
         updatePreview();
         return true;
-    }, playlistStatus);
+    }, playlistStatus, themes.current);
 
     function stepPlaylist(offset) {
         const index = playlist.findIndex(({ id }) => id === playlistCursor);
