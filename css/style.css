@@ -870,3 +870,7 @@ body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .c
 .remote-keys [aria-pressed=true] { border-color:var(--accent); color:var(--accent-text); background:var(--accent-soft); }
 .remote-keys [hidden] { display:none; }
 #remoteDialog button:disabled { opacity:.42; }
+
+.native-app :is(.desktop-presenter, #accountGoogle, #accountGoogleExisting, [data-install]) {
+    display: none !important;
+}

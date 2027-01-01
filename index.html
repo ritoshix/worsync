@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.6.8"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.6.8">
+    <script src="js/theme-init.js?v=1.6.9"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.6.9">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -166,7 +166,7 @@ We lift our hearts in song</pre>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button type="button" class="btn btn-ghost btn-sm hidden" data-install>Install WorSync</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.6.8</span>
+                What's new <span id="appVersion">v1.6.9</span>
             </button>
         </footer>
     </div>
@@ -343,9 +343,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Tap Install WorSync on the welcome or home screen to add the app to your Android device.</li>
-            <li>If the install prompt is unavailable, follow the Chrome instructions in the app.</li>
-            <li>Launch from your home screen to use WorSync without browser tabs. Open it online first to cache songs.</li>
+            <li>WorSync now has Android and iOS test builds with the app and Firebase libraries bundled locally.</li>
+            <li>Mobile builds support guest and email sign-in. Google sign-in remains available in the browser.</li>
+            <li>Keep awake uses device controls during Stage and Drummer Mode in the mobile apps.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -780,9 +780,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.6.8"></script>
+    <script src="js/ui.js?v=1.6.9"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.6.8"></script>
+    <script type="module" src="js/app.js?v=1.6.9"></script>
 </body>
 </html>

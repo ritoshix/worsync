@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.9', 'Mobile apps', [
+        'WorSync now has Android and iOS test builds with the app and Firebase libraries bundled locally.',
+        'Mobile builds support guest and email sign-in. Google sign-in remains available in the browser.',
+        'Keep awake uses device controls during Stage and Drummer Mode in the mobile apps.'
+    ]],
     ['v1.6.8', 'Android installation', [
         'Tap Install WorSync on the welcome or home screen to add the app to your Android device.',
         'If the install prompt is unavailable, follow the Chrome instructions in the app.',

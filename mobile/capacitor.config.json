@@ -1,0 +1,7 @@
+{
+  "appId": "app.worsync.chords",
+  "appName": "WorSync Chords",
+  "webDir": "www",
+  "backgroundColor": "#17181a",
+  "ios": { "contentInset": "never" }
+}

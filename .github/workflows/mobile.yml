@@ -1,0 +1,58 @@
+name: WorSync mobile builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            os: ubuntu-latest
+            file: WorSync-Android-debug.apk
+          - platform: ios
+            os: macos-latest
+            file: WorSync-iOS-Simulator.zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run platform -- ${{ matrix.platform }}
+      - name: Build and verify test APK
+        if: matrix.platform == 'android'
+        run: |
+          (cd android && ./gradlew --no-daemon assembleDebug)
+          cp android/app/build/outputs/apk/debug/app-debug.apk WorSync-Android-debug.apk
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify WorSync-Android-debug.apk
+      - name: Build iOS Simulator app
+        if: matrix.platform == 'ios'
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO -quiet build
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/App.app WorSync-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorSync-${{ matrix.platform }}
+          path: mobile/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 30

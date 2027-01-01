@@ -1,7 +1,7 @@
-import { slideTemplates } from './service-theme.js?v=1.6.8';
-import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.8';
+import { slideTemplates } from './service-theme.js?v=1.6.9';
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.9';
 import { initPixabay } from './pixabay.js';
-import { convertPastedChart } from './chart-import.js?v=1.6.8';
+import { convertPastedChart } from './chart-import.js?v=1.6.9';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);

@@ -92,6 +92,8 @@
     }));
 
     const controls = document.querySelectorAll('[data-awake]');
+    const requestLock = window.worsyncMobile?.requestScreenLock ||
+        (navigator.wakeLock && (() => navigator.wakeLock.request('screen')));
     let wanted = false;
     let pending = false;
     let lock = null;
@@ -99,10 +101,10 @@
         controls.forEach(button => {
             button.setAttribute('aria-pressed', Boolean(lock));
             button.textContent = label;
-            button.disabled = pending || !navigator.wakeLock;
+            button.disabled = pending || !requestLock;
         });
     }
-    if (!navigator.wakeLock) {
+    if (!requestLock) {
         paint('Keep awake unavailable');
         return;
     }
@@ -119,7 +121,7 @@
         pending = true;
         paint('Requesting…');
         try {
-            const next = await navigator.wakeLock.request('screen');
+            const next = await requestLock();
             if (!wanted || document.hidden) {
                 next.release().catch(() => {});
                 return;
@@ -157,6 +159,7 @@
 
 // Keep installation independent of Firebase startup and room state.
 (function () {
+    if (window.worsyncMobile) return;
     const buttons = document.querySelectorAll('[data-install]');
     const standalone = matchMedia('(display-mode: standalone)');
     const android = /Android/i.test(navigator.userAgent);

@@ -1,4 +1,4 @@
-import {mediaCache} from './media-library.js?v=1.6.8';
+import {mediaCache} from './media-library.js?v=1.6.9';
 
 const $ = id => document.getElementById(id);
 const prefix = '/service-decks/';

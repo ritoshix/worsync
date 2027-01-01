@@ -1,4 +1,4 @@
-import { renderReleaseHistory } from './releases.js?v=1.6.8';
+import { renderReleaseHistory } from './releases.js?v=1.6.9';
 import {
     collection, doc, documentId, getDocsFromServer, limit, orderBy, query,
     runTransaction, startAfter, updateDoc, deleteDoc, where
@@ -197,12 +197,15 @@ export function openAdminDashboard(auth, db, readSongKey) {
             if (view === 'users') {
                 const token = await auth.currentUser?.getIdToken();
                 if (!token) throw new Error('Sign in to WorSync first.');
-                const response = await fetch('/api/admin-users', {
+                const options = {
                     method: 'POST',
                     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify(cursor ? { pageToken: cursor } : {}),
                     cache: 'no-store'
-                });
+                };
+                const response = window.worsyncMobile
+                    ? await window.worsyncMobile.listUsers(options)
+                    : await fetch('/api/admin-users', options);
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'Could not load users.');
                 next = data.nextPageToken;
