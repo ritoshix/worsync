@@ -122,7 +122,7 @@ The Live Stage system is intended to keep the team musically aligned while allow
 
 WorSync includes a web app manifest and service worker to support Progressive Web App functionality.
 
-This provides a foundation for an installable application experience on supported browsers and devices.
+On Android, open [WorSync](https://worsync.vercel.app) in Chrome while online. Tap **Install WorSync** in the welcome or home footer. If Chrome does not offer a prompt, use **⋮ → Add to Home screen → Install**. A shortcut may be the only option in some browsers. Open the library online to cache songs before rehearsal. Cloud rooms require internet.
 
 ⸻
 

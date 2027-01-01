@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.6.7"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.6.7">
+    <script src="js/theme-init.js?v=1.6.8"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.6.8">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -78,6 +78,7 @@ We lift our hearts in song</pre>
 
         <footer class="public-footer public-container">
             <span data-app-credit></span>
+            <button type="button" class="btn btn-ghost btn-sm hidden" data-install>Install WorSync</button>
             <span>Installable on supported browsers. Live room sync requires internet.</span>
         </footer>
     </div>
@@ -163,8 +164,9 @@ We lift our hearts in song</pre>
         <footer class="setup-foot">
             <p>© 2026 WorSync. All rights reserved. | Created by: <b>Christian Javier</b></p>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
+            <button type="button" class="btn btn-ghost btn-sm hidden" data-install>Install WorSync</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.6.7</span>
+                What's new <span id="appVersion">v1.6.8</span>
             </button>
         </footer>
     </div>
@@ -328,12 +330,22 @@ We lift our hearts in song</pre>
         </div>
         <div class="remote-head"><p id="remoteStatus" role="status"></p><button class="btn btn-ghost btn-sm" data-remote="check">Refresh</button></div>
     </dialog>
+    <dialog id="installHelp" class="release-notes card" aria-labelledby="installTitle">
+        <h2 id="installTitle">Install WorSync on Android</h2>
+        <ol>
+            <li>Open this page in Chrome while online.</li>
+            <li>Tap the three dots and choose <b>Add to Home screen</b>.</li>
+            <li>Choose <b>Install</b> if available, or create a shortcut.</li>
+        </ol>
+        <p>If WorSync is already installed, open it from your app list.</p>
+        <form method="dialog"><button class="btn btn-primary" autofocus>Got it</button></form>
+    </dialog>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Presenter desktop 1.6.7 can share a saved set or service playlist on trusted local Wi-Fi without internet.</li>
-            <li>Scan the laptop QR code and enter the PIN in your phone browser to follow songs, sections, key and BPM.</li>
-            <li>Choose chords, lyrics or drummer view and adjust personal capo and transpose locally.</li>
+            <li>Tap Install WorSync on the welcome or home screen to add the app to your Android device.</li>
+            <li>If the install prompt is unavailable, follow the Chrome instructions in the app.</li>
+            <li>Launch from your home screen to use WorSync without browser tabs. Open it online first to cache songs.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -768,9 +780,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.6.7"></script>
+    <script src="js/ui.js?v=1.6.8"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.6.7"></script>
+    <script type="module" src="js/app.js?v=1.6.8"></script>
 </body>
 </html>

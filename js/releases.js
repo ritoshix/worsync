@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.6.8', 'Android installation', [
+        'Tap Install WorSync on the welcome or home screen to add the app to your Android device.',
+        'If the install prompt is unavailable, follow the Chrome instructions in the app.',
+        'Launch from your home screen to use WorSync without browser tabs. Open it online first to cache songs.'
+    ]],
     ['v1.6.7', 'Local Wi-Fi rooms', [
         'Presenter desktop 1.6.7 can share a saved set or service playlist on trusted local Wi-Fi without internet.',
         'Scan the laptop QR code and enter the PIN in your phone browser to follow songs, sections, key and BPM.',

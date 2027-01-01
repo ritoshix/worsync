@@ -244,7 +244,7 @@ textarea.field { resize: vertical; min-height: 160px; line-height: 1.5; }
 .song-preview-chart .section-card { cursor: default; }
 .song-preview-chart .section-card + .section-card { margin-top: 8px; }
 .release-notes h2 { font-size: 20px; }
-.release-notes ul { margin: 14px 0 20px; padding-left: 20px; color: var(--muted); }
+.release-notes ul, .release-notes ol { margin: 14px 0 20px; padding-left: 20px; color: var(--muted); }
 .release-notes li + li { margin-top: 8px; }
 .release-notes form { display: flex; justify-content: flex-end; }
 

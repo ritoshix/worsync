@@ -154,3 +154,46 @@
         release();
     });
 })();
+
+// Keep installation independent of Firebase startup and room state.
+(function () {
+    const buttons = document.querySelectorAll('[data-install]');
+    const standalone = matchMedia('(display-mode: standalone)');
+    const android = /Android/i.test(navigator.userAgent);
+    let pending;
+    let installed = false;
+
+    function render() {
+        const hide = installed || standalone.matches || (!android && !pending);
+        buttons.forEach(button => button.classList.toggle('hidden', hide));
+    }
+
+    window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        pending = event;
+        render();
+    });
+    window.addEventListener('appinstalled', () => {
+        installed = true;
+        pending = null;
+        document.getElementById('installHelp').close();
+        render();
+    });
+    standalone.addEventListener('change', render);
+    buttons.forEach(button => button.addEventListener('click', async () => {
+        const promptEvent = pending;
+        pending = null; // Each browser prompt can only be opened once.
+        if (promptEvent) {
+            try {
+                await promptEvent.prompt();
+                if ((await promptEvent.userChoice).outcome === 'accepted') installed = true;
+                render();
+                return;
+            } catch {
+                render();
+            }
+        }
+        if (android && !installed) document.getElementById('installHelp').showModal();
+    }));
+    render();
+})();
