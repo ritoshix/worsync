@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const platform = process.argv[2];
@@ -25,6 +25,9 @@ async function splash(file) {
 }
 if (platform === 'android') {
     const root = 'android/app/src/main';
+    for (const file of ['MainActivity.java', 'SongSearch.java']) {
+        await copyFile('search/' + file, root + '/java/app/worsync/chords/' + file);
+    }
     await edit('android/app/build.gradle', s => s.replace(/versionName "[^"]+"/, 'versionName "' + version + '"')
         .replace(/applicationId "[^"]+"/, 'applicationId "app.worsync.mobile"')
         .replace(/buildTypes \{(?!\s*debug)/, 'buildTypes {\n        debug { applicationIdSuffix ".debug" }')
@@ -41,6 +44,10 @@ if (platform === 'android') {
         if (existsSync(file)) await splash(file);
     }
 } else {
+    // SceneDelegate is already part of the generated Xcode target.
+    const plugin = await readFile('search/SongSearch.swift','utf8');
+    await edit('ios/App/App/SceneDelegate.swift', s => s.split('// WorSync search plugin')[0].trimEnd()
+        .replace('= CAPBridgeViewController()', '= SongBridgeController()') + '\n\n// WorSync search plugin\n' + plugin);
     await edit('ios/App/App.xcodeproj/project.pbxproj', s => s
         .replace(/MARKETING_VERSION = [^;]+;/g, 'MARKETING_VERSION = ' + version + ';')
         .replace(/CURRENT_PROJECT_VERSION = \d+;/g, 'CURRENT_PROJECT_VERSION = ' + code + ';'));

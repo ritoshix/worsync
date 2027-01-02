@@ -51,3 +51,14 @@ test('import review rejects links, binary and oversize input and targets repeate
     assert.deepEqual(links.map(link => link.name), ['Chorus','Chorus']);
     assert.equal(song.text.slice(links[1].start), '[Chorus]\nLast line');
 });
+
+test('song searches keep special characters in the query and only use approved HTTPS sources', async () => {
+    const {chartSources} = await import('../js/chart-import.js');
+    assert.equal(chartSources.length,4);
+    for (const source of chartSources) {
+        const term = 'Title & artist #1?';
+        const url = new URL(source.prefix + encodeURIComponent(term));
+        assert.ok(['https://www.ultimate-guitar.com','https://genius.com','https://www.google.com'].includes(url.origin));
+        assert.ok((url.searchParams.get('q') || url.searchParams.get('value')).endsWith(term));
+    }
+});

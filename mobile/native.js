@@ -3,11 +3,13 @@ import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
 import { Clipboard } from '@capacitor/clipboard';
 import { App } from '@capacitor/app';
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 if (Capacitor.isNativePlatform()) {
+    const browser = registerPlugin('SongSearch');
     window.worsyncMobile = {
+        browseCharts: Capacitor.isPluginAvailable('SongSearch') ? options => browser.open(options) : null,
         async shareBackup(path, data) {
             const {uri} = await Filesystem.writeFile({path, data, directory:Directory.Cache, encoding:Encoding.UTF8});
             await Share.share({files:[uri], title:'Save WorSync backup'});

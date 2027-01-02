@@ -132,6 +132,13 @@ export function sectionLinks(text) {
         ({name: match[1].trim(), start: match.index, end: match.index + match[0].length}));
 }
 
+export const chartSources = [
+    {name:'Genius', prefix:'https://genius.com/search?q='},
+    {name:'ArkJuander', prefix:'https://www.google.com/search?q=site%3Aarkjuander.com%20'},
+    {name:'WorshipChords', prefix:'https://www.google.com/search?q=site%3Aworshipchords.com%20'},
+    {name:'Ultimate Guitar', prefix:'https://www.ultimate-guitar.com/search.php?search_type=title&value='}
+];
+
 export function initChartImport({panel, fields, heading, duplicate, visible}) {
     const original = heading.textContent;
     const mobile = window.worsyncMobile;
@@ -140,9 +147,10 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
         <label for="chartQuery">Song title or artist</label>
         <div class="chart-actions">
             <input id="chartQuery" class="field" type="search" placeholder="Find a song" maxlength="200">
-            <a id="chartSearch" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">${mobile ? 'Search Ultimate Guitar' : 'Ultimate Guitar ↗'}</a>
+            <a id="chartSearch" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">${mobile ? 'Search' : 'Search ↗'}</a>
         </div>
-        <p class="chart-help">${mobile ? 'Close the in-app browser after copying a chart you can share.' : 'Search opens separately. Copy a chart you can share and return here.'} Tap Import to read the clipboard and review the song.</p>
+        <div class="chart-sources" role="group" aria-label="Search source"></div>
+        <p class="chart-help">${mobile?.browseCharts ? 'Copy a chart you can share and tap the floating Import button.' : 'Copy a chart you can share and return here to import.'} Import reads copied text. ArkJuander and WorshipChords use Google site search.</p>
         <div class="chart-actions">
             <button id="chartImport" class="btn btn-primary btn-sm" type="button">Import</button>
             <button id="chartFileButton" class="btn btn-ghost btn-sm" type="button">Open TXT</button>
@@ -181,8 +189,18 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
         }
     };
     fields.text.addEventListener('input', render);
+    let index = chartSources.length - 1;
+    const tabs = chartSources.map(({name}, i) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.textContent = name;
+        tab.onclick = () => { index = i; updateSearch(); };
+        panel.querySelector('.chart-sources').append(tab);
+        return tab;
+    });
     function updateSearch() {
-        search.href = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent(query.value.trim());
+        search.href = chartSources[index].prefix + encodeURIComponent(query.value.trim());
+        tabs.forEach((tab,i) => tab.setAttribute('aria-pressed', i === index));
     }
     search.onclick = async event => {
         error.textContent = '';
@@ -196,7 +214,16 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
         if (!mobile) return;
         event.preventDefault();
         query.blur();
-        try { await mobile.openSongSearch(search.href); }
+        try {
+            if (!mobile.browseCharts) return await mobile.openSongSearch(search.href);
+            const result = await mobile.browseCharts({query:query.value.trim(), index, sources:chartSources});
+            if (!visible()) return;
+            query.value = result.query;
+            if (Number.isInteger(result.index) && chartSources[result.index]) index = result.index;
+            updateSearch();
+            if (result.action === 'paste') input.focus();
+            if (result.action === 'import') read(clipboardText);
+        }
         catch { error.textContent = 'Search unavailable. Try again online or paste your chart below.'; }
     };
     query.oninput = updateSearch;
@@ -242,8 +269,7 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
             if (current === revision) error.textContent = e.message;
         }
     }
-    get('chartImport').onclick = () => read(async () => {
-        if (input.value.trim()) return input.value;
+    async function clipboardText() {
         let raw;
         try {
             raw = mobile ? await mobile.readChartText() : await navigator.clipboard.readText();
@@ -255,7 +281,8 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
             throw Error('No multiline chart detected. To import a single line, paste it above.');
         }
         return raw;
-    });
+    }
+    get('chartImport').onclick = () => read(() => input.value.trim() ? input.value : clipboardText());
     const file = get('chartFile');
     get('chartFileButton').onclick = () => file.click();
     file.onchange = () => {

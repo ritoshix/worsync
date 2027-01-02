@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.7.3', 'Song search browser', [
+        'Switch between song sources from the Library import screen.',
+        'On Android and iOS, the search bar and floating Import button stay visible while browsing.',
+        'Copy chart text you can share, then tap Import to review the conversion. Paste lyrics opens the manual editor.'
+    ]],
     ['v1.7.2', 'Personal backups and Android releases', [
         'Export a personal backup under Library → Backup and restore.',
         'Merge personal songs and saved library plans without posting them to the cloud.',

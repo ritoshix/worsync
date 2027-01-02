@@ -894,3 +894,10 @@ body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .c
 #addSongModal .form-grid > :nth-child(n+3) { grid-column: 1 / -1; }
 #addSongModal .btn-row > button { padding-inline: 10px; font-size: 13px; }
 #libraryImport { margin-left: auto; }
+
+.chart-sources { display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; }
+.chart-sources button {
+    border:1px solid var(--border); background:var(--surface-2); color:var(--muted);
+    min-height:40px; padding:6px 10px; border-radius:18px; font-size:13px; font-weight:650;
+}
+.chart-sources button[aria-pressed=true] { border-color:var(--accent-text); color:var(--accent-text); }
