@@ -14,7 +14,7 @@ jobs:
         include:
           - platform: android
             os: ubuntu-latest
-            file: WorSync-Android-debug.apk
+            file: android-release/
           - platform: ios
             os: macos-latest
             file: WorSync-iOS-Simulator.zip
@@ -37,12 +37,17 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run platform -- ${{ matrix.platform }}
-      - name: Build and verify test APK
+      - name: Build unsigned release inputs for offline signing
         if: matrix.platform == 'android'
         run: |
-          (cd android && ./gradlew --no-daemon assembleDebug)
-          cp android/app/build/outputs/apk/debug/app-debug.apk WorSync-Android-debug.apk
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify WorSync-Android-debug.apk
+          (cd android && ./gradlew --no-daemon assembleRelease bundleRelease)
+          mkdir android-release
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk android-release/
+          cp android/app/build/outputs/bundle/release/app-release.aab android-release/
+          sdk="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$sdk/aapt" dump badging android-release/app-release-unsigned.apk > "$RUNNER_TEMP/badging"
+          grep -F "package: name='app.worsync.mobile'" "$RUNNER_TEMP/badging"
+          if grep -q 'application-debuggable' "$RUNNER_TEMP/badging"; then exit 1; fi
       - name: Build iOS Simulator app
         if: matrix.platform == 'ios'
         run: |

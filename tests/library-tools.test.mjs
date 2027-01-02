@@ -34,3 +34,38 @@ test('room append skips existing songs, preserves live settings and handles lega
     assert.deepEqual(appendSongs({setlist:[],setlistSongs:[b]},[a]), {setlist:['a'],setlistSongs:[a]});
     assert.equal(room.currentSongId,'b');
 });
+
+import { personalBackup, restoreBackup } from '../js/library-tools.js';
+function store(seed) {
+    const map = new Map(Object.entries(seed));
+    return {map, getItem:key=>map.get(key) ?? null, setItem:(key,value)=>map.set(key,value), removeItem:key=>map.delete(key)};
+}
+test('portable backup merges songs, plans and settings without room, login or upload data', () => {
+    const first = {...a, key:'C'}, second = {...b, key:'D'};
+    const source = store({
+        worsync_personal_setlist: JSON.stringify([first]),
+        worsync_pending_songs: JSON.stringify([first,second]),
+        worsync_service_plans:JSON.stringify([libraryPlan('Evening','',[second],null,()=> 'id')]),
+        worsync_capo_fret:'3', worsync_active_room:'private', firebase:'private'
+    });
+    const backup = personalBackup(source);
+    assert.doesNotMatch(JSON.stringify(backup), /private/);
+    const target = store({worsync_personal_setlist:JSON.stringify([{...first,title:'Local'}])});
+    assert.equal(restoreBackup(target,backup,()=>false),false);
+    assert.equal(target.map.size,1);
+    for (let i=0;i<2;i++) restoreBackup(target,backup,()=>true);
+    assert.deepEqual(JSON.parse(target.getItem('worsync_personal_setlist')).map(s=>s.title),['Local','Second']);
+    assert.equal(JSON.parse(target.getItem('worsync_service_plans')).length,1);
+    assert.equal(target.getItem('worsync_capo_fret'),'3');
+    assert.equal(target.getItem('worsync_pending_songs'),null);
+});
+test('restore validates before writing and rolls back on quota errors', () => {
+    const target = store({worsync_capo_fret:'1'});
+    const backup = personalBackup(target);
+    assert.throws(()=>restoreBackup(target,{...backup,songs:[{}]},()=>true));
+    backup.settings.worsync_capo_fret=4;
+    const write = target.setItem;
+    target.setItem=(key,value)=>{ if(key==='worsync_service_plans') throw Error(); write(key,value); };
+    assert.throws(()=>restoreBackup(target,backup,()=>true),/storage/);
+    assert.deepEqual([...target.map],[['worsync_capo_fret','1']]);
+});

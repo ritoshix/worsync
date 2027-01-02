@@ -1,3 +1,5 @@
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
 import { Clipboard } from '@capacitor/clipboard';
 import { App } from '@capacitor/app';
@@ -6,6 +8,10 @@ import { KeepAwake } from '@capacitor-community/keep-awake';
 
 if (Capacitor.isNativePlatform()) {
     window.worsyncMobile = {
+        async shareBackup(path, data) {
+            const {uri} = await Filesystem.writeFile({path, data, directory:Directory.Cache, encoding:Encoding.UTF8});
+            await Share.share({files:[uri], title:'Save WorSync backup'});
+        },
         openSongSearch(url) {
             return Browser.open({ url, toolbarColor: '#17181a', presentationStyle: 'fullscreen' });
         },

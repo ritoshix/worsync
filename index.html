@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.7.1"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.7.1">
+    <script src="js/theme-init.js?v=1.7.2"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.7.2">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -166,7 +166,7 @@ We lift our hearts in song</pre>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button type="button" class="btn btn-ghost btn-sm hidden" data-install>Install WorSync</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.7.1</span>
+                What's new <span id="appVersion">v1.7.2</span>
             </button>
         </footer>
     </div>
@@ -343,9 +343,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Search Ultimate Guitar in the built-in browser on Android and iOS. Web and Presenter searches open separately.</li>
-            <li>Copy a chart you can share, return to WorSync and tap Import to convert it.</li>
-            <li>Pasted text takes priority. Check the detected details and sections before saving.</li>
+            <li>Export a personal backup under Library → Backup and restore.</li>
+            <li>Merge personal songs and saved library plans without posting them to the cloud.</li>
+            <li>Android release builds install separately from earlier test builds. Keep the old app until you have checked your data.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -403,6 +403,16 @@ We lift our hearts in song</pre>
                     <button id="retryUploads" class="btn btn-ghost btn-sm">Retry uploads</button>
                     <button id="retryCache" class="btn btn-ghost btn-sm">Retry storage</button>
                     <button id="clearCache" class="btn btn-ghost btn-sm">Clear downloads</button>
+                </div>
+            </details>
+            <details class="library-box">
+                <summary>Backup and restore</summary>
+                <p>Save a private JSON file with your personal setlist, pending songs, library plans, capo, transpose and lyrics settings. Keep it somewhere safe.</p>
+                <p>Restored songs stay local. Cloud downloads, room access and accounts are excluded.</p>
+                <div class="song-tools">
+                    <button id="backupExport" class="btn btn-ghost btn-sm">Export backup</button>
+                    <button id="backupRestore" class="btn btn-ghost btn-sm">Restore backup</button>
+                    <input id="backupFile" type="file" accept=".json,application/json" hidden>
                 </div>
             </details>
             <section id="libraryPlans" class="library-box hidden" aria-label="Service plans">
@@ -775,9 +785,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.7.1"></script>
+    <script src="js/ui.js?v=1.7.2"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.7.1"></script>
+    <script type="module" src="js/app.js?v=1.7.2"></script>
 </body>
 </html>

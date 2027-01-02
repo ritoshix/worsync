@@ -2,3 +2,9 @@ node_modules/
 www/
 android/
 ios/
+*.p12
+*.jks
+*.keystore
+password.txt
+*.apk
+*.aab

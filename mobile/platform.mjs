@@ -26,7 +26,10 @@ async function splash(file) {
 if (platform === 'android') {
     const root = 'android/app/src/main';
     await edit('android/app/build.gradle', s => s.replace(/versionName "[^"]+"/, 'versionName "' + version + '"')
+        .replace(/applicationId "[^"]+"/, 'applicationId "app.worsync.mobile"')
+        .replace(/buildTypes \{(?!\s*debug)/, 'buildTypes {\n        debug { applicationIdSuffix ".debug" }')
         .replace(/versionCode \d+/, 'versionCode ' + code));
+    await edit(root + '/res/values/strings.xml', s => s.replaceAll('WorSync Chords', 'WorSync Mobile').replaceAll('app.worsync.chords', 'app.worsync.mobile'));
     await edit(root + '/AndroidManifest.xml', s => s.replace('allowBackup="true"', 'allowBackup="false"'));
     for (const [density, scale] of Object.entries({mdpi:1, hdpi:1.5, xhdpi:2, xxhdpi:3, xxxhdpi:4})) {
         const base = root + '/res/mipmap-' + density + '/ic_launcher';

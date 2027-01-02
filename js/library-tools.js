@@ -160,3 +160,122 @@ export function initLibraryTools({ favoritesKey, refresh, notify, target, setlis
         }
     };
 }
+
+// A portable personal backup never includes Firebase sessions, room access or the shared cache.
+const personalKey = 'worsync_personal_setlist';
+const preferences = {
+    worsync_personal_transpose: [-6,5], worsync_capo_fret: [0,11],
+    worsync_lyric_size: [11,26], worsync_lyrics_only: [0,1]
+};
+const invalid = () => { throw Error('Invalid or unsupported WorSync backup.'); };
+function backupChart(song) {
+    if (!song || typeof song.id !== 'string' || !song.id || song.id.length > 512 ||
+        typeof song.title !== 'string' || !song.title.trim() ||
+        typeof song.text !== 'string' || song.text.length > 30000 ||
+        typeof song.key !== 'string' || (song.artist != null && typeof song.artist !== 'string')) invalid();
+    const bpm = Number(song.bpm || 120);
+    if (!Number.isInteger(bpm) || bpm < 30 || bpm > 300) invalid();
+    return {id:song.id, title:song.title, artist:song.artist || '', key:song.key, bpm, text:song.text,
+        ...(Number.isFinite(song.createdAt) ? {createdAt:song.createdAt} : {})};
+}
+function cleanBackup(value) {
+    if (value?.format !== 'worsync-personal-1' || !Array.isArray(value.songs) ||
+        !Array.isArray(value.plans) || !value.settings || typeof value.settings !== 'object') invalid();
+    const settings = {};
+    for (const [key,[min,max]] of Object.entries(preferences)) {
+        const number = value.settings[key];
+        if (number == null) continue;
+        if (!Number.isInteger(number) || number < min || number > max) invalid();
+        settings[key] = number;
+    }
+    const plans = value.plans.map(plan => {
+        if (typeof plan?.name !== 'string' || !plan.name.trim() || plan.name.length > 72 ||
+            typeof plan.date !== 'string' || !/^(?:\d{4}-\d{2}-\d{2})?$/.test(plan.date) ||
+            !Array.isArray(plan.songs) || !plan.songs.length) invalid();
+        return {name:plan.name, date:plan.date, songs:plan.songs.map(backupChart)};
+    });
+    return {format:value.format, songs:value.songs.map(backupChart), plans, settings};
+}
+export function personalBackup(storage) {
+    const list = key => JSON.parse(storage.getItem(key) || '[]');
+    const songs = list(personalKey);
+    const ids = new Set(songs.map(s => s.id));
+    for (const song of list('worsync_pending_songs')) if (!ids.has(song.id)) {
+        songs.push(song);
+        ids.add(song.id);
+    }
+    const plans = list(planKey).filter(p => p.source === 'library').map(p => ({
+        name:p.name, date:p.date || '', songs:p.items.map(item => item.chart)
+    }));
+    const settings = {};
+    for (const key of Object.keys(preferences)) {
+        const value = storage.getItem(key);
+        if (value !== null) settings[key] = Number(value);
+    }
+    return cleanBackup({format:'worsync-personal-1', songs, plans, settings});
+}
+
+export function restoreBackup(storage, value, approve) {
+    const {songs, plans, settings} = cleanBackup(value);
+    const before = new Map([personalKey, planKey, ...Object.keys(settings)].map(k => [k, storage.getItem(k)]));
+    const local = JSON.parse(before.get(personalKey) || '[]');
+    const saved = JSON.parse(before.get(planKey) || '[]');
+    if (!Array.isArray(local) || !Array.isArray(saved)) invalid();
+    const ids = new Set(local.map(s => s.id));
+    const names = new Set(saved.map(p => p.name.toLowerCase()));
+    for (const song of songs) if (!ids.has(song.id)) {
+        local.push(song);
+        ids.add(song.id);
+    }
+    for (const plan of plans) if (!names.has(plan.name.toLowerCase())) {
+        saved.push(libraryPlan(plan.name, plan.date, plan.songs));
+        names.add(plan.name.toLowerCase());
+    }
+    if (!approve('Merge this backup (' + songs.length + ' songs, ' + plans.length +
+        ' plans) and apply its display settings? Existing songs and plans win conflicts. WorSync will reload.')) return false;
+    const written = [];
+    try {
+        for (const [key,data] of Object.entries({...settings, [personalKey]:local, [planKey]:saved})) {
+            storage.setItem(key, JSON.stringify(data));
+            written.push(key);
+        }
+    } catch {
+        for (const key of written.reverse()) {
+            if (before.get(key) === null) storage.removeItem(key);
+            else storage.setItem(key, before.get(key));
+        }
+        throw Error('Could not restore. Check available storage.');
+    }
+    return true;
+}
+
+export function initBackup(inRoom, notify) {
+    const file = $('backupFile');
+    const limit = 16 * 1024 * 1024;
+    $('backupExport').onclick = async () => {
+        try {
+            const data = JSON.stringify(personalBackup(localStorage));
+            const blob = new Blob([data], {type:'application/json'});
+            if (blob.size > limit) throw Error('Backup exceeds 16 MB.');
+            const name = 'WorSync-' + Date.now() + '.json';
+            if (window.worsyncMobile) return await window.worsyncMobile.shareBackup(name, data);
+            const link = document.createElement('a');
+            link.download = name;
+            link.href = URL.createObjectURL(blob);
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        } catch (e) { notify(e.message || 'Backup failed.', 'error'); }
+    };
+    $('backupRestore').onclick = () => file.click();
+    file.onchange = async () => {
+        const selected = file.files[0];
+        file.value = '';
+        if (!selected) return;
+        try {
+            if (selected.size > limit) throw Error('Backup exceeds 16 MB.');
+            const backup = JSON.parse(await selected.text());
+            if (inRoom()) throw Error('Leave your room before restoring a backup.');
+            if (restoreBackup(localStorage, backup, message => confirm(message))) location.reload();
+        } catch (e) { notify(e instanceof SyntaxError ? 'Choose a WorSync JSON backup.' : e.message, 'error'); }
+    };
+}

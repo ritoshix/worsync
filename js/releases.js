@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.7.2', 'Personal backups and Android releases', [
+        'Export a personal backup under Library → Backup and restore.',
+        'Merge personal songs and saved library plans without posting them to the cloud.',
+        'Android release builds install separately from earlier test builds. Keep the old app until you have checked your data.'
+    ]],
     ['v1.7.1', 'In-app song search', [
         'Search Ultimate Guitar in the built-in browser on Android and iOS. Web and Presenter searches open separately.',
         'Copy a chart you can share, return to WorSync and tap Import to convert it.',

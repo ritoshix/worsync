@@ -1,13 +1,13 @@
-import { initPhoneRemote } from './presenter-remote.js?v=1.7.1';
-import { initMusicians } from './musicians.js?v=1.7.1';
-import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.7.1';
-import { initLibraryTools, appendSongs } from './library-tools.js?v=1.7.1';
-import { initChartImport, duplicateChart } from './chart-import.js?v=1.7.1';
+import { initPhoneRemote } from './presenter-remote.js?v=1.7.2';
+import { initMusicians } from './musicians.js?v=1.7.2';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.7.2';
+import { initBackup, initLibraryTools, appendSongs } from './library-tools.js?v=1.7.2';
+import { initChartImport, duplicateChart } from './chart-import.js?v=1.7.2';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.7.1';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.7.2';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -235,7 +235,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.7.1');
+        const { openAdminDashboard } = await import('./admin.js?v=1.7.2');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -882,6 +882,7 @@ function favoritesKey() {
     const personal = 'worsync_favorites_' + user?.uid;
     return user && !user.isAnonymous && localStorage.getItem(personal) !== null ? personal : 'worsync_favorites';
 }
+initBackup(() => Boolean(currentRoomId), toast);
 const tools = initLibraryTools({
     favoritesKey,
     refresh: refreshLibraryPage, notify: toast, replacePersonal, appendRoom,
