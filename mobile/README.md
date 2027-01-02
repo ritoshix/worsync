@@ -28,3 +28,11 @@ Use the signed AAB for a Google Play internal test after completing the develope
 The earlier debug app uses a different ID and cannot share private storage with the new app. Leave it installed. Sign in with the same email and sync in the new app. Verify personal setlists manually and recreate missing entries before removing the old build. Guest ownership does not transfer through an install. Only v1.7.2 and newer have Library → Backup and restore. Store exported JSON privately. The backup includes personal charts, pending songs, library plans and selected display settings. Restored pending songs become local setlist entries, with no automatic upload. Existing IDs and plan names take priority. Cached cloud songs, account data, favorites, Presenter plans, room access and media are excluded.
 
 Native folders are generated. Keep permanent changes in the configuration and build scripts. After changing shared files, rerun the platform command. Update the version in package.json and the lockfile alongside the web release. Pin Firebase to the same version as the web imports. Verify sign-in, room sync, cached charts, sleep prevention and resuming after backgrounding on real devices before live use.
+
+## Song drafts
+
+The Add song editor keeps one unfinished draft on this device for each signed-in account. Guest sessions on the same device share one guest draft. Reopen Add song to resume. Saving or choosing Discard draft clears it. Drafts include pasted text and stay outside the cloud and exported backups. Avoid editing the same draft in multiple tabs.
+
+The mobile search header includes Browser to repeat the selected source search in a browser tab. This does not transfer the embedded page or any selected text.
+
+From the repository root, build with `npm --prefix mobile run build` and run `node tests/mobile-drafts.cjs` with Playwright and Chromium installed. Set PLAYWRIGHT_PATH and CHROMIUM_PATH for existing non-default installations. These offline tests simulate the native plugins.

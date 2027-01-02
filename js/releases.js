@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.7.4', 'Song drafts and search recovery', [
+        'Reopen Add song to recover an unfinished chart on this device. Discard it anytime.',
+        'Check the section count and jump between repeated sections while reviewing a song.',
+        'If a source blocks the mobile search view, tap Browser to retry the search in a browser tab.'
+    ]],
     ['v1.7.3', 'Song search browser', [
         'Switch between song sources from the Library import screen.',
         'On Android and iOS, the search bar and floating Import button stay visible while browsing.',

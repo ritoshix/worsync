@@ -174,11 +174,22 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
     fields.text.spellcheck = false;
     const render = () => {
         chips.replaceChildren();
-        for (const {name, start, end} of sectionLinks(fields.text.value)) {
+        const links = sectionLinks(fields.text.value);
+        if (links.length) {
+            const count = document.createElement('span');
+            count.textContent = links.length + (links.length === 1 ? ' section' : ' sections');
+            chips.append(count);
+        }
+        const seen = new Map();
+        for (const {name, start, end} of links) {
             const button = document.createElement('button');
             button.type = 'button';
-            button.textContent = name;
+            const occurrence = (seen.get(name) || 0) + 1;
+            seen.set(name, occurrence);
+            button.textContent = occurrence === 1 ? name : name + ' · ' + occurrence;
             button.onclick = () => {
+                chips.querySelector('[aria-current]')?.removeAttribute('aria-current');
+                button.setAttribute('aria-current', 'true');
                 fields.text.focus();
                 fields.text.setSelectionRange(start, end);
                 const line = fields.text.value.slice(0, start).split('\n').length - 1;
@@ -188,7 +199,7 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
             chips.append(button);
         }
     };
-    fields.text.addEventListener('input', render);
+    fields.text.addEventListener('input', () => { revision++; render(); });
     let index = chartSources.length - 1;
     const tabs = chartSources.map(({name}, i) => {
         const tab = document.createElement('button');
@@ -216,11 +227,13 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
         query.blur();
         try {
             if (!mobile.browseCharts) return await mobile.openSongSearch(search.href);
+            const request = ++revision;
             const result = await mobile.browseCharts({query:query.value.trim(), index, sources:chartSources});
-            if (!visible()) return;
+            if (!visible() || request !== revision) return;
             query.value = result.query;
             if (Number.isInteger(result.index) && chartSources[result.index]) index = result.index;
             updateSearch();
+            if (result.action === 'browser') await mobile.openSongSearch(search.href);
             if (result.action === 'paste') input.focus();
             if (result.action === 'import') read(clipboardText);
         }
@@ -294,6 +307,12 @@ export function initChartImport({panel, fields, heading, duplicate, visible}) {
         });
     };
     return {
+        cancelPending() { revision++; },
+        restore() {
+            render();
+            panel.open = Boolean(input.value);
+            if (fields.text.value) heading.textContent = 'Check the song';
+        },
         open(value) {
             query.value = value || fields.title.value;
             updateSearch();

@@ -1,4 +1,4 @@
-import { remaining, timerLabel } from './service-tools.js?v=1.7.3';
+import { remaining, timerLabel } from './service-tools.js?v=1.7.4';
 import { shiftedKeyName } from './chart-music.js';
 
 const $ = id => document.getElementById(id);

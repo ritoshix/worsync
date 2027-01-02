@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.7.3"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.7.3">
+    <script src="js/theme-init.js?v=1.7.4"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.7.4">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -166,7 +166,7 @@ We lift our hearts in song</pre>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button type="button" class="btn btn-ghost btn-sm hidden" data-install>Install WorSync</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.7.3</span>
+                What's new <span id="appVersion">v1.7.4</span>
             </button>
         </footer>
     </div>
@@ -343,9 +343,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>Switch between song sources from the Library import screen.</li>
-            <li>On Android and iOS, the search bar and floating Import button stay visible while browsing.</li>
-            <li>Copy chart text you can share, then tap Import to review the conversion. Paste lyrics opens the manual editor.</li>
+            <li>Reopen Add song to recover an unfinished chart on this device. Discard it anytime.</li>
+            <li>Check the section count and jump between repeated sections while reviewing a song.</li>
+            <li>If a source blocks the mobile search view, tap Browser to retry the search in a browser tab.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -463,6 +463,10 @@ We lift our hearts in song</pre>
                 <h3 id="draftHeading">Add a song</h3>
                 <button onclick="closeAddSongModal()" class="icon-btn" aria-label="Close">✕</button>
             </div>
+            <div id="draftBar" class="hidden">
+                <span id="draftNotice" role="status"></span>
+                <button class="link-btn" type="button" id="discardDraft">Discard draft</button>
+            </div>
             <details id="songImportPanel" class="song-import-panel"></details>
             <div class="form-grid">
                 <div>
@@ -490,7 +494,7 @@ We lift our hearts in song</pre>
                 </div>
             </div>
             <div class="btn-row">
-                <button onclick="closeAddSongModal()" class="btn btn-ghost">Cancel</button>
+                <button onclick="closeAddSongModal()" class="btn btn-ghost">Close</button>
                 <button onclick="previewSongDraft()" class="btn btn-ghost">Preview chart</button>
                 <button onclick="saveNewSongToCloud()" class="btn btn-primary">Save song</button>
             </div>
@@ -785,9 +789,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.7.3"></script>
+    <script src="js/ui.js?v=1.7.4"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.7.3"></script>
+    <script type="module" src="js/app.js?v=1.7.4"></script>
 </body>
 </html>

@@ -85,7 +85,10 @@ private final class SongBrowser: UIViewController, WKNavigationDelegate, UITextF
         address.textColor = .lightGray
         let paste = button("Paste lyrics") { [weak self] in self?.finish("paste") }
         paste.configuration?.baseForegroundColor = accent
-        let info = UIStackView(arrangedSubviews:[address,paste])
+        let retry = button("Browser") { [weak self] in self?.finish("browser") }
+        retry.accessibilityLabel = "Retry this search in a browser tab"
+        let info = UIStackView(arrangedSubviews:[address,retry,paste])
+        info.spacing = 4
         let header = UIStackView(arrangedSubviews:[top,strip,info])
         header.axis = .vertical
         header.spacing = 5

@@ -901,3 +901,18 @@ body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .c
     min-height:40px; padding:6px 10px; border-radius:18px; font-size:13px; font-weight:650;
 }
 .chart-sources button[aria-pressed=true] { border-color:var(--accent-text); color:var(--accent-text); }
+
+#draftBar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    color: var(--muted); font-size: 13px;
+}
+#discardDraft { min-height: 40px; flex-shrink: 0; }
+.chart-sections span { font-size: 12px; color: var(--muted); }
+.chart-sections [aria-current] { border-color: var(--accent-text); color: var(--accent-text); }
+#addSongModal .sheet { scroll-padding-bottom: 88px; }
+#addSongModal .btn-row {
+    position: sticky; bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
+    z-index: 1; background: var(--surface); gap: 6px;
+    padding: 10px 0 max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border);
+}
+@media (max-height: 440px) { #addSongModal .btn-row { position: static; } }

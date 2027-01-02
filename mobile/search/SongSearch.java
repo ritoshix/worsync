@@ -144,6 +144,10 @@ public class SongSearch extends Plugin {
             address.setTextSize(12);
             address.setPadding(dp(10),0,0,0);
             info.addView(address,new LinearLayout.LayoutParams(0,-2,1));
+            Button retry = button("Browser");
+            retry.setOnClickListener(v->finish("browser"));
+            retry.setContentDescription("Retry this search in a browser tab");
+            info.addView(retry,-2,dp(44));
             Button paste = button("Paste lyrics");
             paste.setTextColor(ORANGE);
             paste.setBackgroundColor(DARK);

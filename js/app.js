@@ -1,13 +1,13 @@
-import { initPhoneRemote } from './presenter-remote.js?v=1.7.3';
-import { initMusicians } from './musicians.js?v=1.7.3';
-import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.7.3';
-import { initBackup, initLibraryTools, appendSongs } from './library-tools.js?v=1.7.3';
-import { initChartImport, duplicateChart } from './chart-import.js?v=1.7.3';
+import { initPhoneRemote } from './presenter-remote.js?v=1.7.4';
+import { initMusicians } from './musicians.js?v=1.7.4';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.7.4';
+import { initBackup, initLibraryTools, appendSongs } from './library-tools.js?v=1.7.4';
+import { initChartImport, duplicateChart } from './chart-import.js?v=1.7.4';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.7.3';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.7.4';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -235,7 +235,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.7.3');
+        const { openAdminDashboard } = await import('./admin.js?v=1.7.4');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -2265,6 +2265,8 @@ window.openAddSongModal = (fromBrowse = false) => {
     libraryDraft = !$('libraryPage').classList.contains('hidden');
     if (!libraryDraft && !canEditSetlist()) return toast("Only the Host can add songs in a room.", 'error');
     returnToCloudBrowser = fromBrowse;
+    loadDraft();
+    $('addSongModal').querySelector('.sheet').scrollTop = 0;
     $('addSongModal').classList.remove('hidden');
     if (fromBrowse) {
         window.closeCloudBrowser();
@@ -2275,6 +2277,7 @@ window.openAddSongModal = (fromBrowse = false) => {
 };
 
 window.closeAddSongModal = (showBrowser = true) => {
+    importer.cancelPending();
     libraryDraft = false;
     $('addSongModal').classList.add('hidden');
     if (returnToCloudBrowser && showBrowser) {
@@ -2301,6 +2304,65 @@ const importer = initChartImport({
     visible: () => !$('addSongModal').classList.contains('hidden'),
     duplicate: () => duplicateChart(readSongDraft(), cloudSongsLibrary)
 });
+// Keep one unfinished song per signed-in account, with a separate local guest slot.
+const draftIds = ['newSongArtist','newSongTitle','newSongKey','newSongBpm','newSongText','songImportText'];
+const draftOwner = () => 'worsync_song_draft_' + (auth.currentUser && !auth.currentUser.isAnonymous
+    ? 'user_' + auth.currentUser.uid : 'guest');
+let draftKey;
+function clearEditor() {
+    for (const id of draftIds) $(id).value = $(id).defaultValue;
+    importer.reset();
+    $('draftBar').classList.add('hidden');
+}
+function draftNotice(message) {
+    $('draftNotice').textContent = message;
+    $('draftBar').classList.remove('hidden');
+}
+function loadDraft() {
+    const key = draftOwner();
+    if (draftKey === key) return;
+    clearEditor();
+    draftKey = key;
+    try {
+        const stored = localStorage.getItem(key);
+        if (!stored) return;
+        const data = JSON.parse(stored);
+        if (!draftIds.every(id => typeof data?.[id] === 'string')) throw Error();
+        for (const id of draftIds) $(id).value = data[id];
+        importer.restore();
+        draftNotice('Draft restored on this device');
+    } catch { draftNotice('Could not load the local draft'); }
+}
+function discardDraft() {
+    try { localStorage.removeItem(draftKey); }
+    catch { toast('Could not remove the local draft.', 'error'); }
+    clearEditor();
+}
+function persistDraft() {
+    if (!draftKey || draftKey !== draftOwner()) return;
+    const data = Object.fromEntries(draftIds.map(id => [id, $(id).value]));
+    try {
+        if (draftIds.every(id => data[id] === $(id).defaultValue)) {
+            localStorage.removeItem(draftKey);
+            $('draftBar').classList.add('hidden');
+            return;
+        }
+        localStorage.setItem(draftKey, JSON.stringify(data));
+        draftNotice('Draft saved on this device');
+    } catch { draftNotice('Storage full or unavailable · draft unsaved'); }
+}
+for (const id of draftIds) $(id).addEventListener('input', persistDraft);
+$('discardDraft').onclick = () => {
+    if (confirm('Discard this unfinished song and its pasted text?')) discardDraft();
+};
+window.addEventListener('worsync-account-change', () => {
+    if (draftKey && draftKey !== draftOwner()) {
+        if (!$('addSongModal').classList.contains('hidden')) closeAddSongModal(false);
+        clearEditor();
+        draftKey = null;
+    }
+});
+
 $('libraryImport').onclick = () => {
     window.openAddSongModal();
     importer.open($('librarySearch').value);
@@ -2351,9 +2413,7 @@ window.saveNewSongToCloud = async () => {
 
     // Close and reset first: Firestore writes wait for the server and can stall when offline
     closeAddSongModal(false);
-    ['newSongArtist', 'newSongTitle', 'newSongKey', 'newSongText'].forEach((f) => { $(f).value = ''; });
-    $('newSongBpm').value = '120';
-    importer.reset();
+    discardDraft();
 
     if (libraryOnly) {
         $('librarySearch').value = '';

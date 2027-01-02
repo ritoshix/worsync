@@ -42,6 +42,8 @@ if (Capacitor.isNativePlatform()) {
             const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
             if (dialog) {
                 if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+            } else if (document.querySelector('#addSongModal:not(.hidden)')) {
+                window.closeAddSongModal();
             } else if (document.querySelector('#setlistDrawer.open')) {
                 window.closeSetlist();
             } else if (location.hash === '#library') {
