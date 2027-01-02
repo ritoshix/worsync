@@ -1,4 +1,4 @@
-import {mediaCache, mediaEntry} from './media-library.js?v=1.6.9';
+import {mediaCache, mediaEntry} from './media-library.js?v=1.7.0';
 
 const $ = id => document.getElementById(id);
 const key = 'worsync_service_theme';

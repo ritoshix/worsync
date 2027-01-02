@@ -118,3 +118,142 @@ export function convertPastedChart(input) {
     const suggestedKey = !metadata.key && !capo ? suggestKey(chords) : null;
     return { ...metadata, suggestedKey, capo, text: chart.join('\n') };
 }
+
+export function importDraft(raw) {
+    if (raw.length > 40000 || raw.includes('\0')) throw Error('Use plain text up to 40,000 characters.');
+    if (!raw.trim() || /^https?:\/\/\S+$/i.test(raw.trim())) throw Error('Paste the chart text, not a link.');
+    const song = convertPastedChart(raw);
+    if (!song.text.trim() || song.text.length > 30000) throw Error('Include chords or lyrics up to 30,000 converted characters.');
+    return song;
+}
+
+export function sectionLinks(text) {
+    return Array.from(text.matchAll(/^[ \t]*\[([^\]\n]+)\][ \t]*$/gm), match =>
+        ({name: match[1].trim(), start: match.index, end: match.index + match[0].length}));
+}
+
+export function initChartImport({panel, fields, heading, duplicate, visible}) {
+    const original = heading.textContent;
+    panel.innerHTML = `
+        <summary>Import a chord sheet</summary>
+        <label for="chartQuery">Song title or artist</label>
+        <div class="chart-actions">
+            <input id="chartQuery" class="field" type="search" placeholder="Find a song" maxlength="200">
+            <a id="chartSearch" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">Ultimate Guitar ↗</a>
+        </div>
+        <p class="chart-help">Search opens separately. Copy a chart you have permission to share, then return here.</p>
+        <div class="chart-actions">
+            <button id="chartClipboard" class="btn btn-primary btn-sm" type="button">Import from clipboard</button>
+            <button id="chartFileButton" class="btn btn-ghost btn-sm" type="button">Open TXT</button>
+            <input type="file" hidden id="chartFile" accept=".txt,text/plain">
+        </div>
+        <label for="songImportText">Or paste chords and lyrics</label>
+        <textarea id="songImportText" class="field" rows="5" wrap="off" spellcheck="false" placeholder="Title: …&#10;Artist: …&#10;Key: …&#10;[Verse 1]"></textarea>
+        <button id="chartImport" class="btn btn-primary btn-sm" type="button">Import</button>
+        <p class="chart-help" role="alert"></p>`;
+    const get = id => panel.querySelector('#' + id);
+    const query = get('chartQuery'), search = get('chartSearch'), input = get('songImportText');
+    const error = panel.querySelector('[role=alert]');
+    const status = document.createElement('p');
+    status.id = 'songImportStatus';
+    status.className = 'chart-help';
+    status.setAttribute('role','status');
+    panel.after(status);
+    const chips = document.createElement('div');
+    chips.className = 'chart-sections';
+    fields.text.before(chips);
+    fields.text.wrap = 'off';
+    fields.text.spellcheck = false;
+    const render = () => {
+        chips.replaceChildren();
+        for (const {name, start, end} of sectionLinks(fields.text.value)) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name;
+            button.onclick = () => {
+                fields.text.focus();
+                fields.text.setSelectionRange(start, end);
+                const line = fields.text.value.slice(0, start).split('\n').length - 1;
+                fields.text.scrollTop = line * parseFloat(getComputedStyle(fields.text).lineHeight);
+                fields.text.scrollLeft = 0;
+            };
+            chips.append(button);
+        }
+    };
+    fields.text.addEventListener('input', render);
+    function updateSearch() {
+        search.href = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent(query.value.trim());
+    }
+    query.oninput = updateSearch;
+    updateSearch();
+    query.onkeydown = event => {
+        if (event.key === 'Enter') { event.preventDefault(); search.click(); }
+    };
+    let revision = 0;
+    function review(raw) {
+        error.textContent = '';
+        let song;
+        try { song = importDraft(raw); }
+        catch (e) { error.textContent = e.message; return; }
+        const replacing = fields.text.value.trim() && fields.text.value !== song.text;
+        if (replacing && !confirm('Replace the current chart and its song details?')) return;
+        input.value = raw;
+        const notes = ['Review before saving to the shared library.'];
+        const key = song.key || song.suggestedKey;
+        for (const [name, value] of Object.entries({title:song.title, artist:song.artist, key, bpm:song.bpm})) {
+            const field = fields[name];
+            if (replacing || !field.value.trim() || field.value === field.defaultValue) field.value = value ?? field.defaultValue;
+        }
+        fields.text.value = song.text;
+        fields.text.dispatchEvent(new Event('input'));
+        if (!fields.key.value) notes.push('Enter the original key.');
+        if (song.suggestedKey && fields.key.value === song.suggestedKey) notes.push('Estimated key ' + song.suggestedKey + '. Check it.');
+        if (song.capo) notes.push('Source capo ' + song.capo + '. Verify the sounding key.');
+        if (duplicate?.()) notes.push('Possible duplicate in the library.');
+        status.textContent = notes.join(' ');
+        heading.textContent = 'Check the song';
+        panel.open = false;
+        panel.closest('.sheet,dialog').scrollTop = 0;
+    }
+    get('chartImport').onclick = () => { revision++; review(input.value); };
+    async function read(load) {
+        const current = ++revision;
+        error.textContent = '';
+        try {
+            const raw = await load();
+            if (current === revision && visible()) review(raw);
+        } catch (e) {
+            if (current === revision) error.textContent = e.message;
+        }
+    }
+    get('chartClipboard').onclick = () => read(async () => {
+        try { return await navigator.clipboard.readText(); }
+        catch { input.focus(); throw Error('Clipboard unavailable. Paste the chart below and tap Import.'); }
+    });
+    const file = get('chartFile');
+    get('chartFileButton').onclick = () => file.click();
+    file.onchange = () => {
+        const selected = file.files[0];
+        file.value = '';
+        if (selected) read(async () => {
+            if (!/\.txt$/i.test(selected.name) || selected.size > 160000) throw Error('Choose a TXT file up to 160 KB.');
+            return selected.text();
+        });
+    };
+    return {
+        open(value) {
+            query.value = value || fields.title.value;
+            updateSearch();
+            panel.open = true;
+            query.focus();
+        },
+        reset() {
+            revision++;
+            heading.textContent = original;
+            panel.open = false;
+            input.value = query.value = status.textContent = error.textContent = '';
+            updateSearch();
+            render();
+        }
+    };
+}

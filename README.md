@@ -187,25 +187,14 @@ When modifying song records, maintain compatibility with the existing songsLibra
 
 Song Conversion Engine
 
-The WorSync Song Conversion Engine is intended to make adding songs easier.
+Choose **Song Library → Import** or **Presenter → Add song → Import a chord sheet**.
 
-It prioritizes two import methods:
+1. Optionally search Ultimate Guitar by title or artist. Search opens separately. Only the query goes to the search site.
+2. For a chart you have permission to share, choose **Import from clipboard**, paste text and tap **Import**, or open a plain TXT file.
+3. Check title, artist, original key and BPM. Tap a section to jump to that occurrence in the editable chart. Confirm estimated keys and capo details before saving.
+4. Choose **Save song** to submit to the shared library. The mobile app queues offline saves until it reconnects.
 
-1. Paste Import
-
-Users can paste song lyrics and chords into the importer.
-
-The conversion engine is intended to:
-
-* Identify chord notation.
-* Preserve lyric arrangement.
-* Normalize chord formatting.
-* Extract song information when available.
-* Prepare content for WorSync’s song format.
-* Display a preview before saving.
-* Validate converted song data.
-
-2. URL Import
+Direct URL import is a future feature. The current importer accepts chart text only.
 
 URL Import is intended to support importing songs from compatible and authorized sources.
 

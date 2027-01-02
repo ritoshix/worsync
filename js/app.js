@@ -1,13 +1,13 @@
-import { initPhoneRemote } from './presenter-remote.js?v=1.6.9';
-import { initMusicians } from './musicians.js?v=1.6.9';
-import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.6.9';
-import { initLibraryTools, appendSongs } from './library-tools.js?v=1.6.9';
-import { convertPastedChart, duplicateChart } from './chart-import.js?v=1.6.9';
+import { initPhoneRemote } from './presenter-remote.js?v=1.7.0';
+import { initMusicians } from './musicians.js?v=1.7.0';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.7.0';
+import { initLibraryTools, appendSongs } from './library-tools.js?v=1.7.0';
+import { initChartImport, duplicateChart } from './chart-import.js?v=1.7.0';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.6.9';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.7.0';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -235,7 +235,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.6.9');
+        const { openAdminDashboard } = await import('./admin.js?v=1.7.0');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -2294,37 +2294,15 @@ function readSongDraft() {
     };
 }
 
-window.convertPastedSong = () => {
-    const source = $('songImportText').value;
-    const status = $('songImportStatus');
-    if (!source.trim() || /^https?:\/\/\S+$/i.test(source.trim())) {
-        status.textContent = 'Paste the chord sheet text into the converter.';
-        return;
-    }
-    const song = convertPastedChart(source);
-    if (!song.text.trim() || song.text.length > 30000) {
-        status.textContent = 'Paste a chart with lyrics or chords and no more than 30,000 converted characters.';
-        return;
-    }
-    const editor = $('newSongText');
-    if (editor.value.trim() && editor.value !== song.text && !confirm('Replace the current chord and lyrics draft?')) return;
-
-    for (const [id, value] of [['newSongTitle', song.title], ['newSongArtist', song.artist], ['newSongKey', song.key]]) {
-        const field = $(id);
-        if (value && !field.value.trim()) field.value = value;
-    }
-    const bpm = $('newSongBpm');
-    if (song.bpm && (!bpm.value || bpm.value === bpm.defaultValue)) bpm.value = song.bpm;
-    editor.value = song.text;
-    const notes = ['Converted. Review the chart before saving.'];
-    if (song.suggestedKey && !$('newSongKey').value.trim()) {
-        $('newSongKey').value = song.suggestedKey;
-        notes.push('Estimated key ' + song.suggestedKey + '. Verify before saving.');
-    }
-    if (duplicateChart(readSongDraft(), cloudSongsLibrary)) notes.push('Possible duplicate in the library.');
-    if (!$('newSongKey').value.trim()) notes.push('Enter the chart’s original key.');
-    if (song.capo) notes.push(`The source lists capo ${song.capo}. Check the chord shapes and key.`);
-    status.textContent = notes.join(' ');
+const importer = initChartImport({
+    panel: $('songImportPanel'), heading: $('draftHeading'),
+    fields: {title: $('newSongTitle'), artist: $('newSongArtist'), key: $('newSongKey'), bpm: $('newSongBpm'), text: $('newSongText')},
+    visible: () => !$('addSongModal').classList.contains('hidden'),
+    duplicate: () => duplicateChart(readSongDraft(), cloudSongsLibrary)
+});
+$('libraryImport').onclick = () => {
+    window.openAddSongModal();
+    importer.open($('librarySearch').value);
 };
 
 window.previewSongDraft = () => {
@@ -2374,9 +2352,7 @@ window.saveNewSongToCloud = async () => {
     closeAddSongModal(false);
     ['newSongArtist', 'newSongTitle', 'newSongKey', 'newSongText'].forEach((f) => { $(f).value = ''; });
     $('newSongBpm').value = '120';
-    $('songImportText').value = '';
-    $('songImportStatus').textContent = '';
-    $('songImportPanel').open = false;
+    importer.reset();
 
     if (libraryOnly) {
         $('librarySearch').value = '';

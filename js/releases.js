@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.7.0', 'Song import and review', [
+        'Find a song with an external Ultimate Guitar search from the Library or Presenter song editor.',
+        'Import an authorized chart from the clipboard, pasted text or a TXT file.',
+        'Check song details and jump to repeated sections before saving to the shared library.'
+    ]],
     ['v1.6.9', 'Mobile apps', [
         'WorSync now has Android and iOS test builds with the app and Firebase libraries bundled locally.',
         'Mobile builds support guest and email sign-in. Google sign-in remains available in the browser.',

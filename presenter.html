@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WorSync Presenter</title>
-    <script src="js/theme-init.js?v=1.6.9"></script>
+    <script src="js/theme-init.js?v=1.7.0"></script>
     <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/style.css?v=1.6.9">
-    <link rel="stylesheet" href="css/presenter.css?v=1.6.9">
+    <link rel="stylesheet" href="css/style.css?v=1.7.0">
+    <link rel="stylesheet" href="css/presenter.css?v=1.7.0">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body class="presenter-page">
@@ -364,6 +364,7 @@
     <dialog id="chartDialog" class="presenter-panel presenter-library studio" aria-labelledby="chartHeading">
         <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
         <h2 id="chartHeading">Song editor</h2>
+        <details id="songImportPanel" class="song-import-panel"></details>
         <form id="chartForm" class="service-editor">
             <label>Song title<input class="field" name="title" required maxlength="200"></label>
             <label>Artist<input class="field" name="artist" required maxlength="200"></label>
@@ -371,7 +372,7 @@
                 <label>Original key<input class="field" name="key" required placeholder="G" maxlength="4"></label>
                 <label>BPM<input class="field" name="bpm" required type="number" min="30" max="300" value="120"></label>
             </div>
-            <label>Lyrics and chords<textarea class="field" name="text" rows="8" maxlength="30000" required placeholder="Paste a chord sheet or enter a WorSync chart"></textarea></label>
+            <div><label for="chartBody">Lyrics and chords</label><textarea class="field" id="chartBody" name="text" rows="8" maxlength="30000" required placeholder="Paste a chord sheet or enter a WorSync chart"></textarea></div>
             <p class="presenter-hint">Use a blank line for a slide break. Keep each chord line with its lyric.</p>
             <div class="presenter-actions">
                 <button id="convertChart" type="button" class="btn btn-ghost btn-sm">Convert pasted sheet</button>
@@ -584,6 +585,6 @@
         <button id="projectorAudio" class="btn btn-ghost btn-sm hidden" type="button">Enable sound</button>
         <button id="projectorFullscreen" class="btn btn-ghost btn-sm" type="button">Fullscreen</button>
     </div>
-    <script type="module" src="js/presenter.js?v=1.6.9"></script>
+    <script type="module" src="js/presenter.js?v=1.7.0"></script>
 </body>
 </html>

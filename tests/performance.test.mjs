@@ -39,3 +39,15 @@ test('explicit metadata, existing charts, capo and duplicate handling', () => {
     assert.equal(duplicateChart(chart,[{title:'Trial!',artist:'TEAM'}]),true);
     assert.equal(duplicateChart(chart,[{title:'Trial',artist:'Other'}]),false);
 });
+
+test('import review rejects links, binary and oversize input and targets repeated sections', async () => {
+    const { importDraft, sectionLinks } = await import('../js/chart-import.js');
+    for (const invalid of ['https://example.org/chart', 'Title: Empty', 'a\0b', 'a'.repeat(30001)]) {
+        assert.throws(() => importDraft(invalid));
+    }
+    const song = importDraft('Example Chords by Team\r\nKey: Bb\nBPM: 98\nChorus\nFirst line\nChorus\nLast line');
+    assert.deepEqual([song.title, song.artist, song.key, song.bpm], ['Example', 'Team', 'Bb', 98]);
+    const links = sectionLinks(song.text);
+    assert.deepEqual(links.map(link => link.name), ['Chorus','Chorus']);
+    assert.equal(song.text.slice(links[1].start), '[Chorus]\nLast line');
+});

@@ -1,6 +1,6 @@
 {
   "name": "worsync-mobile",
-  "version": "1.6.9",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "build": "node build.mjs",

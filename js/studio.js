@@ -1,7 +1,7 @@
-import { slideTemplates } from './service-theme.js?v=1.6.9';
-import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.6.9';
+import { slideTemplates } from './service-theme.js?v=1.7.0';
+import { initMediaLibrary, mediaCache, mediaResponse } from './media-library.js?v=1.7.0';
 import { initPixabay } from './pixabay.js';
-import { convertPastedChart } from './chart-import.js?v=1.6.9';
+import { convertPastedChart, initChartImport } from './chart-import.js?v=1.7.0';
 import { readSongKey } from './chart-music.js';
 
 const $ = id => document.getElementById(id);
@@ -143,6 +143,10 @@ export async function decorate(frame, lyrics, design, mode, blank) {
 export function initStudio({ presentation, current, preview, repaint, upload, slides, isAdmin, designFor }) {
     const form = $('chartForm'), fields = form.elements;
     const note = $('chartNote');
+    const importer = initChartImport({
+        panel: $('songImportPanel'), fields, heading: $('chartHeading'),
+        visible: () => $('chartDialog').open
+    });
     let source;
     function proof() {
         $('chartProof').replaceChildren(...slides(fields.text.value).map(slide => {
@@ -160,6 +164,8 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
         source = chart;
         form.reset();
         populate(chart || {});
+        importer.reset();
+        $('songImportPanel').classList.toggle('hidden', Boolean(chart));
         note.textContent = '';
         $('saveChart').textContent = chart ? 'Save as new song' : 'Save to cloud library';
         $('replaceChart').classList.add('hidden');
@@ -172,6 +178,7 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
     $('convertChart').onclick = () => {
         const converted = convertPastedChart(fields.text.value);
         populate(converted);
+        fields.text.dispatchEvent(new Event('input'));
         if (converted.suggestedKey && !fields.key.value.trim()) {
             fields.key.value = converted.suggestedKey;
             note.textContent = 'Estimated key ' + converted.suggestedKey + '. Verify before saving.';
@@ -183,7 +190,7 @@ export function initStudio({ presentation, current, preview, repaint, upload, sl
         const area = fields.text;
         area.setRangeText('\n\n', area.selectionStart, area.selectionStart, 'end');
         area.focus();
-        proof();
+        area.dispatchEvent(new Event('input'));
     };
     form.onsubmit = async event => {
         event.preventDefault();

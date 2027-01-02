@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Apply the saved theme before the first paint (no flash) -->
-    <script src="js/theme-init.js?v=1.6.9"></script>
-    <link rel="stylesheet" href="css/style.css?v=1.6.9">
+    <script src="js/theme-init.js?v=1.7.0"></script>
+    <link rel="stylesheet" href="css/style.css?v=1.7.0">
     <script type="module" src="js/clock.js"></script>
 </head>
 <body id="appBody">
@@ -166,7 +166,7 @@ We lift our hearts in song</pre>
             <button class="btn btn-ghost btn-sm" type="button" data-appearance aria-haspopup="dialog">Appearance</button>
             <button type="button" class="btn btn-ghost btn-sm hidden" data-install>Install WorSync</button>
             <button id="releaseNotesButton" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-                What's new <span id="appVersion">v1.6.9</span>
+                What's new <span id="appVersion">v1.7.0</span>
             </button>
         </footer>
     </div>
@@ -343,9 +343,9 @@ We lift our hearts in song</pre>
     <dialog id="releaseNotes" class="release-notes card" aria-labelledby="releaseNotesTitle">
         <h2 id="releaseNotesTitle">What's new in WorSync</h2>
         <ul>
-            <li>WorSync now has Android and iOS test builds with the app and Firebase libraries bundled locally.</li>
-            <li>Mobile builds support guest and email sign-in. Google sign-in remains available in the browser.</li>
-            <li>Keep awake uses device controls during Stage and Drummer Mode in the mobile apps.</li>
+            <li>Find a song with an external Ultimate Guitar search from the Library or Presenter song editor.</li>
+            <li>Import an authorized chart from the clipboard, pasted text or a TXT file.</li>
+            <li>Check song details and jump to repeated sections before saving to the shared library.</li>
         </ul>
         <form method="dialog">
             <button class="btn btn-primary" autofocus>Got it</button>
@@ -375,6 +375,7 @@ We lift our hearts in song</pre>
             </header>
             <div class="library-heading">
                 <h1 id="libraryTitle" tabindex="-1">Song Library</h1>
+                <button id="libraryImport" class="btn btn-ghost btn-sm">Import</button>
                 <button id="libraryCreate" class="btn btn-primary btn-sm">+ Add song</button>
             </div>
             <div class="code-row">
@@ -449,16 +450,10 @@ We lift our hearts in song</pre>
     <div id="addSongModal" class="modal hidden">
         <div class="sheet">
             <div class="sheet-head">
-                <h3>Add a song</h3>
+                <h3 id="draftHeading">Add a song</h3>
                 <button onclick="closeAddSongModal()" class="icon-btn" aria-label="Close">✕</button>
             </div>
-            <details id="songImportPanel" class="song-import-panel">
-                <summary>Import a chord sheet</summary>
-                <label for="songImportText">Paste a chord sheet you’re authorized to use</label>
-                <textarea id="songImportText" class="field" rows="6" maxlength="40000" placeholder="Paste Ultimate Guitar-style chords and lyrics here"></textarea>
-                <button onclick="convertPastedSong()" class="btn btn-ghost btn-sm" type="button">Convert to WorSync</button>
-                <p id="songImportStatus" class="account-hint" role="status"></p>
-            </details>
+            <details id="songImportPanel" class="song-import-panel"></details>
             <div class="form-grid">
                 <div>
                     <label for="newSongArtist">Artist*</label>
@@ -487,7 +482,7 @@ We lift our hearts in song</pre>
             <div class="btn-row">
                 <button onclick="closeAddSongModal()" class="btn btn-ghost">Cancel</button>
                 <button onclick="previewSongDraft()" class="btn btn-ghost">Preview chart</button>
-                <button onclick="saveNewSongToCloud()" class="btn btn-primary">Save &amp; Upload</button>
+                <button onclick="saveNewSongToCloud()" class="btn btn-primary">Save song</button>
             </div>
         </div>
     </div>
@@ -780,9 +775,9 @@ We lift our hearts in song</pre>
     </div>
 
     <!-- Small UI helpers (theme, tabs, setlist sheet, text size). Room and song logic lives in app.js -->
-    <script src="js/ui.js?v=1.6.9"></script>
+    <script src="js/ui.js?v=1.7.0"></script>
 
     <!-- App logic -->
-    <script type="module" src="js/app.js?v=1.6.9"></script>
+    <script type="module" src="js/app.js?v=1.7.0"></script>
 </body>
 </html>

@@ -874,3 +874,23 @@ body.lyrics-only :is(#lyricsContainer, #stageLyricsContainer) :is(.chord-row, .c
 .native-app :is(.desktop-presenter, #accountGoogle, #accountGoogleExisting, [data-install]) {
     display: none !important;
 }
+
+.chart-actions, .chart-sections { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chart-actions > .field { flex: 1 1 130px; min-width: 0; }
+.chart-actions .btn { flex: 1 0 auto; min-height: 42px; }
+.chart-help { color: var(--muted); font-size: 13px; line-height: 1.45; margin-block: 8px; }
+.chart-help:empty, .chart-sections:empty { display: none; }
+.chart-sections { margin-bottom: 8px; max-height: 144px; overflow-y: auto; }
+.chart-sections button {
+    border: 1px solid var(--border); border-left: 3px solid var(--accent-text);
+    background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 700;
+    border-radius: 9px; min-height: 34px; padding: 5px 9px; max-width: 100%; overflow-wrap: anywhere;
+}
+#newSongText, #chartBody, #songImportText {
+    font-family: ui-monospace, monospace; line-height: 1.5; white-space: pre; overflow-x: auto;
+}
+#addSongModal .form-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+#addSongModal .form-grid > div { min-width: 0; }
+#addSongModal .form-grid > :nth-child(n+3) { grid-column: 1 / -1; }
+#addSongModal .btn-row > button { padding-inline: 10px; font-size: 13px; }
+#libraryImport { margin-left: auto; }
