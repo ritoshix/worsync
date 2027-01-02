@@ -1,6 +1,6 @@
 // Deploy the HTML, its versioned assets, and the Firebase modules as one offline shell.
-const CACHE_VERSION = 'v84';
-const RELEASE = '1.7.4';
+const CACHE_VERSION = 'v85';
+const RELEASE = '1.7.5';
 const APP_CACHE = `worsync-app-${CACHE_VERSION}`;
 const LIB_CACHE = `worsync-lib-${CACHE_VERSION}`;
 

@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.7.5', 'Room and library fixes', [
+        'Room and Stage views refresh edited charts even when the song ID and text length stay the same.',
+        'Songs saved during an upload now join the same upload queue.',
+        'Room and setlist views share in-flight song requests. Unchanged recent songs no longer trigger cache rewrites.'
+    ]],
     ['v1.7.4', 'Song drafts and search recovery', [
         'Reopen Add song to recover an unfinished chart on this device. Discard it anytime.',
         'Check the section count and jump between repeated sections while reviewing a song.',

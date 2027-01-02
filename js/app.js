@@ -1,13 +1,13 @@
-import { initPhoneRemote } from './presenter-remote.js?v=1.7.4';
-import { initMusicians } from './musicians.js?v=1.7.4';
-import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.7.4';
-import { initBackup, initLibraryTools, appendSongs } from './library-tools.js?v=1.7.4';
-import { initChartImport, duplicateChart } from './chart-import.js?v=1.7.4';
+import { initPhoneRemote } from './presenter-remote.js?v=1.7.5';
+import { initMusicians } from './musicians.js?v=1.7.5';
+import { initCues, initMusicTools, renderRoster } from './performance.js?v=1.7.5';
+import { initBackup, initLibraryTools, appendSongs } from './library-tools.js?v=1.7.5';
+import { initChartImport, duplicateChart } from './chart-import.js?v=1.7.5';
 import * as roomSdk from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom, initRoomHistory } from './room-history.js';
 import { ROOM_CODE_RE, ROOM_TTL_MS, openHostedRoom } from './room-hosting.js';
-import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.7.4';
+import { esc, SHARP, mod12, readSongKey, normalizeKey, semitoneOf, keyUsesFlats, shiftedKeyName, renderLyricLine, renderChartBody } from './chart-music.js?v=1.7.5';
 import { firebaseConfig } from './firebase-config.js';
 import { parseSections } from './chart-sections.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -235,7 +235,7 @@ function initAccountDialog() {
             status.textContent = 'WorSync admin access is required.';
             return;
         }
-        const { openAdminDashboard } = await import('./admin.js?v=1.7.4');
+        const { openAdminDashboard } = await import('./admin.js?v=1.7.5');
         if (auth.currentUser?.uid !== user.uid) return;
         dialog.close();
         openAdminDashboard(auth, db, readSongKey);
@@ -336,7 +336,8 @@ const phoneRemote = initPhoneRemote(() => ({
     db, runTransaction, user:auth.currentUser,
     ref:isHost && currentRoomId && !leavingRoom ? doc(db,'jamRooms',currentRoomId) : null
 }));
-let lastSetlistSig = '';
+let lastRenderedChart = null;
+let renderRevision = 0;
 let resolvedIdsSig = '';
 let pendingSongFetchId = '';
 let recentStatus = 'loading';
@@ -526,17 +527,28 @@ function persistCloudCache() {
     }
 }
 
-// Adds or updates songs in the local library without replacing the rest of it
+function sameChart(a, b) {
+    return a === b || !!a && !!b && a.id === b.id && a.text === b.text && a.title === b.title &&
+        a.artist === b.artist && a.key === b.key && a.bpm === b.bpm;
+}
+
 function upsertCloudSongs(list) {
     const cloudIds = new Set(list.map((s) => s.id));
     const before = pendingSongs.length;
     pendingSongs = pendingSongs.filter((p) => !cloudIds.has(p.id));
     if (pendingSongs.length !== before) savePendingSongs();
-    list.forEach((song) => {
+    let changed = pendingSongs.length !== before;
+    for (const song of list) {
         const i = cloudSongsLibrary.findIndex((s) => s.id === song.id);
         if (i === -1) cloudSongsLibrary.push(song);
-        else cloudSongsLibrary[i] = song;
-    });
+        else {
+            const cached = cloudSongsLibrary[i];
+            if (sameChart(cached, song) && songAddedTime(cached) === songAddedTime(song)) continue;
+            cloudSongsLibrary[i] = song;
+        }
+        changed = true;
+    }
+    return changed;
 }
 
 // A createdAt query skips older documents without that field. Read a small
@@ -550,8 +562,7 @@ async function loadWelcomeFallback() {
         if (revision !== librarySyncRevision) return;
         welcomeFallback = snapshot.docs.filter((entry) => !entry.metadata.hasPendingWrites)
             .map((entry) => ({ ...entry.data(), id: entry.id }));
-        if (!snapshot.metadata.fromCache) {
-            upsertCloudSongs(welcomeFallback);
+        if (!snapshot.metadata.fromCache && upsertCloudSongs(welcomeFallback)) {
             persistCloudCache();
             updateArtistSuggestions();
         }
@@ -575,16 +586,21 @@ function attachLibraryListener() {
     }, 10000);
     const recentQuery = query(collection(db, "songsLibrary"), orderBy("createdAt", "desc"), limit(RECENT_LIMIT));
     libraryUnsub = onSnapshot(recentQuery, { includeMetadataChanges: true }, (snapshot) => {
-        const recent = snapshot.docs.map((songDoc) => ({ id: songDoc.id, ...songDoc.data() }));
-        if (!snapshot.metadata.fromCache) {
-            if (recent.length || welcomeFallback) clearTimeout(loadTimeout);
-            liveCloudSongs = recent;
-            recentStatus = recent.length || welcomeFallback ? 'ready' : 'loading';
-            if (recent.length < RECENT_LIMIT) loadWelcomeFallback();
-        }
-        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) upsertCloudSongs(recent);
-        persistCloudCache();
-        updateArtistSuggestions();
+        // Local uploads already appear via pendingSongs. Wait for a confirmed server
+        // snapshot before changing the durable cache or acknowledging those uploads.
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        const recent = snapshot.docs.map(entry => ({ ...entry.data(), id: entry.id }));
+        if (recent.length || welcomeFallback) clearTimeout(loadTimeout);
+        const unchanged = liveCloudSongs && recent.length === liveCloudSongs.length &&
+            recent.every((song,i) => sameChart(song, liveCloudSongs[i]) &&
+                songAddedTime(song) === songAddedTime(liveCloudSongs[i]));
+        liveCloudSongs = recent;
+        recentStatus = recent.length || welcomeFallback ? 'ready' : 'loading';
+        if (recent.length < RECENT_LIMIT) loadWelcomeFallback();
+        if (upsertCloudSongs(recent)) {
+            persistCloudCache();
+            updateArtistSuggestions();
+        } else if (unchanged) return;
         renderRecentSongs();
         const modal = $('cloudBrowserModal');
         if ($('cloudSearchInput') && modal && !modal.classList.contains('hidden')) filterCloudSongs();
@@ -671,13 +687,18 @@ function mergeWithPending(cloudList, serverConfirmed = false) {
 
 // Uploads waiting songs in the background. Safe to call any time; retries when back online.
 async function uploadPendingSongs() {
-    if (uploadingPending || pendingSongs.length === 0) return;
+    if (uploadingPending || !navigator.onLine || pendingSongs.length === 0) return;
     uploadingPending = true;
     refreshLibraryPage();
     try {
         const user = await ensureAuth();
         if (!user) return;
-        for (const song of [...pendingSongs]) {
+        // The queue can grow while setDoc waits. Failed entries get one attempt per pass.
+        const attempted = new Set();
+        while (navigator.onLine) {
+            const song = pendingSongs.find(item => !attempted.has(item.id));
+            if (!song) break;
+            attempted.add(song.id);
             try {
                 await setDoc(doc(db, "songsLibrary", song.id), song);
                 pendingSongs = pendingSongs.filter((p) => p.id !== song.id);
@@ -708,7 +729,9 @@ function getRecentCloudSongs(limitCount = RECENT_LIMIT) {
         const latest = new Map(pendingSongs.map((song) => [song.id, song]));
         (liveCloudSongs || []).forEach((song) => latest.set(song.id, song));
         const newestFirst = (a, b) => songAddedTime(b) - songAddedTime(a);
-        const older = (welcomeFallback || []).filter((song) => !latest.has(song.id));
+        // With a confirmed ordered query, only undated legacy documents need fallback.
+        const older = (welcomeFallback || []).filter(song => !latest.has(song.id) &&
+            (!liveCloudSongs || song.createdAt == null));
         return [...[...latest.values()].sort(newestFirst), ...older.sort(newestFirst)].slice(0, limitCount);
     }
     // Offline (or cloud not reachable): fall back to the songs saved on this device.
@@ -1238,7 +1261,6 @@ window.changeRoomTranspose = async (direction) => {
     if (!currentSong) return;
     currentTransposeOffset = mod12(currentTransposeOffset + direction);
     renderSongContent();          // instant on the host's own screen
-    renderStageDisplay();
     await updateRoom({ currentSongId: currentSong.id, transposeOffset: currentTransposeOffset });
 };
 
@@ -1248,7 +1270,6 @@ window.selectRoomKey = async (targetKey) => {
     if (keyIndex < 0) return;
     currentTransposeOffset = mod12(keyIndex - semitoneOf(currentSong.key));
     renderSongContent();
-    renderStageDisplay();
     await updateRoom({ currentSongId: currentSong.id, transposeOffset: currentTransposeOffset });
 };
 
@@ -1314,6 +1335,8 @@ function renderStageDisplay() {
     if (!currentSong) {
         if (title) title.textContent = 'Waiting for host';
         if (artist) artist.textContent = 'The host has not selected a song yet.';
+        if (key) key.textContent = '';
+        if (bpm) bpm.textContent = '';
         lyrics.innerHTML = '';
         lyrics.dataset.sig = '';
         updateLiveStageUI();
@@ -1328,10 +1351,10 @@ function renderStageDisplay() {
     if (bpm) bpm.textContent = `${currentSongBpm || currentSong.bpm || 120} BPM · Shared key ${sharedKey}`;
 
     // Only rebuild the stage copy when the chart really changed, so reading position is kept.
-    if (lyrics.dataset.sig !== lastRenderSig) {
+    if (lyrics.dataset.sig !== String(renderRevision)) {
         const source = $('lyricsContainer');
         lyrics.innerHTML = source ? source.innerHTML : '';
-        lyrics.dataset.sig = lastRenderSig;
+        lyrics.dataset.sig = String(renderRevision);
         lyrics.querySelectorAll('[id^="section-"]').forEach((el) => {
             el.id = `stage-${el.id}`;
             el.onclick = null;
@@ -1392,12 +1415,17 @@ window.toggleAutoScroll = () => {
     if (isAutoScrolling) return stopAutoScroll();
     isAutoScrolling = true;
     const btn = $('autoScrollBtn');
-    const container = $('lyricsContainer');
     btn.className = "btn-mini btn-mini-danger";
     btn.innerText = "Stop";
+    scheduleAutoScroll();
+};
+
+function scheduleAutoScroll() {
+    clearInterval(autoScrollInterval);
+    const container = $('lyricsContainer');
     const scrollSpeed = Math.max(30, Math.floor(12000 / currentSongBpm));
     autoScrollInterval = setInterval(() => { container.scrollTop += 1; }, scrollSpeed);
-};
+}
 
 window.showRoomQR = () => {
     if (!currentRoomId) return;
@@ -1408,14 +1436,17 @@ window.showRoomQR = () => {
 
 window.updateRoomBpm = async (newBpm) => {
     if (!isHost || !currentRoomId) return;
-    currentSongBpm = clampBpm(newBpm);
-    $('currentBpmInput').value = currentSongBpm;
+    const bpm = clampBpm(newBpm);
+    $('currentBpmInput').value = bpm;
+    if (currentSongBpm === bpm && lastRoomData?.songBpm === bpm) return;
+    currentSongBpm = bpm;
     startVisualMetronome(currentSongBpm);
-    updateDrummerDashboard();
+    renderStageDisplay();
     await updateRoom({ songBpm: currentSongBpm });
 };
 
 function startVisualMetronome(bpm) {
+    if (isAutoScrolling) scheduleAutoScroll();
     if (metronomeTimer) clearInterval(metronomeTimer);
     const intervalMs = (60 / clampBpm(bpm)) * 1000;
     const flasher = $('visualMetronomeFlasher');
@@ -1822,15 +1853,25 @@ function startListening() {
     });
 }
 
+// The selected chart can be requested while its setlist is still resolving.
+const roomSongRequests = new Map();
+function fetchRoomSong(id) {
+    if (!roomSongRequests.has(id)) {
+        const request = getDoc(doc(db, 'songsLibrary', id))
+            .then(entry => entry.exists() ? { ...entry.data(), id:entry.id } : null)
+            .finally(() => roomSongRequests.delete(id));
+        roomSongRequests.set(id, request);
+    }
+    return roomSongRequests.get(id);
+}
+
 async function resolveSongsByIds(ids) {
     const out = [];
     for (const id of ids) {
-        let song = cloudSongsLibrary.find((s) => s.id === id) || personalSetlist.find((s) => s.id === id);
+        let song = findSong(id);
         if (!song) {
-            try {
-                const d = await getDoc(doc(db, "songsLibrary", id));
-                if (d.exists()) song = { id: d.id, ...d.data() };
-            } catch (e) { /* skip */ }
+            try { song = await fetchRoomSong(id); }
+            catch { /* A later room event can retry missing entries. */ }
         }
         if (song) out.push(song);
     }
@@ -1838,10 +1879,8 @@ async function resolveSongsByIds(ids) {
 }
 
 function applyRoomSetlist(list) {
+    const changed = list.length !== roomSetlist.length || list.some((song,i) => !sameChart(song,roomSetlist[i]));
     roomSetlist = list;
-    const sig = list.map((s) => s.id).join(',');
-    const changed = sig !== lastSetlistSig;
-    lastSetlistSig = sig;
     return changed;
 }
 
@@ -1865,7 +1904,9 @@ function handleRoomData(data) {
 
     // Both roles read the shared setlist. The saved solo list stays device-local.
     let setlistChanged = false;
-    if (hasCurrentEmbeddedSetlist(data)) {
+    const embedded = hasCurrentEmbeddedSetlist(data);
+    if (embedded) {
+        resolvedIdsSig = '';
         setlistChanged = applyRoomSetlist(data.setlistSongs);
     } else if (Array.isArray(data.setlist)) {
         const local = data.setlist.map(findSong);
@@ -1873,19 +1914,19 @@ function handleRoomData(data) {
             setlistChanged = applyRoomSetlist(local);
         } else {
             setlistChanged = applyRoomSetlist(local.filter(Boolean));
-            const idsSig = data.setlist.join(',');
+            const idsSig = JSON.stringify(data.setlist);
             if (idsSig !== resolvedIdsSig) {
                 resolvedIdsSig = idsSig;
                 const roomId = currentRoomId;
                 resolveSongsByIds(data.setlist).then((list) => {
-                    if (currentRoomId !== roomId || lastRoomData?.setlist?.join(',') !== idsSig ||
+                    if (currentRoomId !== roomId || JSON.stringify(lastRoomData?.setlist) !== idsSig ||
                         hasCurrentEmbeddedSetlist(lastRoomData)) return;
                     list.forEach((song) => {
                         if (!cloudSongsLibrary.some((cached) => cached.id === song.id)) {
                             cloudSongsLibrary.push(song);
                         }
                     });
-                    if (list.length !== data.setlist.length) resolvedIdsSig = '';
+                    resolvedIdsSig = '';
                     if (applyRoomSetlist(list)) renderSetlistUI();
                     if (list.length === data.setlist.length) handleRoomData(lastRoomData);
                 });
@@ -1921,15 +1962,25 @@ function handleRoomData(data) {
         } else if (pendingSongFetchId !== roomSongId) {
             pendingSongFetchId = roomSongId;
             const roomId = currentRoomId;
-            getDoc(doc(db, "songsLibrary", roomSongId)).then((d) => {
-                if (currentRoomId !== roomId || !d.exists()) return;
-                if (!cloudSongsLibrary.some((song) => song.id === d.id)) {
-                    cloudSongsLibrary.push({ id: d.id, ...d.data() });
-                }
+            fetchRoomSong(roomSongId).then((chart) => {
+                if (currentRoomId !== roomId || !chart) return;
+                if (!cloudSongsLibrary.some(song => song.id === chart.id)) cloudSongsLibrary.push(chart);
                 if (lastRoomData?.currentSongId === roomSongId) handleRoomData(lastRoomData);
             }).catch(() => {}).finally(() => {
                 if (pendingSongFetchId === roomSongId) pendingSongFetchId = '';
             });
+        }
+    }
+
+    // Embedded room charts take precedence over older personal or cached copies.
+    // Keep the current section, personal settings, scroll and metronome phase.
+    if (currentSong && embedded) {
+        const updated = roomSetlist.find(song => song.id === currentSong.id);
+        if (updated && !sameChart(updated,currentSong)) {
+            currentSong = updated;
+            if (!parseSections(updated.text).some(section => section.key === currentSectionKey))
+                currentSectionKey = getFirstSectionKey(updated);
+            songSwitched = true;
         }
     }
 
@@ -1955,8 +2006,10 @@ function handleRoomData(data) {
 
     if (setlistChanged || songSwitched) renderSetlistUI();
     else updateSetlistNavigation();
-    renderSongContent();           // skips work when nothing visible changed (heartbeats etc.)
-    renderStageDisplay();
+    // A chart render already updates Stage. BPM-only changes still need its header.
+    const revision = renderRevision;
+    renderSongContent();
+    if (revision === renderRevision) renderStageDisplay();
     if (sectionChanged) highlightSection(currentSectionKey, true);
     if (songSwitched || sectionChanged) updateDrummerDashboard();
 }
@@ -1969,9 +2022,8 @@ function applySong(song, offset = 0, bpm) {
     currentSectionKey = getFirstSectionKey(song);
     const bpmInput = $('currentBpmInput');
     if (bpmInput) bpmInput.value = currentSongBpm;
-    startVisualMetronome(currentSongBpm);
-    updateDrummerDashboard();
     stopAutoScroll();
+    startVisualMetronome(currentSongBpm);
 }
 
 async function selectSetlistSong(songId, list) {
@@ -2009,7 +2061,7 @@ window.updateHostState = async (sectionKey) => {
 
 window.handleSectionClick = (sectionKey) => {
     if (isHost) updateHostState(sectionKey);
-    else if (!hostForceFollow) {
+    else if (!hostForceFollow && !liveStageEnabled) {
         currentSectionKey = sectionKey;
         highlightSection(sectionKey, false);
         updateDrummerDashboard();
@@ -2183,6 +2235,7 @@ function renderEmptyState() {
     $('lyricsContainer').innerHTML = `<p class="empty-note">No song selected yet.</p>`;
     lastRenderSig = '';
     lastRenderedSongId = null;
+    lastRenderedChart = null;
     renderStageDisplay();
 }
 
@@ -2192,9 +2245,11 @@ function renderSongContent(force = false) {
 
     // Chords you see = shared room key, plus your own "Mine" transpose (device only)
     const shift = mod12(currentTransposeOffset + personalTranspose - capoFret);
-    const sig = [song.id, currentTransposeOffset, personalTranspose, capoFret, (song.text || '').length, song.key || '', isHost ? 1 : 0].join('|');
-    if (!force && sig === lastRenderSig) return;     // nothing visible changed: don't touch the DOM
+    const sig = [currentTransposeOffset, personalTranspose, capoFret, isHost].join('|');
+    if (!force && sig === lastRenderSig && sameChart(lastRenderedChart, song)) return;
     lastRenderSig = sig;
+    lastRenderedChart = { ...song };
+    renderRevision++;
 
     const songKey = normalizeKey(song.key);
     const sharedKeyName = shiftedKeyName(songKey, currentTransposeOffset);
@@ -2384,6 +2439,7 @@ window.saveNewSongToCloud = async () => {
 
     const { artist, title, key, bpm, text } = readSongDraft();
 
+    if (artist.length > 200 || title.length > 200) return toast('Title and artist must each be 200 characters or fewer.', 'error');
     if (!artist || !title || !text) return toast("Please fill in Artist, Title, and Text!", 'error');
     if (!key) {
         $('newSongKey').focus();
