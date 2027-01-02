@@ -1,9 +1,18 @@
+import { Browser } from '@capacitor/browser';
+import { Clipboard } from '@capacitor/clipboard';
 import { App } from '@capacitor/app';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 if (Capacitor.isNativePlatform()) {
     window.worsyncMobile = {
+        openSongSearch(url) {
+            return Browser.open({ url, toolbarColor: '#17181a', presentationStyle: 'fullscreen' });
+        },
+        async readChartText() {
+            const {type, value} = await Clipboard.read();
+            return type?.startsWith('text/') ? value : '';
+        },
         async requestScreenLock() {
             await KeepAwake.keepAwake();
             const lock = new EventTarget();

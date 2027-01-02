@@ -189,8 +189,8 @@ Song Conversion Engine
 
 Choose **Song Library → Import** or **Presenter → Add song → Import a chord sheet**.
 
-1. Optionally search Ultimate Guitar by title or artist. Search opens separately. Only the query goes to the search site.
-2. For a chart you have permission to share, choose **Import from clipboard**, paste text and tap **Import**, or open a plain TXT file.
+1. Optionally search Ultimate Guitar by title or artist. Android and iOS open an in-app browser. Web and Presenter open the search separately.
+2. For a chart you have permission to share, copy its text, close the search and tap **Import**. The button checks the paste field first and reads the clipboard only if the field is empty. You can also open a TXT file.
 3. Check title, artist, original key and BPM. Tap a section to jump to that occurrence in the editable chart. Confirm estimated keys and capo details before saving.
 4. Choose **Save song** to submit to the shared library. The mobile app queues offline saves until it reconnects.
 

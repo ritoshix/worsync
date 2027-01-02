@@ -1,4 +1,9 @@
 const RELEASE_HISTORY = [
+    ['v1.7.1', 'In-app song search', [
+        'Search Ultimate Guitar in the built-in browser on Android and iOS. Web and Presenter searches open separately.',
+        'Copy a chart you can share, return to WorSync and tap Import to convert it.',
+        'Pasted text takes priority. Check the detected details and sections before saving.'
+    ]],
     ['v1.7.0', 'Song import and review', [
         'Find a song with an external Ultimate Guitar search from the Library or Presenter song editor.',
         'Import an authorized chart from the clipboard, pasted text or a TXT file.',
