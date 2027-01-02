@@ -1,15 +1,15 @@
-import { initLocalHost } from './local-host.js?v=1.7.5';
-import { initReceiver } from './presenter-remote.js?v=1.7.5';
-import { initServiceTheme, serviceDesign } from './service-theme.js?v=1.7.5';
-import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.7.5';
-import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.7.5';
-import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.7.5';
-import { initCues, renderRoster } from './performance.js?v=1.7.5';
-import { duplicateChart } from './chart-import.js?v=1.7.5';
-import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.7.5';
+import { initLocalHost } from './local-host.js?v=1.7.6';
+import { initReceiver } from './presenter-remote.js?v=1.7.6';
+import { initServiceTheme, serviceDesign } from './service-theme.js?v=1.7.6';
+import { initDecks, deckSlides, thumbnailSlides } from './deck-import.js?v=1.7.6';
+import { initRundown, initLogo, openStage, initStage, paintEffects } from './live-desk.js?v=1.7.6';
+import { initProjectMedia, isMedia, getAsset, paintAsset, positionAt } from './projector-media.js?v=1.7.6';
+import { initCues, renderRoster } from './performance.js?v=1.7.6';
+import { duplicateChart } from './chart-import.js?v=1.7.6';
+import { initPlans, initCountdown, timerLabel, remaining, monitorCue } from './service-tools.js?v=1.7.6';
 import { arrangedSlides, organizeSlides } from './slide-organizer.js';
-import { latestVersion, renderLatestRelease } from './releases.js?v=1.7.5';
-import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.7.5';
+import { latestVersion, renderLatestRelease } from './releases.js?v=1.7.6';
+import { decorate, designFor, designSlideKey, resolveDesign, initStudio } from './studio.js?v=1.7.6';
 import { publicRooms } from './public-rooms.js';
 import { rememberRoom } from './room-history.js';
 import { ROOM_CODE_RE, openHostedRoom } from './room-hosting.js';
@@ -753,8 +753,21 @@ function bootPresenter() {
         return cloudStart;
     }
 
-    async function loadChart(entry) {
+    // Save-offline, preview and follow can all request the same missing chart.
+    const chartReads = new Map();
+    function loadChart(entry) {
         if (typeof entry.text === 'string') return entry;
+        const id = entry.id;
+        if (!chartReads.has(id)) {
+            const read = fetchChart(entry).finally(() => {
+                if (chartReads.get(id) === read) chartReads.delete(id);
+            });
+            chartReads.set(id, read);
+        }
+        return chartReads.get(id);
+    }
+
+    async function fetchChart(entry) {
         const snapshot = await firestore.getDoc(firestore.doc(db, 'songsLibrary', entry.id));
         if (!snapshot.exists() || typeof snapshot.data().text !== 'string') {
             throw new Error('This song is no longer in the library.');
@@ -1041,10 +1054,46 @@ function bootPresenter() {
         updatePreview();
     }
 
+    // Refresh an edited room chart independently of the operator's staged cue.
+    function refreshChart(chart) {
+        if (!chart || chart.kind) return;
+        const updated = entries.find(entry => entry.id === chart.id);
+        if (typeof updated?.text !== 'string' ||
+            ['title','text','artist','key','bpm'].every(field => updated[field] === chart[field])) return;
+        const pages = arrangedSlides(updated, originalSlides(updated));
+        const locate = slide => {
+            const exact = pages.findIndex(page => page.section === slide?.section && page.uid === slide.uid);
+            return exact >= 0 ? exact : pages.findIndex(page => page.section === slide?.section);
+        };
+        if (live?.chart === chart) {
+            const index = locate(live);
+            const page = pages[index] || originalSlides(updated).find(item => item.section === live.section);
+            if (page) live = { ...live, ...page, chart:updated, following:index >= 0 ? pages[index+1]?.text : '' };
+            else {
+                live = null;
+                sendOutput();
+            }
+        }
+        if (song === chart) {
+            selected = Math.max(0, locate(slides[selected]));
+            song = updated;
+            slides = pages;
+            renderSlides();
+        }
+    }
+
     async function followRoom() {
         if (syncing || live?.chart?.kind) return;
         const activeSongId = room?.currentSongId;
         const activeSection = room?.activeSection;
+        // A late read must not replace the preview after the host returns to
+        // the on-air song, removes the cue, or supplies an embedded chart.
+        const cue = JSON.stringify([roomGeneration, activeSongId, activeSection]);
+        if (followRequest && (followRequest !== cue ||
+            entries.some(entry => entry.id === activeSongId && typeof entry.text === 'string'))) {
+            ++songRequest;
+            followRequest = '';
+        }
         if (!activeSongId) {
             if (live) {
                 live = null;
@@ -1057,7 +1106,6 @@ function bootPresenter() {
             sendOutput();
             return;
         }
-        const cue = JSON.stringify([roomGeneration, activeSongId, activeSection]);
         if (followRequest === cue) return;
         followRequest = cue;
         try {
@@ -1391,6 +1439,7 @@ function bootPresenter() {
         showCue(null);
         roomDiscovery?.setRoom(null, null, null);
         ++roomGeneration;
+        chartReads.clear();
         ++songRequest;
         if (unsubscribe) unsubscribe();
         unsubscribe = null;
@@ -1562,6 +1611,10 @@ function bootPresenter() {
                 songListSignature = signature;
                 const byId = new Map(embedded.map((entry) => [entry.id, entry]));
                 entries = ids.map((id) => byId.get(id) || { id });
+                const previousLive = live;
+                refreshChart(live?.chart);
+                refreshChart(song);
+                if (live && previousLive !== live && (syncing || !data.currentSongId)) sendOutput();
                 renderSongs();
                 if (!entries.some((entry) => entry.id === song?.id)) {
                     if (!data.currentSongId && entries.length) chooseSong(entries[0]);

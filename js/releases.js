@@ -1,4 +1,8 @@
 const RELEASE_HISTORY = [
+    ['v1.7.6', 'Presenter room sync', [
+        'Edited room lyrics refresh on the projector while you preview another song.',
+        'Rapid cues share pending chart downloads and ignore late responses from earlier selections.'
+    ]],
     ['v1.7.5', 'Room and library fixes', [
         'Room and Stage views refresh edited charts even when the song ID and text length stay the same.',
         'Songs saved during an upload now join the same upload queue.',
