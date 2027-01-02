@@ -10,7 +10,7 @@ class SongBridgeController: CAPBridgeViewController {
 public class SongSearch: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "SongSearch"
     public let jsName = "SongSearch"
-    public let pluginMethods = [CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)]
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)]
 
     @objc func open(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
